@@ -26,6 +26,10 @@ class UiPreferences(
 
     fun cinematicLibrary() = preferenceStore.getBoolean("lab_cinematic_library", true)
 
+    fun discoveryAutoSlide() = preferenceStore.getBoolean("lab_discovery_auto_slide", true)
+
+    fun discoveryPersonalized() = preferenceStore.getBoolean("lab_discovery_personalized", true)
+
     fun relativeTime() = preferenceStore.getBoolean("relative_time_v2", true)
 
     fun dateFormat() = preferenceStore.getString("app_date_format", "")

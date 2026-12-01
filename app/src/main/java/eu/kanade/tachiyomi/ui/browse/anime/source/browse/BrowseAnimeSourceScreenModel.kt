@@ -74,6 +74,7 @@ class BrowseAnimeSourceScreenModel(
     private val updateAnime: UpdateAnime = Injekt.get(),
     private val addTracks: AddAnimeTracks = Injekt.get(),
     private val getIncognitoState: GetAnimeIncognitoState = Injekt.get(),
+    initialGenre: String? = null,
 ) : StateScreenModel<BrowseAnimeSourceScreenModel.State>(State(Listing.valueOf(listingQuery))) {
 
     var displayMode by sourcePreferences.sourceDisplayMode().asState(screenModelScope)
@@ -96,6 +97,8 @@ class BrowseAnimeSourceScreenModel(
                 toolbarQuery = query,
             )
         }
+
+        initialGenre?.let { searchGenre(it, explicitGenreOnly = true) }
 
         if (!getIncognitoState.await(source.id)) {
             sourcePreferences.lastUsedAnimeSource().set(source.id)
@@ -175,11 +178,12 @@ class BrowseAnimeSourceScreenModel(
         }
     }
 
-    fun searchGenre(genreName: String) {
+    fun searchGenre(genreName: String, explicitGenreOnly: Boolean = false) {
         val defaultFilters = source.getFilterList()
         var genreExists = false
 
         filter@ for (sourceFilter in defaultFilters) {
+            if (explicitGenreOnly && !sourceFilter.name.contains("genre", ignoreCase = true)) continue
             if (sourceFilter is AnimeSourceModelFilter.Group<*>) {
                 for (filter in sourceFilter.state) {
                     if (filter is AnimeSourceModelFilter<*> && filter.name.equals(genreName, true)) {

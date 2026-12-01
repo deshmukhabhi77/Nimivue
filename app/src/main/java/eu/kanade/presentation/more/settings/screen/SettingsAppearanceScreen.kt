@@ -126,6 +126,16 @@ object SettingsAppearanceScreen : SearchableSettings {
                     title = androidStringResource(R.string.lab_cinematic_library),
                     subtitle = androidStringResource(R.string.lab_cinematic_library_summary),
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.discoveryAutoSlide(),
+                    title = androidStringResource(R.string.lab_discovery_auto_slide),
+                    subtitle = androidStringResource(R.string.lab_discovery_auto_slide_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.discoveryPersonalized(),
+                    title = androidStringResource(R.string.lab_discovery_personalized),
+                    subtitle = androidStringResource(R.string.lab_discovery_personalized_summary),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.tabletUiMode(),
                     entries = TabletUiMode.entries

@@ -1,5 +1,6 @@
 package eu.kanade.presentation.library.anime
 
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,14 +13,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +38,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,19 +49,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import eu.kanade.domain.source.anime.interactor.GetEnabledAnimeSources
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.useBackground
 import eu.kanade.tachiyomi.ui.library.anime.AnimeDiscoveryScreenModel
+import eu.kanade.tachiyomi.ui.library.anime.discoveryGenres
+import eu.kanade.tachiyomi.ui.library.anime.recommendAnime
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.anime.LibraryAnime
 import tachiyomi.domain.source.anime.interactor.GetRemoteAnime
@@ -63,10 +80,13 @@ import tachiyomi.source.local.entries.anime.LocalAnimeSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import tachiyomi.presentation.core.i18n.stringResource as mokoStringResource
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
 @Composable
 internal fun DefaultAnimeSourceDialog(
     selectedSourceId: Long,
+    preferredSourceIds: Set<String>,
+    onTogglePreferred: (Long) -> Unit,
     onSelect: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -86,6 +106,11 @@ internal fun DefaultAnimeSourceDialog(
                     text = stringResource(R.string.lab_default_anime_source_summary),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                Text(
+                    text = stringResource(R.string.lab_preferred_sources_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                     item(key = -1L) {
                         SourceChoice(
@@ -98,6 +123,8 @@ internal fun DefaultAnimeSourceDialog(
                         SourceChoice(
                             title = source.visualName,
                             selected = selectedSourceId == source.id,
+                            preferred = source.id.toString() in preferredSourceIds,
+                            onTogglePreferred = { onTogglePreferred(source.id) },
                             onClick = { onSelect(source.id) },
                         )
                     }
@@ -120,7 +147,13 @@ internal fun DefaultAnimeSourceDialog(
 }
 
 @Composable
-private fun SourceChoice(title: String, selected: Boolean, onClick: () -> Unit) {
+private fun SourceChoice(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    preferred: Boolean = false,
+    onTogglePreferred: (() -> Unit)? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -131,7 +164,16 @@ private fun SourceChoice(title: String, selected: Boolean, onClick: () -> Unit) 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RadioButton(selected = selected, onClick = null)
-        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (onTogglePreferred != null) {
+            val description = stringResource(R.string.lab_preferred_source, title)
+            Checkbox(
+                checked = preferred || selected,
+                onCheckedChange = { onTogglePreferred() },
+                enabled = !selected,
+                modifier = Modifier.semantics { contentDescription = description },
+            )
+        }
     }
 }
 
@@ -202,6 +244,10 @@ internal fun AnimeDiscoveryHome(
     sourceId: Long,
     contentPadding: PaddingValues,
     watching: List<LibraryAnime>,
+    library: List<LibraryAnime>,
+    preferredSourceIds: Set<String>,
+    onSwitchSource: (Long) -> Unit,
+    onOpenGenre: (String) -> Unit,
     onResume: (LibraryAnime) -> Unit,
     onOpenAnime: (Anime) -> Unit,
     onOpenSource: (String) -> Unit,
@@ -216,8 +262,30 @@ internal fun AnimeDiscoveryHome(
         model.load(sourceId)
     }
 
-    val featured = state.popular.firstOrNull() ?: state.latest.firstOrNull()
+    val uiPreferences = remember { Injekt.get<UiPreferences>() }
+    val autoSlide by uiPreferences.discoveryAutoSlide().collectPreferenceAsState()
+    val personalized by uiPreferences.discoveryPersonalized().collectPreferenceAsState()
+    val catalogue = remember(state.popular, state.latest, state.trending) {
+        (state.trending + state.popular + state.latest).distinctBy { it.source to it.url }
+    }
+    val featured = remember(catalogue) { catalogue.take(5) }
+    val genres = remember(catalogue) { discoveryGenres(catalogue) }
+    val recommended = remember(catalogue, library, personalized) {
+        if (personalized) recommendAnime(catalogue, library) else emptyList()
+    }
     val sourceName = state.sourceName.orEmpty()
+    val sourcesFlow = remember { Injekt.get<GetEnabledAnimeSources>().subscribe() }
+    val allSources by sourcesFlow.collectAsState(initial = emptyList())
+    val preferredSources = remember(allSources, preferredSourceIds, sourceId) {
+        allSources.filter {
+            !it.isStub && it.id != LocalAnimeSource.ID &&
+                (it.id == sourceId || it.id.toString() in preferredSourceIds)
+        }.distinctBy { it.id }
+    }
+    val listState = rememberLazyListState()
+    val heroVisible by remember(listState) {
+        derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key == "discovery-hero" } }
+    }
 
     PullRefresh(
         refreshing = state.loading,
@@ -227,12 +295,44 @@ internal fun AnimeDiscoveryHome(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (featured != null) {
+            if (preferredSources.size > 1) {
+                item(key = "discovery-preferred-sources", contentType = "source_switcher") {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(preferredSources, key = { it.id }) { source ->
+                            FilterChip(
+                                selected = source.id == sourceId,
+                                onClick = { onSwitchSource(source.id) },
+                                label = { Text(source.visualName) },
+                            )
+                        }
+                    }
+                }
+            }
+            if (state.fromCache) {
+                item(key = "discovery-cache", contentType = "status") {
+                    Text(
+                        text = stringResource(R.string.lab_cached_catalogue),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+            if (featured.isNotEmpty()) {
                 item(key = "discovery-hero", contentType = "hero") {
-                    DiscoveryHero(featured, sourceName) { onOpenAnime(featured) }
+                    DiscoveryHeroCarousel(
+                        entries = featured,
+                        sourceName = sourceName,
+                        autoAdvance = autoSlide && heroVisible,
+                        onOpenAnime = onOpenAnime,
+                    )
                 }
             }
             if (watching.isNotEmpty()) {
@@ -242,6 +342,24 @@ internal fun AnimeDiscoveryHome(
                         entries = watching,
                         showProgress = true,
                         onClick = onResume,
+                    )
+                }
+            }
+            if (recommended.isNotEmpty()) {
+                item(key = "discovery-recommended", contentType = "shelf") {
+                    DiscoveryShelf(
+                        title = stringResource(R.string.lab_for_you),
+                        entries = recommended,
+                        onOpenAnime = onOpenAnime,
+                    )
+                }
+            }
+            if (state.trending.isNotEmpty()) {
+                item(key = "discovery-trending", contentType = "shelf") {
+                    DiscoveryShelf(
+                        title = stringResource(R.string.lab_trending_source, sourceName),
+                        entries = state.trending,
+                        onOpenAnime = onOpenAnime,
                     )
                 }
             }
@@ -265,7 +383,40 @@ internal fun AnimeDiscoveryHome(
                     )
                 }
             }
-            if (state.loading && featured == null) {
+            if (state.availableGenres.isNotEmpty()) {
+                item(key = "discovery-genre-filters", contentType = "genre_filters") {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.lab_browse_genres),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(state.availableGenres, key = { it }) { genre ->
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { onOpenGenre(genre) },
+                                    label = { Text(genre) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            items(genres, key = { "discovery-genre-${it.name}" }, contentType = { "genre_shelf" }) { genre ->
+                val sourceGenre = state.availableGenres.firstOrNull { it.equals(genre.name, ignoreCase = true) }
+                DiscoveryShelf(
+                    title = genre.name,
+                    entries = genre.entries,
+                    onOpenAnime = onOpenAnime,
+                    onSeeAll = sourceGenre?.let { { onOpenGenre(it) } },
+                )
+            }
+            if (state.loading && featured.isEmpty()) {
                 item(key = "discovery-loading") {
                     Box(
                         modifier = Modifier
@@ -276,7 +427,7 @@ internal fun AnimeDiscoveryHome(
                         CircularProgressIndicator()
                     }
                 }
-            } else if (state.failed || state.partialFailure || featured == null) {
+            } else if (state.failed || state.partialFailure || featured.isEmpty()) {
                 item(key = "discovery-message") {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -322,6 +473,63 @@ private val DiscoveryGradient = Brush.verticalGradient(
     0.45f to Color(0x55000000),
     1f to Color(0xFF09090C),
 )
+
+@Composable
+private fun DiscoveryHeroCarousel(
+    entries: List<Anime>,
+    sourceName: String,
+    autoAdvance: Boolean,
+    onOpenAnime: (Anime) -> Unit,
+) {
+    val pager = rememberPagerState { entries.size }
+    LaunchedEffect(pager, entries, autoAdvance) {
+        if (!autoAdvance || entries.size < 2) return@LaunchedEffect
+        ProcessLifecycleOwner.get().lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(6_000)
+                if (!pager.isScrollInProgress) {
+                    val next = (pager.currentPage + 1) % entries.size
+                    if (next == 0) {
+                        pager.scrollToPage(0)
+                    } else {
+                        pager.animateScrollToPage(next, animationSpec = tween(220))
+                    }
+                }
+            }
+        }
+    }
+    Column {
+        HorizontalPager(state = pager, key = { entries[it].url }) { page ->
+            entries.getOrNull(page)?.let { anime ->
+                DiscoveryHero(anime, sourceName) { onOpenAnime(anime) }
+            }
+        }
+        if (entries.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                entries.forEachIndexed { index, _ ->
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(if (pager.currentPage == index) 8.dp else 6.dp)
+                            .background(
+                                if (pager.currentPage == index) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                                },
+                                CircleShape,
+                            ),
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun DiscoveryHero(anime: Anime, sourceName: String, onClick: () -> Unit) {
@@ -377,7 +585,7 @@ private fun DiscoveryShelf(
     title: String,
     entries: List<Anime>,
     onOpenAnime: (Anime) -> Unit,
-    onSeeAll: () -> Unit,
+    onSeeAll: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -394,7 +602,9 @@ private fun DiscoveryShelf(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            TextButton(onClick = onSeeAll) { Text(stringResource(R.string.lab_see_all)) }
+            if (onSeeAll != null) {
+                TextButton(onClick = onSeeAll) { Text(stringResource(R.string.lab_see_all)) }
+            }
         }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp),

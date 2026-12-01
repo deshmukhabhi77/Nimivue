@@ -122,6 +122,7 @@ data object AnimeLibraryTab : Tab {
         val basePreferences = remember { Injekt.get<BasePreferences>() }
         val getIncognitoState = remember { Injekt.get<GetAnimeIncognitoState>() }
         val defaultSourceId by sourcePreferences.defaultAnimeHomeSource().collectPreferenceAsState()
+        val preferredSourceIds by sourcePreferences.preferredAnimeHomeSources().collectPreferenceAsState()
         val downloadedOnly by basePreferences.downloadedOnly().collectPreferenceAsState()
         val incognitoSourceId = defaultSourceId.takeUnless { it == -1L }
         val sourceIncognito by remember(incognitoSourceId) {
@@ -132,21 +133,31 @@ data object AnimeLibraryTab : Tab {
         val discoveryAllowed = defaultSourceId != -1L && !downloadedOnly && !sourceIncognito
         val showDiscovery =
             discoveryAllowed && !showLibrary && state.searchQuery == null && !state.selectionMode
-        val discoveryModel = rememberScreenModel { AnimeDiscoveryScreenModel() }
+        val discoveryModel = rememberScreenModel { AnimeDiscoveryScreenModel(context.applicationContext) }
         val discoveryState by discoveryModel.state.collectAsState()
-        val watching = remember(state.library, showDiscovery) {
+        val discoveryLibrary = remember(state.library, showDiscovery) {
             if (showDiscovery) {
                 state.library.values.asSequence()
                     .flatten()
                     .map { it.libraryAnime }
                     .distinctBy { it.id }
-                    .filter { (it.hasStarted || it.lastSeen > 0L) && it.unseenCount > 0L }
-                    .sortedByDescending { it.lastSeen }
-                    .take(12)
                     .toList()
             } else {
                 emptyList()
             }
+        }
+        val watching = remember(discoveryLibrary) {
+            discoveryLibrary.filter { (it.hasStarted || it.lastSeen > 0L) && it.unseenCount > 0L }
+                .sortedByDescending { it.lastSeen }
+                .take(12)
+        }
+        val selectSource: (Long) -> Unit = { id ->
+            if (id != -1L) {
+                val preference = sourcePreferences.preferredAnimeHomeSources()
+                preference.set(preference.get() + id.toString())
+            }
+            sourcePreferences.defaultAnimeHomeSource().set(id)
+            showLibrary = false
         }
 
         val snackbarHostState = remember { SnackbarHostState() }
@@ -270,6 +281,12 @@ data object AnimeLibraryTab : Tab {
                     sourceId = defaultSourceId,
                     contentPadding = contentPadding,
                     watching = watching,
+                    library = discoveryLibrary,
+                    preferredSourceIds = preferredSourceIds,
+                    onSwitchSource = selectSource,
+                    onOpenGenre = { genre ->
+                        navigator.push(BrowseAnimeSourceScreen(defaultSourceId, null, initialGenre = genre))
+                    },
                     onResume = resumeFromLibrary,
                     onOpenAnime = { anime ->
                         scope.launch {
@@ -340,9 +357,15 @@ data object AnimeLibraryTab : Tab {
         if (showSourcePicker) {
             DefaultAnimeSourceDialog(
                 selectedSourceId = defaultSourceId,
+                preferredSourceIds = preferredSourceIds,
+                onTogglePreferred = { id ->
+                    val preference = sourcePreferences.preferredAnimeHomeSources()
+                    val current = preference.get()
+                    val key = id.toString()
+                    preference.set(if (key in current) current - key else current + key)
+                },
                 onSelect = {
-                    sourcePreferences.defaultAnimeHomeSource().set(it)
-                    showLibrary = false
+                    selectSource(it)
                     showSourcePicker = false
                 },
                 onDismiss = { showSourcePicker = false },

@@ -64,6 +64,8 @@ class SourcePreferences(
 
     fun defaultAnimeHomeSource() = preferenceStore.getLong("lab_default_anime_home_source", -1L)
 
+    fun preferredAnimeHomeSources() = preferenceStore.getStringSet("lab_preferred_anime_home_sources", emptySet())
+
     fun lastUsedAnimeSource() = preferenceStore.getLong(
         Preference.appStateKey("last_anime_catalogue_source"),
         -1,

@@ -72,6 +72,7 @@ import tachiyomi.source.local.entries.anime.LocalAnimeSource
 data class BrowseAnimeSourceScreen(
     val sourceId: Long,
     private val listingQuery: String?,
+    private val initialGenre: String? = null,
 ) : Screen(), AssistContentScreen {
 
     private var assistUrl: String? = null
@@ -85,7 +86,9 @@ data class BrowseAnimeSourceScreen(
             return
         }
 
-        val screenModel = rememberScreenModel { BrowseAnimeSourceScreenModel(sourceId, listingQuery) }
+        val screenModel = rememberScreenModel {
+            BrowseAnimeSourceScreenModel(sourceId, listingQuery, initialGenre = initialGenre)
+        }
         val state by screenModel.state.collectAsState()
 
         val navigator = LocalNavigator.currentOrThrow

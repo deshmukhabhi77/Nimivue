@@ -28,4 +28,14 @@
     <string name="lab_retry">Retry</string>
     <string name="lab_no_enabled_sources">No enabled online anime sources. Install and enable an extension in Browse first.</string>
     <string name="lab_close">Close</string>
+    <string name="lab_preferred_sources_hint">Check preferred sources for quick switching, then tap a source name to make it your default.</string>
+    <string name="lab_preferred_source">Prefer %1$s</string>
+    <string name="lab_cached_catalogue">Saved catalogue — artwork may be available offline; streaming still requires a connection.</string>
+    <string name="lab_for_you">For you</string>
+    <string name="lab_trending_source">Trending on %1$s</string>
+    <string name="lab_browse_genres">Browse by genre</string>
+    <string name="lab_discovery_auto_slide">Auto-slide featured anime</string>
+    <string name="lab_discovery_auto_slide_summary">Rotate the featured banner while the Discovery home is visible.</string>
+    <string name="lab_discovery_personalized">Personalized anime suggestions</string>
+    <string name="lab_discovery_personalized_summary">Match genres from your library and viewing progress on this device.</string>
 </resources>

@@ -49,22 +49,31 @@ jobs:
       - name: Restore private experimental signing key when configured
         env:
           LAB_DEBUG_KEYSTORE_B64: ${{ secrets.LAB_DEBUG_KEYSTORE_B64 }}
+          LAB_REQUIRE_PERSISTENT_SIGNING: ${{ vars.LAB_REQUIRE_PERSISTENT_SIGNING }}
         run: |
           set -euo pipefail
           if [ -z "$LAB_DEBUG_KEYSTORE_B64" ]; then
-            echo "::warning::LAB_DEBUG_KEYSTORE_B64 is not configured; this build uses a temporary debug key."
+            if [ "$LAB_REQUIRE_PERSISTENT_SIGNING" = "true" ]; then
+              echo "::error::Persistent signing is required but LAB_DEBUG_KEYSTORE_B64 is missing."
+              exit 1
+            fi
+            echo "LAB_SIGNING_MODE=temporary" >> "$GITHUB_ENV"
+            echo "::warning::LAB_DEBUG_KEYSTORE_B64 is not configured; this build uses a temporary key."
             exit 0
           fi
           umask 077
           mkdir -p "$HOME/.android"
           printf '%s' "$LAB_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          echo "LAB_SIGNING_MODE=persistent" >> "$GITHUB_ENV"
           echo "Persistent experimental signing key restored."
 
       - name: Build optimized non-debuggable preview APK
         run: ./gradlew :app:assemblePreview -Plab-optimized --no-daemon --stacktrace
 
       - name: Verify optimized APKs and experimental package
+        env:
+          LAB_SIGNING_CERT_SHA256: ${{ vars.LAB_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
           build_tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/35.0.1"
@@ -79,7 +88,16 @@ jobs:
             echo "::error::The optimized APK must not be debuggable."
             exit 1
           fi
-          "$build_tools/apksigner" verify --print-certs "$apk"
+          certs="$("$build_tools/apksigner" verify --print-certs "$apk")"
+          printf '%s\n' "$certs"
+          fingerprint="$(printf '%s\n' "$certs" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
+          [[ "$fingerprint" =~ ^[[:xdigit:]]{64}$ ]]
+          expected="$(printf '%s' "$LAB_SIGNING_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -n "$expected" ] && [ "$fingerprint" != "$expected" ]; then
+            echo "::error::APK signing certificate differs from the configured certificate."
+            exit 1
+          fi
+          printf 'Signing mode: %s\nCertificate SHA-256: %s\n' "$LAB_SIGNING_MODE" "$fingerprint" > app/build/outputs/apk/preview/SIGNING.txt
 
       - name: Upload universal optimized APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -93,7 +111,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: aniyomi-lab-arm64-v8a-optimized
-          path: app/build/outputs/apk/preview/app-arm64-v8a-preview.apk
+          path: |
+            app/build/outputs/apk/preview/app-arm64-v8a-preview.apk
+            app/build/outputs/apk/preview/SIGNING.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -143,6 +163,7 @@ jobs:
             --dir release
           mv release/app-arm64-v8a-preview.apk release/aniyomi-lab-arm64-v8a-optimized.apk
           test -s release/aniyomi-lab-arm64-v8a-optimized.apk
+          test -s release/SIGNING.txt
           (cd release && sha256sum aniyomi-lab-arm64-v8a-optimized.apk > SHA256SUMS.txt)
 
       - name: Create experimental pre-release
@@ -154,13 +175,14 @@ jobs:
           printf '%s\n' \
             'Experimental Aniyomi Lab optimized preview for ARM64 (arm64-v8a), using the existing release R8 rules and resource shrinking.' \
             'Download the APK directly and install it only for testing. This is not an official Aniyomi release.' \
-            'A repository signing secret enables consistent future updates. Without it, debug keys may change. Back up experimental app data before reinstalling.' \
+            'See SIGNING.txt for this build’s signing mode and certificate fingerprint. Temporary keys may change; back up experimental app data before reinstalling.' \
             "Source commit: $GITHUB_SHA" \
             "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             > release-notes.md
           gh release create "$tag" \
             release/aniyomi-lab-arm64-v8a-optimized.apk \
             release/SHA256SUMS.txt \
+            release/SIGNING.txt \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --prerelease \
