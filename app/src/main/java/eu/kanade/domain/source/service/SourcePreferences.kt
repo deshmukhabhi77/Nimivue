@@ -62,6 +62,8 @@ class SourcePreferences(
     fun pinnedAnimeSources() = preferenceStore.getStringSet("pinned_anime_catalogues", emptySet())
     fun pinnedMangaSources() = preferenceStore.getStringSet("pinned_catalogues", emptySet())
 
+    fun defaultAnimeHomeSource() = preferenceStore.getLong("lab_default_anime_home_source", -1L)
+
     fun lastUsedAnimeSource() = preferenceStore.getLong(
         Preference.appStateKey("last_anime_catalogue_source"),
         -1,

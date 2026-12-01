@@ -5,6 +5,7 @@ import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -15,8 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -29,16 +33,25 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
+import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.source.anime.interactor.GetAnimeIncognitoState
+import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.entries.components.LibraryBottomActionMenu
 import eu.kanade.presentation.library.DeleteLibraryEntryDialog
+import eu.kanade.presentation.library.anime.AnimeDiscoveryHome
+import eu.kanade.presentation.library.anime.AnimeDiscoveryToolbar
+import eu.kanade.presentation.library.anime.AnimeHomeModeBar
 import eu.kanade.presentation.library.anime.AnimeLibraryContent
 import eu.kanade.presentation.library.anime.AnimeLibrarySettingsDialog
+import eu.kanade.presentation.library.anime.DefaultAnimeSourceDialog
 import eu.kanade.presentation.library.components.LibraryToolbar
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
+import eu.kanade.tachiyomi.ui.browse.anime.source.browse.BrowseAnimeSourceScreen
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.GlobalAnimeSearchScreen
 import eu.kanade.tachiyomi.ui.category.CategoriesTab
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
@@ -46,6 +59,7 @@ import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -64,7 +78,11 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.entries.anime.isLocal
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import androidx.compose.ui.res.stringResource as androidStringResource
+import tachiyomi.presentation.core.util.collectAsState as collectPreferenceAsState
 
 data object AnimeLibraryTab : Tab {
 
@@ -100,6 +118,37 @@ data object AnimeLibraryTab : Tab {
         val settingsScreenModel = rememberScreenModel { AnimeLibrarySettingsScreenModel() }
         val state by screenModel.state.collectAsState()
 
+        val sourcePreferences = remember { Injekt.get<SourcePreferences>() }
+        val basePreferences = remember { Injekt.get<BasePreferences>() }
+        val getIncognitoState = remember { Injekt.get<GetAnimeIncognitoState>() }
+        val defaultSourceId by sourcePreferences.defaultAnimeHomeSource().collectPreferenceAsState()
+        val downloadedOnly by basePreferences.downloadedOnly().collectPreferenceAsState()
+        val incognitoSourceId = defaultSourceId.takeUnless { it == -1L }
+        val sourceIncognito by remember(incognitoSourceId) {
+            getIncognitoState.subscribe(incognitoSourceId)
+        }.collectAsState(initial = getIncognitoState.await(incognitoSourceId))
+        var showLibrary by rememberSaveable(defaultSourceId) { mutableStateOf(false) }
+        var showSourcePicker by rememberSaveable { mutableStateOf(false) }
+        val discoveryAllowed = defaultSourceId != -1L && !downloadedOnly && !sourceIncognito
+        val showDiscovery =
+            discoveryAllowed && !showLibrary && state.searchQuery == null && !state.selectionMode
+        val discoveryModel = rememberScreenModel { AnimeDiscoveryScreenModel() }
+        val discoveryState by discoveryModel.state.collectAsState()
+        val watching = remember(state.library, showDiscovery) {
+            if (showDiscovery) {
+                state.library.values.asSequence()
+                    .flatten()
+                    .map { it.libraryAnime }
+                    .distinctBy { it.id }
+                    .filter { (it.hasStarted || it.lastSeen > 0L) && it.unseenCount > 0L }
+                    .sortedByDescending { it.lastSeen }
+                    .take(12)
+                    .toList()
+            } else {
+                emptyList()
+            }
+        }
+
         val snackbarHostState = remember { SnackbarHostState() }
 
         val onClickRefresh: (Category?) -> Boolean = { category ->
@@ -130,49 +179,76 @@ data object AnimeLibraryTab : Tab {
         }
 
         val defaultTitle = stringResource(AYMR.strings.label_anime_library)
+        val defaultSourceTitle = androidStringResource(R.string.lab_default_anime_source)
 
         Scaffold(
             topBar = { scrollBehavior ->
-                val title = state.getToolbarTitle(
-                    defaultTitle = defaultTitle,
-                    defaultCategoryTitle = stringResource(MR.strings.label_default),
-                    page = screenModel.activeCategoryIndex,
-                )
-                val tabVisible = state.showCategoryTabs && state.categories.size > 1
-                LibraryToolbar(
-                    hasActiveFilters = state.hasActiveFilters,
-                    selectedCount = state.selection.size,
-                    title = title,
-                    onClickUnselectAll = screenModel::clearSelection,
-                    onClickSelectAll = { screenModel.selectAll(screenModel.activeCategoryIndex) },
-                    onClickInvertSelection = {
-                        screenModel.invertSelection(
-                            screenModel.activeCategoryIndex,
+                Column {
+                    if (showDiscovery) {
+                        AnimeDiscoveryToolbar(
+                            title = defaultTitle,
+                            sourceName = discoveryState.sourceName.takeIf {
+                                discoveryState.sourceId == defaultSourceId
+                            },
+                            onSearch = { navigator.push(BrowseAnimeSourceScreen(defaultSourceId, "")) },
+                            onChooseSource = { showSourcePicker = true },
+                            onRefresh = { discoveryModel.requestRefresh() },
+                            scrollBehavior = scrollBehavior,
                         )
-                    },
-                    onClickFilter = screenModel::showSettingsDialog,
-                    onClickRefresh = {
-                        onClickRefresh(
-                            state.categories[screenModel.activeCategoryIndex],
+                    } else {
+                        val title = state.getToolbarTitle(
+                            defaultTitle = defaultTitle,
+                            defaultCategoryTitle = stringResource(MR.strings.label_default),
+                            page = screenModel.activeCategoryIndex,
                         )
-                    },
-                    onClickGlobalUpdate = { onClickRefresh(null) },
-                    onClickOpenRandomEntry = {
-                        scope.launch {
-                            val randomItem = screenModel.getRandomAnimelibItemForCurrentCategory()
-                            if (randomItem != null) {
-                                navigator.push(AnimeScreen(randomItem.libraryAnime.anime.id))
-                            } else {
-                                snackbarHostState.showSnackbar(
-                                    context.stringResource(MR.strings.information_no_entries_found),
+                        val tabVisible = state.showCategoryTabs && state.categories.size > 1
+                        LibraryToolbar(
+                            hasActiveFilters = state.hasActiveFilters,
+                            selectedCount = state.selection.size,
+                            title = title,
+                            onClickUnselectAll = screenModel::clearSelection,
+                            onClickSelectAll = { screenModel.selectAll(screenModel.activeCategoryIndex) },
+                            onClickInvertSelection = {
+                                screenModel.invertSelection(
+                                    screenModel.activeCategoryIndex,
                                 )
-                            }
-                        }
-                    },
-                    searchQuery = state.searchQuery,
-                    onSearchQueryChange = screenModel::search,
-                    scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
-                )
+                            },
+                            onClickFilter = screenModel::showSettingsDialog,
+                            onClickRefresh = {
+                                onClickRefresh(
+                                    state.categories.getOrNull(screenModel.activeCategoryIndex),
+                                )
+                            },
+                            onClickGlobalUpdate = { onClickRefresh(null) },
+                            onClickOpenRandomEntry = {
+                                scope.launch {
+                                    val randomItem = screenModel.getRandomAnimelibItemForCurrentCategory()
+                                    if (randomItem != null) {
+                                        navigator.push(AnimeScreen(randomItem.libraryAnime.anime.id))
+                                    } else {
+                                        snackbarHostState.showSnackbar(
+                                            context.stringResource(MR.strings.information_no_entries_found),
+                                        )
+                                    }
+                                }
+                            },
+                            searchQuery = state.searchQuery,
+                            onSearchQueryChange = screenModel::search,
+                            scrollBehavior = scrollBehavior.takeIf { !tabVisible }, // For scroll overlay when no tab
+                            extraOverflowAction = AppBar.OverflowAction(
+                                title = defaultSourceTitle,
+                                onClick = { showSourcePicker = true },
+                            ),
+                        )
+                    }
+                    if (discoveryAllowed && state.searchQuery == null && !state.selectionMode) {
+                        AnimeHomeModeBar(
+                            showingDiscovery = showDiscovery,
+                            onDiscover = { showLibrary = false },
+                            onLibrary = { showLibrary = true },
+                        )
+                    }
+                }
             },
             bottomBar = {
                 LibraryBottomActionMenu(
@@ -189,6 +265,27 @@ data object AnimeLibraryTab : Tab {
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         ) { contentPadding ->
             when {
+                showDiscovery -> AnimeDiscoveryHome(
+                    model = discoveryModel,
+                    sourceId = defaultSourceId,
+                    contentPadding = contentPadding,
+                    watching = watching,
+                    onResume = resumeFromLibrary,
+                    onOpenAnime = { anime ->
+                        scope.launch {
+                            try {
+                                val local = discoveryModel.openAnime(anime)
+                                navigator.push(AnimeScreen(local.id))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                snackbarHostState.showSnackbar(context.getString(R.string.lab_source_open_failed))
+                            }
+                        }
+                    },
+                    onOpenSource = { query -> navigator.push(BrowseAnimeSourceScreen(defaultSourceId, query)) },
+                    onChooseSource = { showSourcePicker = true },
+                )
                 state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
                 state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters && state.isLibraryEmpty -> {
                     val handler = LocalUriHandler.current
@@ -238,6 +335,18 @@ data object AnimeLibraryTab : Tab {
                     ) { state.getAnimelibItemsByPage(it) }
                 }
             }
+        }
+
+        if (showSourcePicker) {
+            DefaultAnimeSourceDialog(
+                selectedSourceId = defaultSourceId,
+                onSelect = {
+                    sourcePreferences.defaultAnimeHomeSource().set(it)
+                    showLibrary = false
+                    showSourcePicker = false
+                },
+                onDismiss = { showSourcePicker = false },
+            )
         }
 
         val onDismissRequest = screenModel::closeDialog
@@ -293,15 +402,20 @@ data object AnimeLibraryTab : Tab {
             HomeScreen.showBottomNav(!state.selectionMode)
         }
 
-        LaunchedEffect(state.isLoading) {
-            if (!state.isLoading) {
+        LaunchedEffect(state.isLoading, showDiscovery) {
+            if (!state.isLoading || showDiscovery) {
                 (context as? MainActivity)?.ready = true
             }
         }
 
         LaunchedEffect(Unit) {
             launch { queryEvent.receiveAsFlow().collect(screenModel::search) }
-            launch { requestSettingsSheetEvent.receiveAsFlow().collectLatest { screenModel.showSettingsDialog() } }
+            launch {
+                requestSettingsSheetEvent.receiveAsFlow().collectLatest {
+                    showLibrary = true
+                    screenModel.showSettingsDialog()
+                }
+            }
         }
     }
 

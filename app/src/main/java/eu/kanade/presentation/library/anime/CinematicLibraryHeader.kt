@@ -229,7 +229,7 @@ private fun FeaturedAnime(
 }
 
 @Composable
-private fun AnimeShelf(
+internal fun AnimeShelf(
     title: String,
     entries: List<LibraryAnime>,
     showProgress: Boolean,

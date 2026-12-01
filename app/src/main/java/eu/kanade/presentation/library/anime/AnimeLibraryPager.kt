@@ -76,7 +76,8 @@ fun AnimeLibraryPager(
                 return@HorizontalPager
             }
 
-            val showCinematicHeader = cinematicEnabled && searchQuery == null && !hasActiveFilters && selectedAnime.isEmpty()
+            val showCinematicHeader =
+                cinematicEnabled && searchQuery == null && !hasActiveFilters && selectedAnime.isEmpty()
             val displayMode by getDisplayMode(page)
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
