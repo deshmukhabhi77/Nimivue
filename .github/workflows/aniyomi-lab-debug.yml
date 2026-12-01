@@ -51,8 +51,11 @@ jobs:
 
       - name: Verify debug APKs
         run: |
+          set -euo pipefail
           ls -lh app/build/outputs/apk/debug/
-          test -f app/build/outputs/apk/debug/app-universal-debug.apk
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            test -s "app/build/outputs/apk/debug/app-$abi-debug.apk"
+          done
 
       - name: Upload universal debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -62,14 +65,81 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload device-specific debug APKs
+      - name: Upload arm64-v8a debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: aniyomi-lab-abi-debug
-          path: |
-            app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
-            app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
-            app/build/outputs/apk/debug/app-x86-debug.apk
-            app/build/outputs/apk/debug/app-x86_64-debug.apk
+          name: aniyomi-lab-arm64-v8a-debug
+          path: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload armeabi-v7a debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aniyomi-lab-armeabi-v7a-debug
+          path: app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload x86 debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aniyomi-lab-x86-debug
+          path: app/build/outputs/apk/debug/app-x86-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload x86_64 debug APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aniyomi-lab-x86_64-debug
+          path: app/build/outputs/apk/debug/app-x86_64-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-arm64:
+    name: Publish ARM64 pre-release
+    needs: build
+    if: github.ref == 'refs/heads/experiment-ui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      - name: Download ARM64 artifact from this build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name aniyomi-lab-arm64-v8a-debug \
+            --dir release
+          mv release/app-arm64-v8a-debug.apk release/aniyomi-lab-arm64-v8a-debug.apk
+          test -s release/aniyomi-lab-arm64-v8a-debug.apk
+          (cd release && sha256sum aniyomi-lab-arm64-v8a-debug.apk > SHA256SUMS.txt)
+
+      - name: Create experimental pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="lab-debug-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          printf '%s\n' \
+            'Experimental Aniyomi Lab debug build for ARM64 (arm64-v8a) Android devices.' \
+            'Download the APK directly and install it only for testing. This is not an official Aniyomi release.' \
+            'Debug signing keys may change between builds. Back up experimental app data before reinstalling.' \
+            "Source commit: $GITHUB_SHA" \
+            "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            > release-notes.md
+          gh release create "$tag" \
+            release/aniyomi-lab-arm64-v8a-debug.apk \
+            release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --latest=false \
+            --title "Aniyomi Lab ARM64 Debug #$GITHUB_RUN_NUMBER (attempt $GITHUB_RUN_ATTEMPT)" \
+            --notes-file release-notes.md
