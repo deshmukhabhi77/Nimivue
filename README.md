@@ -1,51 +1,39 @@
-<!-- Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises). -->
-
 <div align="center">
+<img src="assets/nimivue.svg" alt="Nimivue logo" width="112">
 
-<img src=".github/assets/nimivue.svg" alt="Nimivue logo" width="112"/>
-
-# Nimivue
+# Nimivue — Project website
 
 **Discover. Watch. Read.**
 
-AMOLED-first anime and manga library, discovery, reader and player.
+AMOLED-first anime and manga library, discovery, player and reader.
 
-**Dhiyugata Systems — under Swaraj Enterprises**  
+**Dhiyugata Systems** · Under Swaraj Enterprises  
 Developer / Maintainer: **Abhishek Deshmukh**
 
-[Beta build status](https://github.com/deshmukhabhi77/aniyomi-lab/actions) · [Privacy](PRIVACY.md) · [Release checklist](docs/NIMIVUE_RELEASE.md) · [Project credits](NOTICE)
+[Application source](https://github.com/deshmukhabhi77/aniyomi-lab/tree/0e7b8371524807292fe8bd30a008ed974e5b0350) · [Verified beta build](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/46686937251) · [CI results](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/46686938028) · [Privacy notice](https://github.com/deshmukhabhi77/aniyomi-lab/blob/0e7b8371524807292fe8bd30a008ed974e5b0350/PRIVACY.md)
 
 </div>
 
-## Current status
+## Project information
 
-Nimivue is an independent modified fork of [Aniyomi](https://github.com/aniyomiorg/aniyomi), itself based on Mihon and Tachiyomi. It is not affiliated with or endorsed by those projects. The original main branch is retained; Nimivue development is on `experiment-ui`.
+- Independent fork of Aniyomi, Mihon and Tachiyomi.
+- Android 8.0+; package `com.dhiyugata.nimivue.beta`; planned production package `com.dhiyugata.nimivue`.
+- AMOLED theme, cinematic discovery, source switching, local recommendations, genre/trending listings where available, offline metadata cache, anime player and manga reader.
+- First optimized beta and CI passed on 1 December 2026. Device acceptance, permanent signing and third-party licensing clearance remain pending. No public production APK is available.
 
-The new beta uses the separate Android application ID `com.dhiyugata.nimivue.beta`. The intended production ID is `com.dhiyugata.nimivue`. Beta builds are for maintainer testing and are available as GitHub Actions artifacts; a public stable release has not been approved. Previously published Aniyomi Lab APKs remain historical test builds.
+## Website
 
-## Features
+This branch is a self-contained static GitHub Pages website with no third-party scripts or web fonts. It includes a responsive landing page, feature and release information, maintainer testing instructions, roadmap, credits, FAQ, draft privacy notice, logo and license materials. UI illustrations are concepts, not screenshots. The site's build links are pinned to the verified source and workflow.
 
-- AMOLED dark theme and a cinematic discovery home with a rotating featured banner.
-- User-selected enabled anime sources, preferred-source switching, and source-supported genres and trending listings.
-- Local personalized suggestions, continue watching, library management and cached catalogue metadata.
-- Anime player, manga reader, tracking, downloads, backup/restore and other inherited functionality.
+### Enable hosting (repository owner)
 
-Nimivue does not bundle anime, manga, source extensions or a content catalogue. Only use sources and content you are authorized to access. Source availability, artwork, network access and third-party accounts are independent of Nimivue.
+1. Open [Settings → Pages](https://github.com/deshmukhabhi77/aniyomi-lab/settings/pages).
+2. Under Build and deployment, select **Deploy from a branch**.
+3. Select branch **gh-pages** and folder **/ (root)**, then Save.
+4. Open the URL displayed by GitHub after deployment. The expected default project URL is `https://deshmukhabhi77.github.io/aniyomi-lab/`.
 
-## Testing
+The app source and original main branch are unaffected. Keep this website branch separate from application development. Update build links, artifact expiry and release status only after a new build is verified. The current artifact expires on 15 December 2026; the stable workflow link remains available. Do not advertise public production distribution until the release checklist and native dependency review are complete.
 
-Android 8.0+; install the optimized ARM64 beta from the successful Actions run (sign in to GitHub and extract the artifact ZIP). Back up your existing Aniyomi Lab library first. The new package is a separate installation, so restore a compatible backup from within Nimivue and reselect your storage, sources and tracker accounts as needed.
+## Credits
 
-Report reproducible Nimivue issues in this repository. Redact tokens, cookies, private URLs and personal data before sharing logs.
-
-## Credits and license
-
-Copyright © 2015 Javier Tomás  
-Copyright © 2024 Mihon Open Source Project  
-Copyright © 2024 Aniyomi Open Source Project
-
-Nimivue modifications are maintained by Dhiyugata Systems, under Swaraj Enterprises, and Abhishek Deshmukh. The inherited application code remains available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and [third-party review](docs/THIRD_PARTY_REVIEW.md) for separate component licenses and outstanding native-binary/source obligations. This is not a claim that the whole APK is solely Apache-licensed.
-
-Upstream contributors: [Aniyomi](https://github.com/aniyomiorg/aniyomi/graphs/contributors), [Mihon](https://github.com/mihonapp/mihon), and Tachiyomi.
-
-Software is provided without warranty as described by the applicable open-source licenses.
+See [NOTICE.txt](NOTICE.txt), [LICENSE](LICENSE), and the [native dependency audit](https://github.com/deshmukhabhi77/aniyomi-lab/blob/0e7b8371524807292fe8bd30a008ed974e5b0350/docs/THIRD_PARTY_REVIEW.md). Nimivue does not host or bundle anime or manga content or source extensions. Only use authorized sources and content.
