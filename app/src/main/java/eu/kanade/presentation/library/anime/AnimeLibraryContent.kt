@@ -38,6 +38,7 @@ fun AnimeLibraryContent(
     onChangeCurrentPage: (Int) -> Unit,
     onAnimeClicked: (Long) -> Unit,
     onContinueWatchingClicked: ((LibraryAnime) -> Unit)?,
+    onResumeFromHome: ((LibraryAnime) -> Unit)? = onContinueWatchingClicked,
     onToggleSelection: (LibraryAnime) -> Unit,
     onToggleRangeSelection: (LibraryAnime) -> Unit,
     onRefresh: (Category?) -> Boolean,
@@ -109,6 +110,7 @@ fun AnimeLibraryContent(
                 onClickAnime = onClickAnime,
                 onLongClickAnime = onToggleRangeSelection,
                 onClickContinueWatching = onContinueWatchingClicked,
+                onResumeFromHome = onResumeFromHome,
             )
         }
 

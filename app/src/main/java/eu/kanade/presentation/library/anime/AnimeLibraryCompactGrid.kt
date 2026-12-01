@@ -2,6 +2,7 @@ package eu.kanade.presentation.library.anime
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,6 +29,8 @@ fun AnimeLibraryCompactGrid(
     onClickContinueWatching: ((LibraryAnime) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
+    showCinematicHeader: Boolean = false,
+    onResumeFromHome: ((LibraryAnime) -> Unit)? = onClickContinueWatching,
 ) {
     LazyLibraryGrid(
         modifier = Modifier.fillMaxSize(),
@@ -35,6 +38,12 @@ fun AnimeLibraryCompactGrid(
         contentPadding = contentPadding,
     ) {
         globalSearchItem(searchQuery, onGlobalSearchClicked)
+
+        if (showCinematicHeader && items.isNotEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }, contentType = "cinematic_header") {
+                CinematicLibraryHeader(items, onClick, onResumeFromHome)
+            }
+        }
 
         items(
             items = items,

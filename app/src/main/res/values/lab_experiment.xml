@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lab_featured">Featured from your library</string>
+    <string name="lab_continue_watching">Continue watching</string>
+    <string name="lab_recently_added">Recently added</string>
+    <string name="lab_your_library">Your library</string>
+    <string name="lab_details">Details</string>
+    <string name="lab_watch">Watch</string>
+    <string name="lab_resume">Resume</string>
+    <string name="lab_episode_progress">%1$d / %2$d episodes watched</string>
+</resources>

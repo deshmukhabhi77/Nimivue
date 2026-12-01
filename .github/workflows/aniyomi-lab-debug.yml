@@ -46,6 +46,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b # v4.3.0
 
+      - name: Restore private experimental signing key when configured
+        env:
+          LAB_DEBUG_KEYSTORE_B64: ${{ secrets.LAB_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$LAB_DEBUG_KEYSTORE_B64" ]; then
+            echo "::warning::LAB_DEBUG_KEYSTORE_B64 is not configured; this build uses a temporary debug key."
+            exit 0
+          fi
+          umask 077
+          mkdir -p "$HOME/.android"
+          printf '%s' "$LAB_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          echo "Persistent experimental signing key restored."
+
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
@@ -130,7 +145,7 @@ jobs:
           printf '%s\n' \
             'Experimental Aniyomi Lab debug build for ARM64 (arm64-v8a) Android devices.' \
             'Download the APK directly and install it only for testing. This is not an official Aniyomi release.' \
-            'Debug signing keys may change between builds. Back up experimental app data before reinstalling.' \
+            'A repository signing secret enables consistent future updates. Without it, debug keys may change. Back up experimental app data before reinstalling.' \
             "Source commit: $GITHUB_SHA" \
             "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             > release-notes.md

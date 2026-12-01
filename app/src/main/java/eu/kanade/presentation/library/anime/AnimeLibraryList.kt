@@ -31,6 +31,8 @@ internal fun AnimeLibraryList(
     onClickContinueWatching: ((LibraryAnime) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
+    showCinematicHeader: Boolean = false,
+    onResumeFromHome: ((LibraryAnime) -> Unit)? = onClickContinueWatching,
 ) {
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -43,6 +45,12 @@ internal fun AnimeLibraryList(
                     searchQuery = searchQuery,
                     onClick = onGlobalSearchClicked,
                 )
+            }
+        }
+
+        if (showCinematicHeader && items.isNotEmpty()) {
+            item(contentType = "cinematic_header") {
+                CinematicLibraryHeader(items, onClick, onResumeFromHome)
             }
         }
 

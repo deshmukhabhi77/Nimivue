@@ -42,6 +42,7 @@ fun AnimeLibraryPager(
     onClickAnime: (LibraryAnime) -> Unit,
     onLongClickAnime: (LibraryAnime) -> Unit,
     onClickContinueWatching: ((LibraryAnime) -> Unit)?,
+    onResumeFromHome: ((LibraryAnime) -> Unit)? = onClickContinueWatching,
 ) {
     BoxWithConstraints {
         val density = LocalDensity.current
@@ -68,6 +69,7 @@ fun AnimeLibraryPager(
                 return@HorizontalPager
             }
 
+            val showCinematicHeader = searchQuery == null && !hasActiveFilters && selectedAnime.isEmpty()
             val displayMode by getDisplayMode(page)
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -83,6 +85,8 @@ fun AnimeLibraryPager(
                         selection = selectedAnime,
                         onClick = onClickAnime,
                         onClickContinueWatching = onClickContinueWatching,
+                        showCinematicHeader = showCinematicHeader,
+                        onResumeFromHome = onResumeFromHome,
                         onLongClick = onLongClickAnime,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
@@ -98,6 +102,8 @@ fun AnimeLibraryPager(
                         selection = selectedAnime,
                         onClick = onClickAnime,
                         onClickContinueWatching = onClickContinueWatching,
+                        showCinematicHeader = showCinematicHeader,
+                        onResumeFromHome = onResumeFromHome,
                         onLongClick = onLongClickAnime,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
@@ -113,6 +119,8 @@ fun AnimeLibraryPager(
                         onClick = onClickAnime,
                         onLongClick = onLongClickAnime,
                         onClickContinueWatching = onClickContinueWatching,
+                        showCinematicHeader = showCinematicHeader,
+                        onResumeFromHome = onResumeFromHome,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
                     )

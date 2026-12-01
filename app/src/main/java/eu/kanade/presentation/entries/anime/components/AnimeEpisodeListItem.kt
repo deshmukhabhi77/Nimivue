@@ -1,5 +1,6 @@
 package eu.kanade.presentation.entries.anime.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -106,7 +108,10 @@ fun AnimeEpisodeListItem(
     )
 
     SwipeableActionsBox(
-        modifier = modifier.clipToBounds(),
+        modifier = modifier
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+            .clip(MaterialTheme.shapes.large)
+            .clipToBounds(),
         startActions = listOfNotNull(start),
         endActions = listOfNotNull(end),
         swipeThreshold = swipeActionThreshold,
@@ -115,6 +120,8 @@ fun AnimeEpisodeListItem(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .selectedBackground(selected)
                 .combinedClickable(
                     onClick = onClick,
@@ -155,7 +162,8 @@ fun AnimeEpisodeListItem(
                             val titleLines = if (previewUrl == null) 1 else 2
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 14.sp),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f),
                                 maxLines = titleLines,
                                 minLines = titleLines,
@@ -231,7 +239,8 @@ private fun RowScope.SimpleEpisodeListItemImpl(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = LocalContentColor.current.copy(alpha = if (seen) DISABLED_ALPHA else 1f),
@@ -388,8 +397,8 @@ private fun EpisodeSummary(
             maxLines = if (expandSummary) Int.MAX_VALUE else 3,
             minLines = 3,
             fontWeight = FontWeight.Normal,
-            fontSize = 10.sp,
-            lineHeight = 11.sp,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
             overflow = TextOverflow.Ellipsis,
             color = LocalContentColor.current.copy(
                 alpha = if (seen) DISABLED_ALPHA else SECONDARY_ALPHA,

@@ -130,6 +130,9 @@ object SettingsMainScreen : Screen() {
                     ) { index, item ->
                         val selected = indexSelected == index
                         var modifier: Modifier = Modifier
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .clip(MaterialTheme.shapes.large)
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
                         var contentColor = LocalContentColor.current
                         if (twoPane) {
                             modifier = Modifier

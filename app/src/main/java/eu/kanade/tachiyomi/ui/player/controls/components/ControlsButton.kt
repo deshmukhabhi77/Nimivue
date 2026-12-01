@@ -17,6 +17,7 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -73,6 +74,7 @@ fun ControlsButton(
                 indication = null,
             )
             .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.35f))
             .indication(
                 interactionSource,
                 ripple(),
@@ -115,6 +117,7 @@ fun ControlsButton(
 
             )
             .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.35f))
             .indication(
                 interactionSource,
                 ripple(),

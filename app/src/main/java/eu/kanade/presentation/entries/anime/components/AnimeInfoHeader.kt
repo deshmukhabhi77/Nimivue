@@ -139,7 +139,7 @@ fun AnimeInfoBox(
                     )
                 }
                 .blur(2.dp)
-                .alpha(0.38f),
+                .alpha(0.48f),
         )
 
         // Anime & source info
@@ -407,7 +407,7 @@ private fun AnimeAndSourceTitlesSmall(
     ) {
         ItemCover.Book(
             modifier = Modifier
-                .sizeIn(maxWidth = 112.dp)
+                .sizeIn(maxWidth = 124.dp)
                 .align(Alignment.Top),
             data = ImageRequest.Builder(LocalContext.current)
                 .data(anime)

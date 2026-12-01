@@ -131,8 +131,8 @@ fun SeekbarWithTimers(
             colors = SeekerDefaults.seekerColors(
                 progressColor = MaterialTheme.colorScheme.primary,
                 thumbColor = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.background,
-                readAheadColor = MaterialTheme.colorScheme.inversePrimary,
+                trackColor = Color.White.copy(alpha = 0.24f),
+                readAheadColor = Color.White.copy(alpha = 0.48f),
             ),
         )
         VideoTimer(

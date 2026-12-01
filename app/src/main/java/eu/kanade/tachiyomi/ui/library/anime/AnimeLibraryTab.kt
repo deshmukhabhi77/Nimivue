@@ -117,6 +117,18 @@ data object AnimeLibraryTab : Tab {
             MainActivity.startPlayerActivity(context, episode.animeId, episode.id, extPlayer)
         }
 
+        val resumeFromLibrary: (LibraryAnime) -> Unit = { item ->
+            scope.launchIO {
+                val episode = screenModel.getNextUnseenEpisode(item.anime)
+                if (episode != null) {
+                    openEpisode(episode)
+                } else {
+                    scope.launch { navigator.push(AnimeScreen(item.anime.id)) }
+                }
+            }
+            Unit
+        }
+
         val defaultTitle = stringResource(AYMR.strings.label_anime_library)
 
         Scaffold(
@@ -203,13 +215,8 @@ data object AnimeLibraryTab : Tab {
                         showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
                         onChangeCurrentPage = { screenModel.activeCategoryIndex = it },
                         onAnimeClicked = { navigator.push(AnimeScreen(it)) },
-                        onContinueWatchingClicked = { it: LibraryAnime ->
-                            scope.launchIO {
-                                val episode = screenModel.getNextUnseenEpisode(it.anime)
-                                if (episode != null) openEpisode(episode)
-                            }
-                            Unit
-                        }.takeIf { state.showAnimeContinueButton },
+                        onContinueWatchingClicked = resumeFromLibrary.takeIf { state.showAnimeContinueButton },
+                        onResumeFromHome = resumeFromLibrary,
                         onToggleSelection = screenModel::toggleSelection,
                         onToggleRangeSelection = {
                             screenModel.toggleRangeSelection(it)

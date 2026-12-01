@@ -167,8 +167,8 @@ fun PlayerControls(
                     .background(
                         Brush.verticalGradient(
                             Pair(0f, Color.Black),
-                            Pair(.2f, Color.Transparent),
-                            Pair(.7f, Color.Transparent),
+                            Pair(.28f, Color.Transparent),
+                            Pair(.64f, Color.Transparent),
                             Pair(1f, Color.Black),
                         ),
                         alpha = transparentOverlay,
