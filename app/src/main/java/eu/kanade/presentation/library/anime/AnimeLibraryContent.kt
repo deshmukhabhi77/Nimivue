@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.presentation.library.anime
 
 import androidx.compose.foundation.layout.Column
@@ -55,7 +57,7 @@ fun AnimeLibraryContent(
             end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
         ),
     ) {
-        val coercedCurrentPage = remember { currentPage().coerceAtMost(categories.lastIndex) }
+        val coercedCurrentPage = remember { currentPage().coerceIn(0, categories.lastIndex.coerceAtLeast(0)) }
         val pagerState = rememberPagerState(coercedCurrentPage) { categories.size }
 
         val scope = rememberCoroutineScope()
@@ -63,8 +65,8 @@ fun AnimeLibraryContent(
 
         if (showPageTabs && categories.size > 1) {
             LaunchedEffect(categories) {
-                if (categories.size <= pagerState.currentPage) {
-                    pagerState.scrollToPage(categories.size - 1)
+                if (categories.isNotEmpty() && categories.size <= pagerState.currentPage) {
+                    pagerState.scrollToPage(categories.lastIndex)
                 }
             }
             LibraryTabs(
@@ -86,7 +88,8 @@ fun AnimeLibraryContent(
         PullRefresh(
             refreshing = isRefreshing,
             onRefresh = {
-                val started = onRefresh(categories[currentPage()])
+                val category = categories.getOrNull(pagerState.currentPage) ?: return@PullRefresh
+                val started = onRefresh(category)
                 if (!started) return@PullRefresh
                 scope.launch {
                     // Fake refresh status but hide it after a second as it's a long running task

@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.source.anime
 
 import android.content.Context
@@ -74,9 +76,8 @@ class AndroidAnimeSourceManager(
         scope.launch {
             sourceRepository.subscribeAllAnime()
                 .collectLatest { sources ->
-                    val mutableMap = stubSourcesMap.toMutableMap()
                     sources.forEach {
-                        mutableMap[it.id] = it
+                        stubSourcesMap[it.id] = it
                     }
                 }
         }

@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 import mihon.buildlogic.Config
 import mihon.buildlogic.getBuildTime
 import mihon.buildlogic.getCommitCount
@@ -17,15 +19,17 @@ android {
     namespace = "eu.kanade.tachiyomi"
 
     defaultConfig {
-        applicationId = "xyz.jmir.tachiyomi.mi"
+        applicationId = "com.dhiyugata.nimivue"
 
-        versionCode = 132
-        versionName = "0.18.2.1"
+        // Preserve compatibility with the inherited migration version range.
+        versionCode = providers.gradleProperty("nimivue-version-code").orNull?.toInt() ?: 133
+        versionName = providers.gradleProperty("nimivue-version").orNull ?: "1.0.0"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
         buildConfigField("String", "BUILD_TIME", "\"${getBuildTime(useLastCommitTime = false)}\"")
-        buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
+        // The inherited Aniyomi updater must never install a differently signed app.
+        buildConfigField("boolean", "UPDATER_ENABLED", "false")
 
         // Put these fields in acra.properties
         // val acraProperties = Properties()
@@ -64,11 +68,11 @@ android {
         create("preview") {
             initWith(release)
 
-            // Keep the experimental install separate from official Aniyomi.
-            applicationIdSuffix = if (labOptimized) ".dev" else ".debug"
+            // Keep test builds separate from both Nimivue production and Aniyomi.
+            applicationIdSuffix = if (labOptimized) ".beta" else ".debug"
             isDebuggable = false
 
-            versionNameSuffix = debug.versionNameSuffix
+            versionNameSuffix = "-beta.${getCommitCount()}"
             signingConfig = debug.signingConfig
 
             matchingFallbacks.addAll(commonMatchingFallbacks)

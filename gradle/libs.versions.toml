@@ -1,3 +1,4 @@
+# Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
 [versions]
 aboutlib_version = "11.6.3"
 leakcanary = "2.14"

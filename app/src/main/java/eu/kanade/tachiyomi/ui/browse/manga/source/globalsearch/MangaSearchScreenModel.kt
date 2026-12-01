@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch
 
 import androidx.compose.runtime.Composable

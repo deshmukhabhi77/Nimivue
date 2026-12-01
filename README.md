@@ -1,87 +1,51 @@
+<!-- Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises). -->
+
 <div align="center">
 
-<a href="https://aniyomi.org">
-    <img src="./.github/assets/logo.png" alt="Aniyomi logo" title="Aniyomi logo" width="80"/>
-</a>
+<img src=".github/assets/nimivue.svg" alt="Nimivue logo" width="112"/>
 
-# Aniyomi [App](#)
+# Nimivue
 
-### Full-featured player and reader, based on ~~Tachiyomi~~ Mihon.
-Discover and watch anime, cartoons, series, and more – easier than ever on your Android device.
+**Discover. Watch. Read.**
 
-[![Discord server](https://img.shields.io/discord/841701076242530374.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/F32UjdJZrR)
-[![GitHub downloads](https://img.shields.io/github/downloads/aniyomiorg/aniyomi/total?label=downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://github.com/aniyomiorg/aniyomi/releases)
+AMOLED-first anime and manga library, discovery, reader and player.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/aniyomiorg/aniyomi/build_push.yml?labelColor=27303D)](https://github.com/aniyomiorg/aniyomi/actions/workflows/build_push.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/aniyomiorg/aniyomi?labelColor=27303D&color=818cf8)](/LICENSE)
-[![Translation status](https://img.shields.io/weblate/progress/aniyomi?labelColor=27303D&color=946300)](https://hosted.weblate.org/engage/aniyomi/)
+**Dhiyugata Systems — under Swaraj Enterprises**  
+Developer / Maintainer: **Abhishek Deshmukh**
 
-## Download
+[Beta build status](https://github.com/deshmukhabhi77/aniyomi-lab/actions) · [Privacy](PRIVACY.md) · [Release checklist](docs/NIMIVUE_RELEASE.md) · [Project credits](NOTICE)
 
-[![Aniyomi Stable](https://img.shields.io/github/release/aniyomiorg/aniyomi.svg?maxAge=3600&label=Stable&labelColor=06599d&color=043b69)](https://github.com/aniyomiorg/aniyomi/releases)
-[![Aniyomi Preview](https://img.shields.io/github/v/release/aniyomiorg/aniyomi-preview.svg?maxAge=3600&label=Beta&labelColor=2c2c47&color=1c1c39)](https://github.com/aniyomiorg/aniyomi-preview/releases)
+</div>
 
-*Requires Android 8.0 or higher.*
+## Current status
+
+Nimivue is an independent modified fork of [Aniyomi](https://github.com/aniyomiorg/aniyomi), itself based on Mihon and Tachiyomi. It is not affiliated with or endorsed by those projects. The original main branch is retained; Nimivue development is on `experiment-ui`.
+
+The new beta uses the separate Android application ID `com.dhiyugata.nimivue.beta`. The intended production ID is `com.dhiyugata.nimivue`. Beta builds are for maintainer testing and are available as GitHub Actions artifacts; a public stable release has not been approved. Previously published Aniyomi Lab APKs remain historical test builds.
 
 ## Features
 
-<div align="left">
+- AMOLED dark theme and a cinematic discovery home with a rotating featured banner.
+- User-selected enabled anime sources, preferred-source switching, and source-supported genres and trending listings.
+- Local personalized suggestions, continue watching, library management and cached catalogue metadata.
+- Anime player, manga reader, tracking, downloads, backup/restore and other inherited functionality.
 
-* Local reading and watching of content.
-* A configurable reader with multiple viewers, reading directions and other settings.
-* A configurable player built on mpv-android with multiple options and settings.
-* Tracker support: [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [Kitsu](https://kitsu.app/), [MangaUpdates](https://mangaupdates.com), [Shikimori](https://shikimori.one), [Simkl](https://simkl.com/), and [Bangumi](https://bgm.tv/) support.
-* Categories to organize your library.
-* Light and dark themes.
-* Schedule updating your library for new chapters/episodes.
-* Create backups locally to read/watch offline or to your desired cloud service.
-* Plus much more...
+Nimivue does not bundle anime, manga, source extensions or a content catalogue. Only use sources and content you are authorized to access. Source availability, artwork, network access and third-party accounts are independent of Nimivue.
 
-</div>
+## Testing
 
-## Contributing
+Android 8.0+; install the optimized ARM64 beta from the successful Actions run (sign in to GitHub and extract the artifact ZIP). Back up your existing Aniyomi Lab library first. The new package is a separate installation, so restore a compatible backup from within Nimivue and reselect your storage, sources and tracker accounts as needed.
 
-[Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing guide](./CONTRIBUTING.md)
+Report reproducible Nimivue issues in this repository. Redact tokens, cookies, private URLs and personal data before sharing logs.
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+## Credits and license
 
-Before reporting a new issue, take a look at the [FAQ](https://aniyomi.org/docs/faq/general), the [changelog](https://aniyomi.org/changelogs/) and the already opened [issues](https://github.com/aniyomiorg/aniyomi/issues); if you got any questions, join our [Discord server](https://discord.gg/F32UjdJZrR).
-
-### Repositories
-
-[![aniyomiorg/aniyomi-website - GitHub](https://github-readme-stats.vercel.app/api/pin/?username=aniyomiorg&repo=aniyomi-website&bg_color=161B22&text_color=c9d1d9&title_color=818cf8&icon_color=818cf8&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/aniyomiorg/aniyomi-website/)
-[![aniyomiorg/aniyomi-mpv-lib - GitHub](https://github-readme-stats.vercel.app/api/pin/?username=aniyomiorg&repo=aniyomi-mpv-lib&bg_color=161B22&text_color=c9d1d9&title_color=818cf8&icon_color=818cf8&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/aniyomiorg/aniyomi-mpv-lib/)
-
-### Credits
-
-Thank you to all the people who have contributed!
-
-<a href="https://github.com/aniyomiorg/aniyomi/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=aniyomiorg/aniyomi" alt="Aniyomi app contributors" title="Aniyomi app contributors" width="800"/>
-</a>
-
-### Disclaimer
-
-The developer(s) of this application does not have any affiliation with the content providers available, and this application hosts zero content.
-
-### License
-
-<pre>
-Copyright © 2015 Javier Tomás
-Copyright © 2024 Mihon Open Source Project
+Copyright © 2015 Javier Tomás  
+Copyright © 2024 Mihon Open Source Project  
 Copyright © 2024 Aniyomi Open Source Project
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+Nimivue modifications are maintained by Dhiyugata Systems, under Swaraj Enterprises, and Abhishek Deshmukh. The inherited application code remains available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and [third-party review](docs/THIRD_PARTY_REVIEW.md) for separate component licenses and outstanding native-binary/source obligations. This is not a claim that the whole APK is solely Apache-licensed.
 
-http://www.apache.org/licenses/LICENSE-2.0
+Upstream contributors: [Aniyomi](https://github.com/aniyomiorg/aniyomi/graphs/contributors), [Mihon](https://github.com/mihonapp/mihon), and Tachiyomi.
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-</pre>
-
-</div>
+Software is provided without warranty as described by the applicable open-source licenses.

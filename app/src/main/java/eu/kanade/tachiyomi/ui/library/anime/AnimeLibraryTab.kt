@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.ui.library.anime
 
 import androidx.activity.compose.BackHandler
@@ -130,6 +132,7 @@ data object AnimeLibraryTab : Tab {
         }.collectAsState(initial = getIncognitoState.await(incognitoSourceId))
         var showLibrary by rememberSaveable(defaultSourceId) { mutableStateOf(false) }
         var showSourcePicker by rememberSaveable { mutableStateOf(false) }
+        var openingAnime by remember { mutableStateOf(false) }
         val discoveryAllowed = defaultSourceId != -1L && !downloadedOnly && !sourceIncognito
         val showDiscovery =
             discoveryAllowed && !showLibrary && state.searchQuery == null && !state.selectionMode
@@ -289,14 +292,21 @@ data object AnimeLibraryTab : Tab {
                     },
                     onResume = resumeFromLibrary,
                     onOpenAnime = { anime ->
-                        scope.launch {
-                            try {
-                                val local = discoveryModel.openAnime(anime)
-                                navigator.push(AnimeScreen(local.id))
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                snackbarHostState.showSnackbar(context.getString(R.string.lab_source_open_failed))
+                        if (!openingAnime) {
+                            openingAnime = true
+                            scope.launch {
+                                try {
+                                    val local = discoveryModel.openAnime(anime)
+                                    if (sourcePreferences.defaultAnimeHomeSource().get() == anime.source) {
+                                        navigator.push(AnimeScreen(local.id))
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    snackbarHostState.showSnackbar(context.getString(R.string.lab_source_open_failed))
+                                } finally {
+                                    openingAnime = false
+                                }
                             }
                         }
                     },

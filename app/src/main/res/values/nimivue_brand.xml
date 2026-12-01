@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Nimivue</string>
+    <string name="nimivue_tagline" translatable="false">Discover. Watch. Read.</string>
+    <string name="nimivue_publisher">Publisher</string>
+    <string name="nimivue_company" translatable="false">Dhiyugata Systems — under Swaraj Enterprises</string>
+    <string name="nimivue_maintainer_label">Developer / Maintainer</string>
+    <string name="nimivue_maintainer" translatable="false">Abhishek Deshmukh</string>
+    <string name="nimivue_project_credits">Project credits</string>
+    <string name="nimivue_credit_summary">Independent fork of Aniyomi, Mihon and Tachiyomi. Not an official release of those projects.</string>
+</resources>

@@ -1,14 +1,15 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.presentation.more.settings.screen.about
 
 import android.content.Context
+import android.text.TextUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
@@ -50,13 +52,13 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.CustomIcons
-import tachiyomi.presentation.core.icons.Discord
 import tachiyomi.presentation.core.icons.Github
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import androidx.compose.ui.res.stringResource as androidStringResource
 
 object AboutScreen : Screen() {
 
@@ -92,6 +94,54 @@ object AboutScreen : Screen() {
                         onPreferenceClick = {
                             val deviceInfo = CrashLogUtil(context).getDebugInfo()
                             context.copyToClipboard("Debug information", deviceInfo)
+                        },
+                    )
+                }
+
+                item {
+                    TextPreferenceWidget(
+                        title = androidStringResource(R.string.nimivue_publisher),
+                        subtitle = androidStringResource(R.string.nimivue_company),
+                    )
+                }
+                item {
+                    TextPreferenceWidget(
+                        title = androidStringResource(R.string.nimivue_maintainer_label),
+                        subtitle = androidStringResource(R.string.nimivue_maintainer),
+                    )
+                }
+                item {
+                    TextPreferenceWidget(
+                        title = androidStringResource(R.string.nimivue_project_credits),
+                        subtitle = androidStringResource(R.string.nimivue_credit_summary),
+                        onPreferenceClick = {
+                            val notices = context.assets.open("licenses/NOTICE.txt").bufferedReader().use {
+                                it.readText()
+                            }
+                            navigator.push(
+                                OpenSourceLibraryLicenseScreen(
+                                    name = context.getString(R.string.nimivue_project_credits),
+                                    website = "https://github.com/aniyomiorg/aniyomi",
+                                    license = TextUtils.htmlEncode(notices).replace("\n", "<br>"),
+                                ),
+                            )
+                        },
+                    )
+                }
+                item {
+                    TextPreferenceWidget(
+                        title = "Apache License 2.0",
+                        onPreferenceClick = {
+                            val license = context.assets.open("licenses/Apache-2.0.txt").bufferedReader().use {
+                                it.readText()
+                            }
+                            navigator.push(
+                                OpenSourceLibraryLicenseScreen(
+                                    name = "Apache License 2.0",
+                                    website = "https://www.apache.org/licenses/LICENSE-2.0",
+                                    license = TextUtils.htmlEncode(license).replace("\n", "<br>"),
+                                ),
+                            )
                         },
                     )
                 }
@@ -146,17 +196,6 @@ object AboutScreen : Screen() {
 
                 item {
                     TextPreferenceWidget(
-                        title = stringResource(MR.strings.help_translate),
-                        onPreferenceClick = {
-                            uriHandler.openUri(
-                                "https://aniyomi.org/docs/contribute#translation",
-                            )
-                        },
-                    )
-                }
-
-                item {
-                    TextPreferenceWidget(
                         title = stringResource(MR.strings.licenses),
                         onPreferenceClick = { navigator.push(OpenSourceLicensesScreen()) },
                     )
@@ -165,7 +204,11 @@ object AboutScreen : Screen() {
                 item {
                     TextPreferenceWidget(
                         title = stringResource(MR.strings.privacy_policy),
-                        onPreferenceClick = { uriHandler.openUri("https://aniyomi.org/privacy/") },
+                        onPreferenceClick = {
+                            uriHandler.openUri(
+                                "https://github.com/deshmukhabhi77/aniyomi-lab/blob/experiment-ui/PRIVACY.md",
+                            )
+                        },
                     )
                 }
 
@@ -177,19 +220,9 @@ object AboutScreen : Screen() {
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         LinkIcon(
-                            label = stringResource(MR.strings.website),
-                            icon = Icons.Outlined.Public,
-                            url = "https://aniyomi.org",
-                        )
-                        LinkIcon(
-                            label = "Discord",
-                            icon = CustomIcons.Discord,
-                            url = "https://discord.gg/F32UjdJZrR",
-                        )
-                        LinkIcon(
                             label = "GitHub",
                             icon = CustomIcons.Github,
-                            url = "https://github.com/aniyomiorg/aniyomi",
+                            url = "https://github.com/deshmukhabhi77/aniyomi-lab",
                         )
                     }
                 }
@@ -248,7 +281,7 @@ object AboutScreen : Screen() {
                 }
             }
             isPreviewBuildType -> {
-                "Preview r${BuildConfig.COMMIT_COUNT}".let {
+                "Nimivue ${BuildConfig.VERSION_NAME}".let {
                     if (withBuildDate) {
                         "$it (${BuildConfig.COMMIT_SHA}, ${getFormattedBuildTime()})"
                     } else {
@@ -257,7 +290,7 @@ object AboutScreen : Screen() {
                 }
             }
             else -> {
-                "Stable ${BuildConfig.VERSION_NAME}".let {
+                "Nimivue ${BuildConfig.VERSION_NAME}".let {
                     if (withBuildDate) {
                         "$it (${getFormattedBuildTime()})"
                     } else {

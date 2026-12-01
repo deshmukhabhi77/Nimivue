@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.data.updater
 
 import android.content.Context
@@ -40,13 +42,7 @@ class AppUpdateChecker {
     }
 }
 
-val GITHUB_REPO: String by lazy {
-    if (isPreviewBuildType) {
-        "aniyomiorg/aniyomi-preview"
-    } else {
-        "aniyomiorg/aniyomi"
-    }
-}
+const val GITHUB_REPO = "deshmukhabhi77/aniyomi-lab"
 
 val RELEASE_TAG: String by lazy {
     if (isPreviewBuildType) {
@@ -56,4 +52,4 @@ val RELEASE_TAG: String by lazy {
     }
 }
 
-val RELEASE_URL = "https://github.com/$GITHUB_REPO/releases/tag/$RELEASE_TAG"
+const val RELEASE_URL = "https://github.com/$GITHUB_REPO/releases"

@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.presentation.theme.colorscheme
 
 import androidx.compose.material3.darkColorScheme
@@ -5,7 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Aniyomi Lab default palette: cinematic neutrals, violet actions,
+ * Nimivue AMOLED default palette: cinematic neutrals, violet actions,
  * warm orange unread indicators, and green download indicators.
  */
 internal object TachiyomiColorScheme : BaseColorScheme() {

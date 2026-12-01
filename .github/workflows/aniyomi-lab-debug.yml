@@ -1,4 +1,5 @@
-name: Aniyomi Lab - Optimized APK
+# Modified for Nimivue; independent, non-production beta builds.
+name: Nimivue - Optimized Beta
 
 on:
   push:
@@ -10,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aniyomi-lab-debug-${{ github.ref }}
+  group: nimivue-beta-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -46,146 +47,84 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b # v4.3.0
 
-      - name: Restore private experimental signing key when configured
+      - name: Restore beta signing key when configured
         env:
-          LAB_DEBUG_KEYSTORE_B64: ${{ secrets.LAB_DEBUG_KEYSTORE_B64 }}
-          LAB_REQUIRE_PERSISTENT_SIGNING: ${{ vars.LAB_REQUIRE_PERSISTENT_SIGNING }}
+          NIMIVUE_BETA_KEYSTORE_B64: ${{ secrets.NIMIVUE_BETA_KEYSTORE_B64 }}
+          NIMIVUE_BETA_CERT_SHA256: ${{ vars.NIMIVUE_BETA_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          if [ -z "$LAB_DEBUG_KEYSTORE_B64" ]; then
-            if [ "$LAB_REQUIRE_PERSISTENT_SIGNING" = "true" ]; then
-              echo "::error::Persistent signing is required but LAB_DEBUG_KEYSTORE_B64 is missing."
+          if [ -z "$NIMIVUE_BETA_KEYSTORE_B64" ]; then
+            if [ -n "$NIMIVUE_BETA_CERT_SHA256" ]; then
+              echo "::error::The pinned beta certificate requires its original private keystore."
               exit 1
             fi
-            echo "LAB_SIGNING_MODE=temporary" >> "$GITHUB_ENV"
-            echo "::warning::LAB_DEBUG_KEYSTORE_B64 is not configured; this build uses a temporary key."
+            echo "NIMIVUE_SIGNING_MODE=temporary" >> "$GITHUB_ENV"
+            echo "::warning::Beta signing key not configured. This is a disposable test installation."
             exit 0
           fi
           umask 077
           mkdir -p "$HOME/.android"
-          printf '%s' "$LAB_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          printf '%s' "$NIMIVUE_BETA_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-          echo "LAB_SIGNING_MODE=persistent" >> "$GITHUB_ENV"
-          echo "Persistent experimental signing key restored."
+          echo "NIMIVUE_SIGNING_MODE=persistent-beta" >> "$GITHUB_ENV"
 
-      - name: Build optimized non-debuggable preview APK
-        run: ./gradlew :app:assemblePreview -Plab-optimized --no-daemon --stacktrace
+      - name: Build optimized non-debuggable beta
+        run: ./gradlew :app:assemblePreview -Plab-optimized -Pnimivue-version-code="$((1000 + GITHUB_RUN_NUMBER))" --no-daemon --stacktrace
 
-      - name: Verify optimized APKs and experimental package
+      - name: Verify beta identity, certificate and checksums
         env:
-          LAB_SIGNING_CERT_SHA256: ${{ vars.LAB_SIGNING_CERT_SHA256 }}
+          NIMIVUE_BETA_CERT_SHA256: ${{ vars.NIMIVUE_BETA_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          build_tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/35.0.1"
-          ls -lh app/build/outputs/apk/preview/
+          tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/35.0.1"
+          mkdir -p nimivue-beta
           for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
-            test -s "app/build/outputs/apk/preview/app-$abi-preview.apk"
+            apk="app/build/outputs/apk/preview/app-$abi-preview.apk"
+            test -s "$apk"
+            badging="$("$tools/aapt" dump badging "$apk")"
+            grep -Fq "package: name='com.dhiyugata.nimivue.beta'" <<< "$badging"
+            if grep -q '^application-debuggable' <<< "$badging"; then
+              echo "::error::Beta APK is debuggable."
+              exit 1
+            fi
+            certs="$("$tools/apksigner" verify --print-certs "$apk")"
+            fingerprint="$(printf '%s\n' "$certs" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
+            [[ "$fingerprint" =~ ^[[:xdigit:]]{64}$ ]]
+            expected="$(printf '%s' "$NIMIVUE_BETA_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+            if [ -n "$expected" ] && [ "$fingerprint" != "$expected" ]; then
+              echo "::error::Beta signing certificate mismatch."
+              exit 1
+            fi
+            if [ -n "${first_fingerprint:-}" ] && [ "$fingerprint" != "$first_fingerprint" ]; then
+              echo "::error::ABI signing certificates differ."
+              exit 1
+            fi
+            first_fingerprint="$fingerprint"
+            cp "$apk" "nimivue-beta/nimivue-$abi-beta.apk"
           done
-          apk="app/build/outputs/apk/preview/app-arm64-v8a-preview.apk"
-          badging="$("$build_tools/aapt" dump badging "$apk")"
-          grep -Fq "package: name='xyz.jmir.tachiyomi.mi.dev'" <<< "$badging"
-          if grep -q '^application-debuggable' <<< "$badging"; then
-            echo "::error::The optimized APK must not be debuggable."
-            exit 1
-          fi
-          certs="$("$build_tools/apksigner" verify --print-certs "$apk")"
-          printf '%s\n' "$certs"
-          fingerprint="$(printf '%s\n' "$certs" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
-          [[ "$fingerprint" =~ ^[[:xdigit:]]{64}$ ]]
-          expected="$(printf '%s' "$LAB_SIGNING_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
-          if [ -n "$expected" ] && [ "$fingerprint" != "$expected" ]; then
-            echo "::error::APK signing certificate differs from the configured certificate."
-            exit 1
-          fi
-          printf 'Signing mode: %s\nCertificate SHA-256: %s\n' "$LAB_SIGNING_MODE" "$fingerprint" > app/build/outputs/apk/preview/SIGNING.txt
+          printf 'Signing mode: %s\nCertificate SHA-256: %s\nSource commit: %s\n' "$NIMIVUE_SIGNING_MODE" "$first_fingerprint" "$GITHUB_SHA" > nimivue-beta/SIGNING.txt
+          cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md nimivue-beta/
+          (cd nimivue-beta && sha256sum ./*.apk > SHA256SUMS.txt)
 
-      - name: Upload universal optimized APK
+      - name: Upload ARM64 beta for maintainer testing
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: aniyomi-lab-universal-optimized
-          path: app/build/outputs/apk/preview/app-universal-preview.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload arm64-v8a optimized APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: aniyomi-lab-arm64-v8a-optimized
+          name: nimivue-arm64-beta
           path: |
-            app/build/outputs/apk/preview/app-arm64-v8a-preview.apk
-            app/build/outputs/apk/preview/SIGNING.txt
+            nimivue-beta/nimivue-arm64-v8a-beta.apk
+            nimivue-beta/SIGNING.txt
+            nimivue-beta/SHA256SUMS.txt
+            nimivue-beta/LICENSE
+            nimivue-beta/NOTICE
+            nimivue-beta/PRIVACY.md
+            nimivue-beta/THIRD_PARTY_REVIEW.md
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload armeabi-v7a optimized APK
+      - name: Upload all beta architectures
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: aniyomi-lab-armeabi-v7a-optimized
-          path: app/build/outputs/apk/preview/app-armeabi-v7a-preview.apk
+          name: nimivue-all-architectures-beta
+          path: nimivue-beta/
           if-no-files-found: error
           retention-days: 14
-
-      - name: Upload x86 optimized APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: aniyomi-lab-x86-optimized
-          path: app/build/outputs/apk/preview/app-x86-preview.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload x86_64 optimized APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: aniyomi-lab-x86_64-optimized
-          path: app/build/outputs/apk/preview/app-x86_64-preview.apk
-          if-no-files-found: error
-          retention-days: 14
-
-  publish-arm64:
-    name: Publish ARM64 pre-release
-    needs: build
-    if: github.ref == 'refs/heads/experiment-ui'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      actions: read
-      contents: write
-
-    steps:
-      - name: Download ARM64 artifact from this build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh run download "$GITHUB_RUN_ID" \
-            --repo "$GITHUB_REPOSITORY" \
-            --name aniyomi-lab-arm64-v8a-optimized \
-            --dir release
-          mv release/app-arm64-v8a-preview.apk release/aniyomi-lab-arm64-v8a-optimized.apk
-          test -s release/aniyomi-lab-arm64-v8a-optimized.apk
-          test -s release/SIGNING.txt
-          (cd release && sha256sum aniyomi-lab-arm64-v8a-optimized.apk > SHA256SUMS.txt)
-
-      - name: Create experimental pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag="lab-optimized-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          printf '%s\n' \
-            'Experimental Aniyomi Lab optimized preview for ARM64 (arm64-v8a), using the existing release R8 rules and resource shrinking.' \
-            'Download the APK directly and install it only for testing. This is not an official Aniyomi release.' \
-            'See SIGNING.txt for this build’s signing mode and certificate fingerprint. Temporary keys may change; back up experimental app data before reinstalling.' \
-            "Source commit: $GITHUB_SHA" \
-            "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            > release-notes.md
-          gh release create "$tag" \
-            release/aniyomi-lab-arm64-v8a-optimized.apk \
-            release/SHA256SUMS.txt \
-            release/SIGNING.txt \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --prerelease \
-            --latest=false \
-            --title "Aniyomi Lab ARM64 Optimized #$GITHUB_RUN_NUMBER (attempt $GITHUB_RUN_ATTEMPT)" \
-            --notes-file release-notes.md

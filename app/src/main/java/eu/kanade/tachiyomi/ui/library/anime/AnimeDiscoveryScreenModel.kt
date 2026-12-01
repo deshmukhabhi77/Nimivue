@@ -51,6 +51,7 @@ internal class AnimeDiscoveryScreenModel(
 
     private fun canUseSource(source: AnimeSource): Boolean {
         return source !is StubAnimeSource &&
+            sourceManager.get(source.id) != null &&
             source.id != LocalAnimeSource.ID &&
             source.id.toString() !in sourcePreferences.disabledAnimeSources().get() &&
             source.lang in sourcePreferences.enabledLanguages().get() &&
@@ -61,7 +62,10 @@ internal class AnimeDiscoveryScreenModel(
     suspend fun load(sourceId: Long) {
         val refresh = forceRefresh
         forceRefresh = false
-        val previous = state.value.takeIf { it.sourceId == sourceId } ?: State(sourceId = sourceId)
+        val now = System.currentTimeMillis()
+        val previous = state.value.takeIf {
+            it.sourceId == sourceId && now - it.loadedAt in 0L..MAX_CACHE_AGE_MS
+        } ?: State(sourceId = sourceId)
         mutableState.value = previous.copy(loading = true)
         var fallback = previous
 
@@ -94,6 +98,10 @@ internal class AnimeDiscoveryScreenModel(
 
             mutableState.value = fallback.copy(loading = true, failed = false)
             val popular = fetchPage(sourceId) { source.getPopularAnime(1) }
+            if (!canUseSource(source)) {
+                mutableState.value = State(sourceId = sourceId, loading = false, failed = true)
+                return
+            }
             if (popular != null) {
                 mutableState.value = mutableState.value.copy(popular = popular)
             }
@@ -103,6 +111,10 @@ internal class AnimeDiscoveryScreenModel(
                 emptyList()
             }
 
+            if (!canUseSource(source)) {
+                mutableState.value = State(sourceId = sourceId, loading = false, failed = true)
+                return
+            }
             if (latest != null) {
                 mutableState.value = mutableState.value.copy(latest = latest)
             }
@@ -206,7 +218,11 @@ internal class AnimeDiscoveryScreenModel(
     }
 
     suspend fun openAnime(anime: Anime): Anime {
-        return withContext(Dispatchers.IO) { networkToLocalAnime.await(anime) }
+        return withContext(Dispatchers.IO) {
+            val source = sourceManager.get(anime.source)
+            check(source != null && canUseSource(source)) { "Discovery source unavailable" }
+            networkToLocalAnime.await(anime)
+        }
     }
 
     data class State(
@@ -228,6 +244,7 @@ internal class AnimeDiscoveryScreenModel(
     companion object {
         private const val SHELF_LIMIT = 12
         private const val FRESH_MS = 5 * 60 * 1_000L
+        private const val MAX_CACHE_AGE_MS = 7 * 24 * 60 * 60 * 1_000L
     }
 }
 

@@ -1,18 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FF211537"
-        android:pathData="M34,26 L74,26 Q82,26 82,34 L82,74 Q82,82 74,82 L34,82 Q26,82 26,74 L26,34 Q26,26 34,26 Z"/>
+        android:fillColor="#FF191622"
+        android:pathData="M30,22 H78 Q86,22 86,30 V78 Q86,86 78,86 H30 Q22,86 22,78 V30 Q22,22 30,22 Z"/>
     <path
         android:fillColor="#FFC7B4FF"
-        android:pathData="M38,33 L69,33 Q75,33 75,39 L75,69 Q75,75 69,75 L38,75 Q33,75 33,69 L33,39 Q33,33 38,33 Z"/>
+        android:pathData="M33,76 V32 Q33,29 36,31 L66,60 V32 H76 V76 Q76,79 73,77 L43,48 V76 Z"/>
     <path
-        android:fillColor="#FF211537"
-        android:pathData="M46,42 L66,54 L46,66 Z"/>
-    <path
-        android:fillColor="#FFFFBB85"
-        android:pathData="M69,25 L82,25 L82,38 L78,38 L78,29 L69,29 Z"/>
+        android:fillColor="#FFFFB981"
+        android:pathData="M48,43 L67,54 L48,65 Z"/>
 </vector>

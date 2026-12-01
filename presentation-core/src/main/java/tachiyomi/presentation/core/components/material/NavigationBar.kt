@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package tachiyomi.presentation.core.components.material
 
 import androidx.compose.foundation.BorderStroke

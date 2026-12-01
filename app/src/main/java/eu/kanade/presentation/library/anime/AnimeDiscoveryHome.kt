@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +71,9 @@ import eu.kanade.tachiyomi.ui.library.anime.AnimeDiscoveryScreenModel
 import eu.kanade.tachiyomi.ui.library.anime.discoveryGenres
 import eu.kanade.tachiyomi.ui.library.anime.recommendAnime
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.anime.LibraryAnime
 import tachiyomi.domain.source.anime.interactor.GetRemoteAnime
@@ -270,15 +273,19 @@ internal fun AnimeDiscoveryHome(
     }
     val featured = remember(catalogue) { catalogue.take(5) }
     val genres = remember(catalogue) { discoveryGenres(catalogue) }
-    val recommended = remember(catalogue, library, personalized) {
-        if (personalized) recommendAnime(catalogue, library) else emptyList()
+    val recommended by produceState(emptyList<Anime>(), catalogue, library, personalized) {
+        value = emptyList()
+        if (personalized && catalogue.isNotEmpty()) {
+            value = withContext(Dispatchers.Default) { recommendAnime(catalogue, library) }
+        }
     }
     val sourceName = state.sourceName.orEmpty()
     val sourcesFlow = remember { Injekt.get<GetEnabledAnimeSources>().subscribe() }
     val allSources by sourcesFlow.collectAsState(initial = emptyList())
     val preferredSources = remember(allSources, preferredSourceIds, sourceId) {
         allSources.filter {
-            !it.isStub && it.id != LocalAnimeSource.ID &&
+            !it.isStub &&
+                it.id != LocalAnimeSource.ID &&
                 (it.id == sourceId || it.id.toString() in preferredSourceIds)
         }.distinctBy { it.id }
     }

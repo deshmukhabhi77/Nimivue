@@ -1,0 +1,24 @@
+Nimivue
+Maintained by Abhishek Deshmukh
+Dhiyugata Systems — under Swaraj Enterprises
+
+Independent fork of Aniyomi, Mihon and Tachiyomi.
+Not affiliated with or endorsed by their developers.
+
+Original copyright notices:
+Copyright © 2015 Javier Tomás
+Copyright © 2024 Mihon Open Source Project
+Copyright © 2024 Aniyomi Open Source Project
+
+The inherited Aniyomi application code is licensed under Apache License 2.0.
+Nimivue modifications include independent branding, AMOLED interface,
+discovery features, recommendations, caching and experimental build changes.
+Modified source files carry change notices.
+
+Third-party components have their own licenses. See the in-app open-source
+libraries list and docs/THIRD_PARTY_REVIEW.md for the native dependency audit.
+Do not interpret this notice as a claim that the entire binary is solely
+Apache-licensed or that the native dependency audit is complete.
+
+Source: https://github.com/deshmukhabhi77/aniyomi-lab/tree/experiment-ui
+Upstream: https://github.com/aniyomiorg/aniyomi
