@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.util.fastAny
-import androidx.compose.ui.util.fastDistinctBy
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastMap
 import androidx.compose.ui.util.fastMapNotNull
@@ -103,23 +102,29 @@ class MangaLibraryScreenModel(
 
     init {
         screenModelScope.launchIO {
-            combine(
-                state.map { it.searchQuery }.debounce(SEARCH_DEBOUNCE_MILLIS),
+            // Search text changes should not repeat the entire library sort and filter pipeline.
+            val sortedLibrary = combine(
                 getLibraryFlow(),
                 getTracksPerManga.subscribe(),
                 getTrackingFilterFlow(),
                 downloadCache.changes,
-            ) { searchQuery, library, tracks, trackingFilter, _ ->
+                libraryPreferences.randomMangaSortSeed().changes(),
+            ) { library, tracks, trackingFilter, _, _ ->
                 library
                     .applyFilters(tracks, trackingFilter)
                     .applySort(tracks, trackingFilter.keys)
-                    .mapValues { (_, value) ->
-                        if (searchQuery != null) {
-                            value.filter { it.matches(searchQuery) }
-                        } else {
-                            value
-                        }
-                    }
+            }
+
+            val searchQueries = state.map { it.searchQuery }
+                .distinctUntilChanged()
+                .debounce { if (it.isNullOrEmpty()) 0L else SEARCH_DEBOUNCE_MILLIS }
+
+            combine(sortedLibrary, searchQueries) { library, searchQuery ->
+                if (searchQuery.isNullOrEmpty()) {
+                    library
+                } else {
+                    library.mapValues { (_, value) -> value.filter { it.matches(searchQuery) } }
+                }
             }
                 .collectLatest {
                     mutableState.update { state ->
@@ -188,8 +193,8 @@ class MangaLibraryScreenModel(
 
         val isNotLoggedInAnyTrack = trackingFilter.isEmpty()
 
-        val excludedTracks = trackingFilter.mapNotNull { if (it.value == TriState.ENABLED_NOT) it.key else null }
-        val includedTracks = trackingFilter.mapNotNull { if (it.value == TriState.ENABLED_IS) it.key else null }
+        val excludedTracks = trackingFilter.filterValues { it == TriState.ENABLED_NOT }.keys
+        val includedTracks = trackingFilter.filterValues { it == TriState.ENABLED_IS }.keys
         val trackFiltersIsIgnored = includedTracks.isEmpty() && excludedTracks.isEmpty()
 
         val filterFnDownloaded: (MangaLibraryItem) -> Boolean = {
@@ -227,12 +232,10 @@ class MangaLibraryScreenModel(
         val filterFnTracking: (MangaLibraryItem) -> Boolean = tracking@{ item ->
             if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) return@tracking true
 
-            val mangaTracks = trackMap
-                .mapValues { entry -> entry.value.map { it.trackerId } }[item.libraryManga.id]
-                .orEmpty()
+            val mangaTracks = trackMap[item.libraryManga.id].orEmpty()
 
-            val isExcluded = excludedTracks.isNotEmpty() && mangaTracks.fastAny { it in excludedTracks }
-            val isIncluded = includedTracks.isEmpty() || mangaTracks.fastAny { it in includedTracks }
+            val isExcluded = excludedTracks.isNotEmpty() && mangaTracks.fastAny { it.trackerId in excludedTracks }
+            val isIncluded = includedTracks.isEmpty() || mangaTracks.fastAny { it.trackerId in includedTracks }
 
             !isExcluded && isIncluded
         }
@@ -750,13 +753,14 @@ class MangaLibraryScreenModel(
         val dialog: Dialog? = null,
     ) {
         private val libraryCount by lazy {
-            library.values
+            library.values.asSequence()
                 .flatten()
-                .fastDistinctBy { it.libraryManga.manga.id }
-                .size
+                .map { it.libraryManga.id }
+                .distinct()
+                .count()
         }
 
-        val isLibraryEmpty by lazy { libraryCount == 0 }
+        val isLibraryEmpty by lazy { library.values.all { it.isEmpty() } }
 
         val selectionMode = selection.isNotEmpty()
 
@@ -767,7 +771,7 @@ class MangaLibraryScreenModel(
         }
 
         fun getLibraryItemsByPage(page: Int): List<MangaLibraryItem> {
-            return library.values.toTypedArray().getOrNull(page).orEmpty()
+            return categories.getOrNull(page)?.let { library[it] }.orEmpty()
         }
 
         fun getMangaCountForCategory(category: Category): Int? {

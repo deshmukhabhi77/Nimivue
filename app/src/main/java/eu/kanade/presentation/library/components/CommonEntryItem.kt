@@ -66,6 +66,12 @@ private val ContinueViewingButtonListSpacing = 8.dp
 
 private const val GRID_SELECTED_COVER_ALPHA = 0.76f
 
+private val PosterTitleGradient = Brush.verticalGradient(
+    0f to Color.Transparent,
+    0.55f to Color(0x99000000),
+    1f to Color(0xF5000000),
+)
+
 /**
  * Layout of grid list item with title overlaying the cover.
  * Accepts null [title] for a cover-only view.
@@ -130,13 +136,7 @@ private fun BoxScope.CoverTextOverlay(
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.55f to Color(0x99000000),
-                    1f to Color(0xF5000000),
-                ),
-            )
+            .background(PosterTitleGradient)
             .fillMaxHeight(0.46f)
             .fillMaxWidth()
             .align(Alignment.BottomCenter),

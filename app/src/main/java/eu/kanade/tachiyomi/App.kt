@@ -200,13 +200,16 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 add(MangaCoverKeyer())
             }
 
-            crossfade((300 * this@App.animatorDurationScale).toInt())
-            allowRgb565(DeviceUtil.isLowRamDevice(this@App))
+            val lowRamDevice = DeviceUtil.isLowRamDevice(this@App)
+            val crossfadeDuration = if (lowRamDevice) 180 else 300
+            crossfade((crossfadeDuration * this@App.animatorDurationScale).toInt())
+            allowRgb565(lowRamDevice)
             if (networkPreferences.verboseLogging().get()) logger(DebugLogger())
 
-            // Coil spawns a new thread for every image load by default
-            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
-            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
+            // Limit simultaneous fetches and decodes further on low-RAM devices.
+            // Keep the original concurrency on other devices.
+            fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(if (lowRamDevice) 4 else 8))
+            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(if (lowRamDevice) 2 else 3))
         }
             .build()
     }

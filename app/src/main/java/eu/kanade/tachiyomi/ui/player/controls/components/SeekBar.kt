@@ -90,6 +90,15 @@ fun SeekbarWithTimers(
         playerPosition
     }
 
+    val seekerSegments = remember(chapters, duration) {
+        val validChapters = chapters.filter { it.start in 0f..duration }
+        if (validChapters.isNotEmpty() && validChapters.first().start != 0f) {
+            persistentListOf(Segment("", 0f)) + validChapters
+        } else {
+            validChapters
+        }
+    }
+
     val clickEvent = LocalPlayerButtonsClickEvent.current
     Row(
         modifier = modifier.height(48.dp),
@@ -116,17 +125,7 @@ fun SeekbarWithTimers(
                 onValueChangeFinished(internalSeekPosition)
             },
             readAheadValue = readAheadValue,
-            segments = chapters
-                .filter { it.start in 0f..duration }
-                .let {
-                    // add an extra segment at 0 if it doesn't exist.
-                    if (it.isNotEmpty() && it[0].start != 0f) {
-                        persistentListOf(Segment("", 0f)) + it
-                    } else {
-                        it
-                    } +
-                        it
-                },
+            segments = seekerSegments,
             modifier = Modifier.weight(1f),
             colors = SeekerDefaults.seekerColors(
                 progressColor = MaterialTheme.colorScheme.primary,
