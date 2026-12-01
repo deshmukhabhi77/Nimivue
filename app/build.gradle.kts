@@ -42,6 +42,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val labOptimized = project.hasProperty("lab-optimized")
+
     buildTypes {
         val debug by getting {
             applicationIdSuffix = ".dev"
@@ -62,7 +64,9 @@ android {
         create("preview") {
             initWith(release)
 
-            applicationIdSuffix = ".debug"
+            // Keep the experimental install separate from official Aniyomi.
+            applicationIdSuffix = if (labOptimized) ".dev" else ".debug"
+            isDebuggable = false
 
             versionNameSuffix = debug.versionNameSuffix
             signingConfig = debug.signingConfig
@@ -87,6 +91,9 @@ android {
 
     sourceSets {
         getByName("preview").res.srcDirs("src/debug/res")
+        if (labOptimized) {
+            getByName("preview").manifest.srcFile("src/debug/AndroidManifest.xml")
+        }
         getByName("benchmark").res.srcDirs("src/debug/res")
     }
 

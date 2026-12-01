@@ -20,13 +20,17 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.PreferenceMutableState
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.library.components.GlobalSearchItem
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibraryItem
 import tachiyomi.domain.library.anime.LibraryAnime
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 @Composable
 fun AnimeLibraryPager(
@@ -44,6 +48,9 @@ fun AnimeLibraryPager(
     onClickContinueWatching: ((LibraryAnime) -> Unit)?,
     onResumeFromHome: ((LibraryAnime) -> Unit)? = onClickContinueWatching,
 ) {
+    val uiPreferences = remember { Injekt.get<UiPreferences>() }
+    val cinematicEnabled by uiPreferences.cinematicLibrary().collectAsState()
+
     BoxWithConstraints {
         val density = LocalDensity.current
         val containerHeightPx = with(density) { this@BoxWithConstraints.maxHeight.roundToPx() }
@@ -69,7 +76,7 @@ fun AnimeLibraryPager(
                 return@HorizontalPager
             }
 
-            val showCinematicHeader = searchQuery == null && !hasActiveFilters && selectedAnime.isEmpty()
+            val showCinematicHeader = cinematicEnabled && searchQuery == null && !hasActiveFilters && selectedAnime.isEmpty()
             val displayMode by getDisplayMode(page)
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE

@@ -35,6 +35,7 @@ internal fun AnimeLibraryList(
     onResumeFromHome: ((LibraryAnime) -> Unit)? = onClickContinueWatching,
 ) {
     val selectedIds = remember(selection) { selection.mapTo(mutableSetOf()) { it.id } }
+    val cinematicData = rememberCinematicLibraryData(items, showCinematicHeader)
 
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -50,10 +51,8 @@ internal fun AnimeLibraryList(
             }
         }
 
-        if (showCinematicHeader && items.isNotEmpty()) {
-            item(contentType = "cinematic_header") {
-                CinematicLibraryHeader(items, onClick, onResumeFromHome)
-            }
+        if (cinematicData != null) {
+            cinematicLibraryItems(cinematicData, onClick, onResumeFromHome)
         }
 
         items(

@@ -59,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -117,11 +116,16 @@ fun AnimeInfoBox(
 ) {
     Box(modifier = modifier) {
         // Backdrop
-        val backdropGradientColors = listOf(
-            Color.Transparent,
-            MaterialTheme.colorScheme.background.copy(alpha = 0.65f),
-            MaterialTheme.colorScheme.background,
-        )
+        val background = MaterialTheme.colorScheme.background
+        val backdropGradient = remember(background) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    background.copy(alpha = 0.65f),
+                    background,
+                ),
+            )
+        }
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
                 .data(anime)
@@ -135,10 +139,9 @@ fun AnimeInfoBox(
                 .drawWithContent {
                     drawContent()
                     drawRect(
-                        brush = Brush.verticalGradient(colors = backdropGradientColors),
+                        brush = backdropGradient,
                     )
                 }
-                .blur(2.dp)
                 .alpha(0.48f),
         )
 

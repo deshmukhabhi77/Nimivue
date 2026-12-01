@@ -24,6 +24,8 @@ class UiPreferences(
 
     fun themeDarkAmoled() = preferenceStore.getBoolean("pref_theme_dark_amoled_key", true)
 
+    fun cinematicLibrary() = preferenceStore.getBoolean("lab_cinematic_library", true)
+
     fun relativeTime() = preferenceStore.getBoolean("relative_time_v2", true)
 
     fun dateFormat() = preferenceStore.getString("app_date_format", "")

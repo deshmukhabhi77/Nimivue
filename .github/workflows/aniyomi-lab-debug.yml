@@ -1,4 +1,4 @@
-name: Aniyomi Lab - Debug APK
+name: Aniyomi Lab - Optimized APK
 
 on:
   push:
@@ -61,54 +61,63 @@ jobs:
           keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
           echo "Persistent experimental signing key restored."
 
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Build optimized non-debuggable preview APK
+        run: ./gradlew :app:assemblePreview -Plab-optimized --no-daemon --stacktrace
 
-      - name: Verify debug APKs
+      - name: Verify optimized APKs and experimental package
         run: |
           set -euo pipefail
-          ls -lh app/build/outputs/apk/debug/
+          build_tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/35.0.1"
+          ls -lh app/build/outputs/apk/preview/
           for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
-            test -s "app/build/outputs/apk/debug/app-$abi-debug.apk"
+            test -s "app/build/outputs/apk/preview/app-$abi-preview.apk"
           done
+          apk="app/build/outputs/apk/preview/app-arm64-v8a-preview.apk"
+          badging="$("$build_tools/aapt" dump badging "$apk")"
+          grep -Fq "package: name='xyz.jmir.tachiyomi.mi.dev'" <<< "$badging"
+          if grep -q '^application-debuggable' <<< "$badging"; then
+            echo "::error::The optimized APK must not be debuggable."
+            exit 1
+          fi
+          "$build_tools/apksigner" verify --print-certs "$apk"
 
-      - name: Upload universal debug APK
+      - name: Upload universal optimized APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: aniyomi-lab-universal-debug
-          path: app/build/outputs/apk/debug/app-universal-debug.apk
+          name: aniyomi-lab-universal-optimized
+          path: app/build/outputs/apk/preview/app-universal-preview.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload arm64-v8a debug APK
+      - name: Upload arm64-v8a optimized APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: aniyomi-lab-arm64-v8a-debug
-          path: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          name: aniyomi-lab-arm64-v8a-optimized
+          path: app/build/outputs/apk/preview/app-arm64-v8a-preview.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload armeabi-v7a debug APK
+      - name: Upload armeabi-v7a optimized APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: aniyomi-lab-armeabi-v7a-debug
-          path: app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
+          name: aniyomi-lab-armeabi-v7a-optimized
+          path: app/build/outputs/apk/preview/app-armeabi-v7a-preview.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload x86 debug APK
+      - name: Upload x86 optimized APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: aniyomi-lab-x86-debug
-          path: app/build/outputs/apk/debug/app-x86-debug.apk
+          name: aniyomi-lab-x86-optimized
+          path: app/build/outputs/apk/preview/app-x86-preview.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload x86_64 debug APK
+      - name: Upload x86_64 optimized APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: aniyomi-lab-x86_64-debug
-          path: app/build/outputs/apk/debug/app-x86_64-debug.apk
+          name: aniyomi-lab-x86_64-optimized
+          path: app/build/outputs/apk/preview/app-x86_64-preview.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -130,31 +139,31 @@ jobs:
           set -euo pipefail
           gh run download "$GITHUB_RUN_ID" \
             --repo "$GITHUB_REPOSITORY" \
-            --name aniyomi-lab-arm64-v8a-debug \
+            --name aniyomi-lab-arm64-v8a-optimized \
             --dir release
-          mv release/app-arm64-v8a-debug.apk release/aniyomi-lab-arm64-v8a-debug.apk
-          test -s release/aniyomi-lab-arm64-v8a-debug.apk
-          (cd release && sha256sum aniyomi-lab-arm64-v8a-debug.apk > SHA256SUMS.txt)
+          mv release/app-arm64-v8a-preview.apk release/aniyomi-lab-arm64-v8a-optimized.apk
+          test -s release/aniyomi-lab-arm64-v8a-optimized.apk
+          (cd release && sha256sum aniyomi-lab-arm64-v8a-optimized.apk > SHA256SUMS.txt)
 
       - name: Create experimental pre-release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="lab-debug-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          tag="lab-optimized-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           printf '%s\n' \
-            'Experimental Aniyomi Lab debug build for ARM64 (arm64-v8a) Android devices.' \
+            'Experimental Aniyomi Lab optimized preview for ARM64 (arm64-v8a), using the existing release R8 rules and resource shrinking.' \
             'Download the APK directly and install it only for testing. This is not an official Aniyomi release.' \
             'A repository signing secret enables consistent future updates. Without it, debug keys may change. Back up experimental app data before reinstalling.' \
             "Source commit: $GITHUB_SHA" \
             "Build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             > release-notes.md
           gh release create "$tag" \
-            release/aniyomi-lab-arm64-v8a-debug.apk \
+            release/aniyomi-lab-arm64-v8a-optimized.apk \
             release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --prerelease \
             --latest=false \
-            --title "Aniyomi Lab ARM64 Debug #$GITHUB_RUN_NUMBER (attempt $GITHUB_RUN_ATTEMPT)" \
+            --title "Aniyomi Lab ARM64 Optimized #$GITHUB_RUN_NUMBER (attempt $GITHUB_RUN_ATTEMPT)" \
             --notes-file release-notes.md

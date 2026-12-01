@@ -201,7 +201,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             }
 
             val lowRamDevice = DeviceUtil.isLowRamDevice(this@App)
-            val crossfadeDuration = if (lowRamDevice) 180 else 300
+            val crossfadeDuration = if (lowRamDevice) 90 else 150
             crossfade((crossfadeDuration * this@App.animatorDurationScale).toInt())
             allowRgb565(lowRamDevice)
             if (networkPreferences.verboseLogging().get()) logger(DebugLogger())

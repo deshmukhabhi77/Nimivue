@@ -72,7 +72,7 @@ object HomeScreen : Screen() {
     private val openTabEvent = Channel<Tab>()
     private val showBottomNavEvent = Channel<Boolean>()
 
-    private const val TAB_FADE_DURATION = 260
+    private const val TAB_FADE_DURATION = 150
     private const val TAB_NAVIGATOR_KEY = "HomeTabs"
 
     private val uiPreferences: UiPreferences by injectLazy()
@@ -128,7 +128,7 @@ object HomeScreen : Screen() {
                             targetState = tabNavigator.current,
                             transitionSpec = {
                                 materialFadeThroughIn(
-                                    initialScale = 0.97f,
+                                    initialScale = 1f,
                                     durationMillis = TAB_FADE_DURATION,
                                 ) togetherWith
                                     materialFadeThroughOut(durationMillis = TAB_FADE_DURATION)

@@ -8,4 +8,6 @@
     <string name="lab_watch">Watch</string>
     <string name="lab_resume">Resume</string>
     <string name="lab_episode_progress">%1$d / %2$d episodes watched</string>
+    <string name="lab_cinematic_library">Cinematic anime library</string>
+    <string name="lab_cinematic_library_summary">Show featured artwork and watch shelves. Turn off for a lighter library grid.</string>
 </resources>
