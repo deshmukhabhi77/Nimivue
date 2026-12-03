@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.data.backup.restore
 
 import dev.icerock.moko.resources.StringResource
@@ -9,7 +11,7 @@ data class RestoreOptions(
     val libraryEntries: Boolean = true,
     val categories: Boolean = true,
     val appSettings: Boolean = true,
-    val extensionStores: Boolean = true,
+    val extensionStores: Boolean = false,
     val customButtons: Boolean = true,
     val sourceSettings: Boolean = true,
     val extensions: Boolean = false,

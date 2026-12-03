@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package mihon.data.extension.anime.service
 
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
@@ -14,6 +16,7 @@ import mihon.data.extension.anime.model.NetworkLegacyAnimeExtension
 import mihon.data.extension.anime.model.NetworkLegacyAnimeExtensionRepo
 import mihon.data.extension.anime.model.toAvailableExtensions
 import mihon.domain.extension.anime.model.AnimeExtensionStore
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.BufferedSource
 import okio.buffer
 import okio.gzip
@@ -25,19 +28,28 @@ class AnimeExtensionStoreService(
     private val json: Json,
     private val protoBuf: ProtoBuf,
 ) {
-    suspend fun fetch(indexUrl: String): Result<AnimeExtensionStore> {
-        var updatedIndexUrl: String = indexUrl
+    private val metadataClient by lazy {
+        network.client.newBuilder().followSslRedirects(false).build()
+    }
+
+    suspend fun fetch(indexUrl: String): Result<AnimeExtensionStore> = fetch(indexUrl, emptySet())
+
+    private suspend fun fetch(indexUrl: String, visited: Set<String>): Result<AnimeExtensionStore> {
+        var updatedIndexUrl = indexUrl
         return try {
-            val response = network.client.newCall(GET(updatedIndexUrl)).awaitSuccess()
+            updatedIndexUrl = secureIndex(indexUrl)
+            require(visited.size < 5 && updatedIndexUrl !in visited) { "Extension store redirect loop" }
+            val nextVisited = visited + updatedIndexUrl
+            val response = metadataClient.newCall(GET(updatedIndexUrl)).awaitSuccess()
             val store = response.body.source().decompressIfGzipped().use { source ->
                 val networkStore = when (source.peek().readByte()) {
                     // "[..."
                     0x5B.toByte() -> run {
-                        if (!indexUrl.endsWith("/index.min.json")) {
+                        if (!updatedIndexUrl.endsWith("/index.min.json")) {
                             throw IllegalArgumentException("Provided legacy store url is not valid")
                         }
-                        updatedIndexUrl = indexUrl.replace("/index.min.json", "/repo.json")
-                        network.client.newCall(GET(updatedIndexUrl)).awaitSuccess().body.source().use {
+                        updatedIndexUrl = updatedIndexUrl.removeSuffix("/index.min.json") + "/repo.json"
+                        metadataClient.newCall(GET(updatedIndexUrl)).awaitSuccess().body.source().use {
                             json.decodeFromBufferedSource<NetworkLegacyAnimeExtensionRepo>(it)
                         }
                     }
@@ -51,7 +63,7 @@ class AnimeExtensionStoreService(
                 }
 
                 if (networkStore is NetworkLegacyAnimeExtensionRepo && networkStore.indexV2 != null) {
-                    return fetch(networkStore.indexV2)
+                    return fetch(networkStore.indexV2, nextVisited)
                 }
 
                 networkStore.toExtensionStore(updatedIndexUrl)
@@ -60,9 +72,7 @@ class AnimeExtensionStoreService(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) {
-                "Failed to add extension store '$updatedIndexUrl'"
-            }
+            logcat(LogPriority.ERROR, e) { "Failed to add extension store" }
             Result.failure(e)
         }
     }
@@ -70,7 +80,7 @@ class AnimeExtensionStoreService(
     suspend fun getExtensions(store: AnimeExtensionStore): Result<List<AnimeExtension.Available>> {
         return try {
             val extensions = if (store.extensionListUrl != null) {
-                val response = network.client.newCall(GET(store.extensionListUrl!!)).awaitSuccess()
+                val response = metadataClient.newCall(GET(secureIndex(store.extensionListUrl!!))).awaitSuccess()
                 response.body.source().decompressIfGzipped().use { source ->
                     when (source.peek().readByte()) {
                         // "{..."
@@ -82,7 +92,7 @@ class AnimeExtensionStoreService(
                         .toAvailableExtensions(store)
                 }
             } else if (!store.isLegacy) {
-                val response = network.client.newCall(GET(store.indexUrl)).awaitSuccess()
+                val response = metadataClient.newCall(GET(secureIndex(store.indexUrl))).awaitSuccess()
                 response.body.source().decompressIfGzipped().use { source ->
                     when (source.peek().readByte()) {
                         // "{..."
@@ -94,7 +104,7 @@ class AnimeExtensionStoreService(
                 }
             } else {
                 val storeBaseUrl = store.indexUrl.removeSuffix("/repo.json")
-                val response = network.client.newCall(GET("$storeBaseUrl/index.min.json")).awaitSuccess()
+                val response = metadataClient.newCall(GET(secureIndex("$storeBaseUrl/index.min.json"))).awaitSuccess()
                 response.body.source().use { source ->
                     json.decodeFromBufferedSource<List<NetworkLegacyAnimeExtension>>(source)
                         .map { it.toAvailableExtension(store, storeBaseUrl) }
@@ -106,6 +116,15 @@ class AnimeExtensionStoreService(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    private fun secureIndex(value: String): String {
+        val url = value.trim().toHttpUrlOrNull()
+        require(url != null && url.isHttps && url.username.isEmpty() && url.password.isEmpty()) {
+            "Extension stores require an HTTPS index URL without embedded credentials"
+        }
+        require(url.fragment == null) { "Extension store URL must not contain a fragment" }
+        return url.toString()
     }
 
     private fun BufferedSource.decompressIfGzipped(): BufferedSource {

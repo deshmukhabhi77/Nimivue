@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.extension.manga.api
 
 import android.content.Context
@@ -10,6 +12,7 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.serialization.Serializable
@@ -34,6 +37,9 @@ internal class MangaExtensionApi {
     private val updateExtensionRepo: UpdateMangaExtensionRepo by injectLazy()
     private val extensionManager: MangaExtensionManager by injectLazy()
     private val json: Json by injectLazy()
+    private val metadataClient by lazy {
+        networkService.client.newBuilder().followSslRedirects(false).build()
+    }
 
     private val lastExtCheck: Preference<Long> by lazy {
         preferenceStore.getLong("last_ext_check", 0)
@@ -51,7 +57,8 @@ internal class MangaExtensionApi {
     private suspend fun getExtensions(extRepo: ExtensionRepo): List<MangaExtension.Available> {
         val repoBaseUrl = extRepo.baseUrl
         return try {
-            val response = networkService.client
+            require(repoBaseUrl.startsWith("https://")) { "Extension repositories require HTTPS" }
+            val response = metadataClient
                 .newCall(GET("$repoBaseUrl/index.min.json"))
                 .awaitSuccess()
 
@@ -60,7 +67,9 @@ internal class MangaExtensionApi {
                     .parseAs<List<ExtensionJsonObject>>()
                     .toExtensions(repoBaseUrl)
             }
-        } catch (e: Throwable) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to get extensions from $repoBaseUrl" }
             emptyList()
         }

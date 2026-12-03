@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.presentation.more.settings.screen.data
 
 import android.content.Context
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,16 +25,20 @@ import androidx.compose.ui.text.withStyle
 import androidx.core.net.toUri
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.rememberScreenModel
+import cafe.adriel.voyager.core.model.screenModelScope
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.util.system.DeviceUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
+import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.LazyColumnWithAction
@@ -39,6 +46,7 @@ import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import androidx.compose.ui.res.stringResource as androidStringResource
 
 class RestoreBackupScreen(
     private val uri: String,
@@ -72,6 +80,15 @@ class RestoreBackupScreen(
                 if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
                     item {
                         WarningBanner(MR.strings.restore_miui_warning)
+                    }
+                }
+
+                if (state.validating) {
+                    item {
+                        SectionCard {
+                            CircularProgressIndicator()
+                            Text(androidStringResource(R.string.nimivue_backup_validating))
+                        }
                     }
                 }
 
@@ -170,7 +187,7 @@ private class RestoreBackupScreenModel(
 ) : StateScreenModel<RestoreBackupScreenModel.State>(State()) {
 
     init {
-        validate(uri.toUri())
+        screenModelScope.launchIO { validate(uri.toUri()) }
     }
 
     fun toggle(setter: (RestoreOptions, Boolean) -> RestoreOptions, enabled: Boolean) {
@@ -192,6 +209,8 @@ private class RestoreBackupScreenModel(
     private fun validate(uri: Uri) {
         val results = try {
             BackupFileValidator(context).validate(uri)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             setError(
                 error = InvalidRestore(uri, e.message.toString()),
@@ -216,6 +235,7 @@ private class RestoreBackupScreenModel(
             it.copy(
                 error = error,
                 canRestore = canRestore,
+                validating = false,
             )
         }
     }
@@ -224,6 +244,7 @@ private class RestoreBackupScreenModel(
     data class State(
         val error: Any? = null,
         val canRestore: Boolean = false,
+        val validating: Boolean = true,
         val options: RestoreOptions = RestoreOptions(),
     )
 }

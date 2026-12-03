@@ -23,6 +23,10 @@ Nimivue is an independent modified fork of [Aniyomi](https://github.com/aniyomio
 
 The new beta uses the separate Android application ID `com.dhiyugata.nimivue.beta`. The intended production ID is `com.dhiyugata.nimivue`. Beta builds are for maintainer testing and are available as GitHub Actions artifacts; a public stable release has not been approved. Previously published Aniyomi Lab APKs remain historical test builds.
 
+## Extension setup
+
+Read the [Nimivue extension installation guide](https://deshmukhabhi77.github.io/aniyomi-lab/extensions.html). In the app, open More → Settings → Browse → How to add extensions. Choose only trusted, authorized repositories; extensions are executable third-party code. The first production distribution channel will be GitHub Releases.
+
 ## Features
 
 - AMOLED dark theme and a cinematic discovery home with a rotating featured banner.
@@ -49,3 +53,7 @@ Nimivue modifications are maintained by Dhiyugata Systems, under Swaraj Enterpri
 Upstream contributors: [Aniyomi](https://github.com/aniyomiorg/aniyomi/graphs/contributors), [Mihon](https://github.com/mihonapp/mihon), and Tachiyomi.
 
 Software is provided without warranty as described by the applicable open-source licenses.
+
+## Experiment 07
+
+See [production readiness notes](docs/NIMIVUE_EXPERIMENT_07.md) and [release runbook](docs/NIMIVUE_RELEASE.md). Stable publication remains gated on signing, licensing and device acceptance.

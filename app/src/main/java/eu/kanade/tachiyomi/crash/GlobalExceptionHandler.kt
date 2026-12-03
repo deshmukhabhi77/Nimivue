@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.crash
 
 import android.content.Context
@@ -26,13 +28,18 @@ class GlobalExceptionHandler private constructor(
             Throwable(message = decoder.decodeString())
 
         override fun serialize(encoder: Encoder, value: Throwable) =
-            encoder.encodeString(value.stackTraceToString())
+            encoder.encodeString(value.stackTraceToString().take(MAX_CRASH_TEXT))
     }
 
     override fun uncaughtException(thread: Thread, exception: Throwable) {
-        logcat(priority = LogPriority.ERROR, throwable = exception)
-        launchActivity(applicationContext, activityToBeLaunched, exception)
-        defaultHandler.uncaughtException(thread, exception)
+        try {
+            logcat(priority = LogPriority.ERROR, throwable = exception)
+            launchActivity(applicationContext, activityToBeLaunched, exception)
+        } catch (_: Exception) {
+            // Crash reporting must not prevent the platform crash handler.
+        } finally {
+            defaultHandler.uncaughtException(thread, exception)
+        }
     }
 
     private fun launchActivity(
@@ -50,14 +57,16 @@ class GlobalExceptionHandler private constructor(
 
     companion object {
         private const val INTENT_EXTRA = "Throwable"
+        private const val MAX_CRASH_TEXT = 48_000
 
         fun initialize(
             applicationContext: Context,
             activityToBeLaunched: Class<*>,
         ) {
+            val defaultHandler = Thread.getDefaultUncaughtExceptionHandler() ?: return
             val handler = GlobalExceptionHandler(
                 applicationContext,
-                Thread.getDefaultUncaughtExceptionHandler() as Thread.UncaughtExceptionHandler,
+                defaultHandler,
                 activityToBeLaunched,
             )
             Thread.setDefaultUncaughtExceptionHandler(handler)
@@ -65,7 +74,8 @@ class GlobalExceptionHandler private constructor(
 
         fun getThrowableFromIntent(intent: Intent): Throwable? {
             return try {
-                Json.decodeFromString(ThrowableSerializer, intent.getStringExtra(INTENT_EXTRA)!!)
+                val serialized = intent.getStringExtra(INTENT_EXTRA) ?: return null
+                Json.decodeFromString(ThrowableSerializer, serialized)
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Wasn't able to retrieve throwable from intent" }
                 null

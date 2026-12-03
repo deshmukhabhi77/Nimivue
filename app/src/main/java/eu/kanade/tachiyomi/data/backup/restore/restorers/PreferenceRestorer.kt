@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.data.backup.restore.restorers
 
 import android.content.Context
@@ -16,6 +18,7 @@ import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.data.library.manga.MangaLibraryUpdateJob
 import eu.kanade.tachiyomi.source.sourcePreferences
 import tachiyomi.core.common.preference.AndroidPreferenceStore
+import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.plusAssign
 import tachiyomi.domain.category.anime.interactor.GetAnimeCategories
@@ -68,6 +71,8 @@ class PreferenceRestorer(
 
         val prefs = preferenceStore.getAll()
         toRestore.forEach { (key, value) ->
+            // Never import app-state trust or migration state from an external backup.
+            if (Preference.isAppState(key)) return@forEach
             try {
                 when (value) {
                     is IntPreferenceValue -> {

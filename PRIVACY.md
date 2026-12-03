@@ -14,7 +14,7 @@ Discovery recommendations use library genres and viewing progress on the device.
 
 Extensions, chosen repositories, remote media, artwork, web views and optional tracking integrations communicate with external services. Those providers may receive IP addresses, requests, identifiers, authentication tokens or cookies needed for their services and operate under their own privacy policies. We do not control independently installed extensions or their data practices. Do not install untrusted extensions or grant unnecessary permissions.
 
-The inherited automatic upstream app updater is disabled in the beta. Opening repository or help links in your browser is optional. When you choose to submit a crash report or GitHub issue, the material you provide is handled by that service and may be public. Remove private information before posting.
+The inherited automatic upstream app updater is disabled. In Experiment 07, opening About > Check Nimivue releases makes an on-demand HTTPS request to the project's fixed GitHub API endpoint to read public release metadata. It does not upload your library, send tracker credentials, poll in the background, download APKs or install updates. GitHub may process network metadata under its policies. Opening repository, extension guide or help links in your browser is optional. When you choose to submit a crash report or GitHub issue, the material you provide is handled by that service and may be public. Remove private information before posting.
 
 ## Permissions and choices
 

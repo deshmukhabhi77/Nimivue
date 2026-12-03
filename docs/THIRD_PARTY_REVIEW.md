@@ -25,3 +25,7 @@ The copied MIT wrapper, LGPL-3.0 and GPL-3.0 license texts are in app/src/main/a
 6. Record the completed review against a specific source commit and artifact hashes. Do not set NIMIVUE_RELEASE_APPROVED until that review, device testing and CI pass.
 
 No production release or Play Store approval is claimed. See [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0.html), [FFmpeg legal considerations](https://ffmpeg.org/legal.html), and [Google Play intellectual-property policy](https://support.google.com/googleplay/android-developer/answer/9888072).
+
+## Experiment 07 audit evidence
+
+The optimized beta and production-candidate workflows generate NATIVE-LIBRARIES.tsv (APK filename, native ZIP entry, uncompressed byte length and SHA-256) and DEPENDENCIES.txt (resolved Gradle dependency graph). Match these actual binary hashes to the applicable source revisions and license obligations. The native inventory reports what is present, not a legal determination; a failed or incomplete graph must be resolved before release. Production signing also requires an exact owner-approved source commit. License clearance remains pending.

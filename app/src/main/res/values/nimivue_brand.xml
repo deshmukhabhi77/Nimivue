@@ -8,4 +8,19 @@
     <string name="nimivue_maintainer" translatable="false">Abhishek Deshmukh</string>
     <string name="nimivue_project_credits">Project credits</string>
     <string name="nimivue_credit_summary">Independent fork of Aniyomi, Mihon and Tachiyomi. Not an official release of those projects.</string>
+    <string name="nimivue_extension_guide">How to add extensions</string>
+    <string name="nimivue_extension_guide_summary">Setup instructions and trusted-source safety guidance</string>
+    <string name="nimivue_check_releases">Check Nimivue releases</string>
+    <string name="nimivue_check_releases_summary">Check the independent GitHub release channel</string>
+    <string name="nimivue_releases_checking">Checking GitHub for a stable Nimivue release…</string>
+    <string name="nimivue_releases_none">No stable Nimivue release with verification files is listed on GitHub yet.</string>
+    <string name="nimivue_releases_current">No newer stable version was found.</string>
+    <string name="nimivue_releases_available">Nimivue %1$s is listed on GitHub.</string>
+    <string name="nimivue_releases_failed">Unable to check release information. Check your connection and try again.</string>
+    <string name="nimivue_releases_beta_note">Beta and production are separate apps. Stable installation does not update this beta. Back up and restore your library.</string>
+    <string name="nimivue_releases_security">Manual downloads only. Review checksums and the signing certificate. Android verifies update signatures during installation. Release listing checks do not verify the APK itself.</string>
+    <string name="nimivue_releases_open">Open stable release</string>
+    <string name="nimivue_releases_all">View GitHub releases</string>
+    <string name="nimivue_releases_retry">Check again</string>
+    <string name="nimivue_backup_validating">Checking backup…</string>
 </resources>

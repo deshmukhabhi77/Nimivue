@@ -106,6 +106,15 @@ jobs:
           cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md nimivue-beta/
           (cd nimivue-beta && sha256sum ./*.apk > SHA256SUMS.txt)
 
+      - name: Record native binary and dependency audit evidence
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_native_inventory.py nimivue-beta > nimivue-beta/NATIVE-LIBRARIES.tsv
+          if ! ./gradlew :app:dependencies --configuration previewRuntimeClasspath -Plab-optimized --no-daemon > nimivue-beta/DEPENDENCIES.txt; then
+            echo "Dependency report incomplete; retry before release approval." >> nimivue-beta/DEPENDENCIES.txt
+            echo "::warning::Dependency graph could not be completed."
+          fi
+
       - name: Upload ARM64 beta for maintainer testing
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -118,6 +127,8 @@ jobs:
             nimivue-beta/NOTICE
             nimivue-beta/PRIVACY.md
             nimivue-beta/THIRD_PARTY_REVIEW.md
+            nimivue-beta/NATIVE-LIBRARIES.tsv
+            nimivue-beta/DEPENDENCIES.txt
           if-no-files-found: error
           retention-days: 14
 

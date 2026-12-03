@@ -46,8 +46,11 @@ jobs:
       - name: Validate version and build source
         env:
           NIMIVUE_VERSION_CODE: ${{ vars.NIMIVUE_VERSION_CODE }}
+          NIMIVUE_APPROVED_COMMIT: ${{ vars.NIMIVUE_APPROVED_COMMIT }}
         run: |
           set -euo pipefail
+          [[ "$NIMIVUE_APPROVED_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          test "$NIMIVUE_APPROVED_COMMIT" = "$GITHUB_SHA"
           version="${GITHUB_REF_NAME#nimivue-v}"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$NIMIVUE_VERSION_CODE" =~ ^[0-9]+$ ]]
@@ -95,6 +98,7 @@ jobs:
             badging="$("$tools/aapt" dump badging "$output")"
             grep -Fq "package: name='com.dhiyugata.nimivue'" <<< "$badging"
             grep -Fq "versionName='$NIMIVUE_VERSION'" <<< "$badging"
+            grep -Fq "versionCode='$NIMIVUE_VERSION_CODE'" <<< "$badging"
             if grep -q '^application-debuggable' <<< "$badging"; then
               echo "::error::Production APK is debuggable."
               exit 1
@@ -111,7 +115,8 @@ jobs:
       - name: Collect release materials
         run: |
           set -euo pipefail
-          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath > nimivue-production/DEPENDENCIES.txt
+          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > nimivue-production/DEPENDENCIES.txt
+          python3 scripts/nimivue_native_inventory.py nimivue-production > nimivue-production/NATIVE-LIBRARIES.tsv
           cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md nimivue-production/
           cp -r app/src/main/assets/licenses nimivue-production/licenses
           git archive --format=zip --prefix=nimivue-source/ "$GITHUB_SHA" > nimivue-production/nimivue-source.zip

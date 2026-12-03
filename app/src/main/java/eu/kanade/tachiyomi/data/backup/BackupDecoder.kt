@@ -1,3 +1,5 @@
+// Modified for Nimivue by Dhiyugata Systems (under Swaraj Enterprises).
+
 package eu.kanade.tachiyomi.data.backup
 
 import android.content.Context
@@ -23,7 +25,9 @@ class BackupDecoder(
      * Decode a potentially-gzipped backup.
      */
     fun decode(uri: Uri): Backup {
-        return context.contentResolver.openInputStream(uri)!!.use { inputStream ->
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("Cannot open backup")
+        return input.use { inputStream ->
             val source = inputStream.source().buffer()
 
             val peeked = source.peek().apply {
@@ -36,7 +40,12 @@ class BackupDecoder(
                     throw IOException(context.stringResource(MR.strings.invalid_backup_file_json))
                 }
                 else -> source
-            }.use { it.readByteArray() }
+            }.use { decoded ->
+                if (decoded.request(MAX_DECODED_BYTES + 1L)) {
+                    throw IOException("Backup exceeds the 64 MiB decoded size limit")
+                }
+                decoded.readByteArray()
+            }
 
             try {
                 if (BackupDetector.isLegacyBackup(backupString)) {
@@ -52,6 +61,7 @@ class BackupDecoder(
     }
 
     companion object {
+        private const val MAX_DECODED_BYTES = 64L * 1024L * 1024L
         private const val MAGIC_JSON_SIGNATURE1 = 0x7b7d // `{}`
         private const val MAGIC_JSON_SIGNATURE2 = 0x7b22 // `{"`
         private const val MAGIC_JSON_SIGNATURE3 = 0x7b0a // `{\n`

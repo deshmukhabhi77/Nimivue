@@ -9,6 +9,7 @@
 - Intended production package: com.dhiyugata.nimivue.
 - First production version: 1.0.0, version code 133 (increase for every later production release).
 - Source branch: experiment-ui; original main retained.
+- First public distribution channel: GitHub Releases. Other stores are deferred.
 
 ## Step 1 — test the beta
 
@@ -50,7 +51,7 @@ base64 -w0 "$key" | gh secret set NIMIVUE_RELEASE_KEYSTORE_B64 \
   --env nimivue-production --repo deshmukhabhi77/aniyomi-lab
 ```
 
-Set NIMIVUE_RELEASE_CERT_SHA256 to the fingerprint in environment variables, and NIMIVUE_VERSION_CODE to 133 in repository variables. Configure NIMIVUE_RELEASE_APPROVED = true in repository variables **only after Step 2 is complete**. The production workflow will fail if signing credentials are missing or the certificate does not match. GitHub connector cannot provision these secrets on your behalf.
+Set NIMIVUE_RELEASE_CERT_SHA256 to the fingerprint in environment variables, and NIMIVUE_VERSION_CODE to 133 in repository variables. Set NIMIVUE_APPROVED_COMMIT to the full 40-character SHA of the reviewed app commit. Configure NIMIVUE_RELEASE_APPROVED = true in repository variables **only after Step 2 is complete**. The tag must point to that exact reviewed commit. The production workflow will fail if signing credentials are missing or the certificate does not match. GitHub connector cannot provision these secrets on your behalf.
 
 Optional stable beta signing uses a different standard debug keystore with alias androiddebugkey, passwords android, repository secret NIMIVUE_BETA_KEYSTORE_B64 and repository variable NIMIVUE_BETA_CERT_SHA256. The production key is never used for beta APKs.
 
@@ -58,7 +59,7 @@ Optional stable beta signing uses a different standard debug keystore with alias
 
 Only after the checklist passes, create a tag nimivue-v1.0.0 on the reviewed experimental-branch commit. This triggers Nimivue - Production Candidate without altering main. It runs formatting/tests, builds optimized unsigned APKs, signs them with the production key, validates package and certificate, and uploads a candidate bundle. There is no automatic public release.
 
-Verify hashes, certificate and APK install/update on your device. Include required third-party notices, exact corresponding source and build materials; the app-source archive by itself does not resolve native dependencies. Create a GitHub release manually using the verified tag and approved distribution materials. For later versions increment version code and use the same production key. Beta and production packages are separate installations.
+Verify hashes, certificate and APK install/update on your device. Include required third-party notices, exact corresponding source and build materials; the app-source archive by itself does not resolve native dependencies. Create a GitHub release manually using the verified tag and approved distribution materials, including the appropriately signed APKs, SIGNING.txt, SHA256SUMS.txt, all required licenses and corresponding source/build materials. Mark that approved stable release as latest (not prerelease); the app's on-demand GitHub release checker reads the latest stable release. The production candidate contains NATIVE-LIBRARIES.tsv and DEPENDENCIES.txt for the audit. See docs/NIMIVUE_EXPERIMENT_07.md. For later versions increment version code and use the same production key. Beta and production packages are separate installations.
 
 Google Play requires separate review (content rights, Data Safety, permissions, Android App Bundle and Play App Signing). Do not assume a GitHub APK is Play-ready.
 
