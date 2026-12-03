@@ -65,6 +65,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.library.components.NimivueHomeTitle
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.useBackground
 import eu.kanade.tachiyomi.ui.library.anime.AnimeDiscoveryScreenModel
@@ -216,8 +217,9 @@ internal fun AnimeDiscoveryToolbar(
     scrollBehavior: TopAppBarScrollBehavior?,
 ) {
     AppBar(
-        title = title,
-        subtitle = sourceName,
+        titleContent = {
+            NimivueHomeTitle(subtitle = sourceName?.takeIf { it.isNotBlank() } ?: title)
+        },
         actions = {
             AppBarActions(
                 persistentListOf(

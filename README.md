@@ -57,3 +57,7 @@ Software is provided without warranty as described by the applicable open-source
 ## Experiment 07
 
 See [production readiness notes](docs/NIMIVUE_EXPERIMENT_07.md) and [release runbook](docs/NIMIVUE_RELEASE.md). Stable publication remains gated on signing, licensing and device acceptance.
+
+## Experiment 08 — visible launch branding
+
+The existing native splash displays a Nimivue wordmark with the original N/play logo. The Anime discovery and Anime/Manga library app bars display Nimivue above their current source or category. Search, selection, navigation, startup duration and package IDs are unchanged. See [branding notes](docs/NIMIVUE_EXPERIMENT_08.md).

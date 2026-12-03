@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -84,11 +83,9 @@ private fun LibraryRegularToolbar(
     SearchToolbar(
         titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title.text,
-                    maxLines = 1,
+                NimivueHomeTitle(
+                    subtitle = title.text,
                     modifier = Modifier.weight(1f, false),
-                    overflow = TextOverflow.Ellipsis,
                 )
                 if (title.numberOfEntries != null) {
                     Pill(

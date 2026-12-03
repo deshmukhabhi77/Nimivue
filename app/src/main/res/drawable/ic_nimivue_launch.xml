@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Keep logo and wordmark inside the Android splash icon safe area. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.60"
+        android:scaleY="0.60"
+        android:translateY="-9">
+        <path
+            android:fillColor="#FF191622"
+            android:pathData="M30,22 H78 Q86,22 86,30 V78 Q86,86 78,86 H30 Q22,86 22,78 V30 Q22,22 30,22 Z" />
+        <path
+            android:fillColor="#FFC7B4FF"
+            android:pathData="M33,76 V32 Q33,29 36,31 L66,60 V32 H76 V76 Q76,79 73,77 L43,48 V76 Z" />
+        <path
+            android:fillColor="#FFFFB981"
+            android:pathData="M48,43 L67,54 L48,65 Z" />
+    </group>
+    <!-- Original geometric NIMIVUE wordmark; no font or network dependency. -->
+    <group
+        android:pivotX="54"
+        android:scaleX="0.85"
+        android:translateX="-2.55">
+        <path
+            android:fillColor="#FFF6F2FB"
+            android:pathData="M27,66 H28.6 L33.4,73 V66 H35 V77 H33.4 L28.6,70 V77 H27 Z M37.2,66 H39 V77 H37.2 Z M41.2,66 H43 L46.2,71.6 L49.4,66 H51.2 V77 H49.4 V69.4 L46.2,74.5 L43,69.4 V77 H41.2 Z M53.4,66 H55.2 V77 H53.4 Z M57,66 H59 L62,74.3 L65,66 H67 L62.9,77 H61.1 Z M69,66 H70.8 V72.8 Q70.8,75.4 73.6,75.4 Q76.4,75.4 76.4,72.8 V66 H78.2 V72.8 Q78.2,77.2 73.6,77.2 Q69,77.2 69,72.8 Z M80,66 H87 V67.7 H81.8 V70.5 H86.2 V72.2 H81.8 V75.3 H87 V77 H80 Z" />
+    </group>
+</vector>
