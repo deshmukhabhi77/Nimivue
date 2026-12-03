@@ -10,7 +10,7 @@ AMOLED-first anime and manga library, discovery, player and reader.
 **Dhiyugata Systems** · Under Swaraj Enterprises  
 Developer / Maintainer: **Abhishek Deshmukh**
 
-[Application source](https://github.com/deshmukhabhi77/aniyomi-lab/tree/0e7b8371524807292fe8bd30a008ed974e5b0350) · [Verified beta build](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/46686937251) · [CI results](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/46686938028) · [Privacy notice](https://github.com/deshmukhabhi77/aniyomi-lab/blob/0e7b8371524807292fe8bd30a008ed974e5b0350/PRIVACY.md)
+[Application source](https://github.com/deshmukhabhi77/aniyomi-lab/tree/e39c2448f4bb254fba5394b8d2032f0c578cd2f5) · [Verified beta build](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47077725520) · [CI results](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47077725394) · [Privacy notice](https://github.com/deshmukhabhi77/aniyomi-lab/blob/e39c2448f4bb254fba5394b8d2032f0c578cd2f5/PRIVACY.md)
 
 </div>
 
@@ -19,9 +19,11 @@ Developer / Maintainer: **Abhishek Deshmukh**
 - Independent fork of Aniyomi, Mihon and Tachiyomi.
 - Android 8.0+; package `com.dhiyugata.nimivue.beta`; planned production package `com.dhiyugata.nimivue`.
 - AMOLED theme, cinematic discovery, source switching, local recommendations, genre/trending listings where available, offline metadata cache, anime player and manga reader.
-- First optimized beta and CI passed on 1 December 2026. Device acceptance, permanent signing and third-party licensing clearance remain pending. No public production APK is available.
+- Experiment 08 optimized beta and CI passed on 3 December 2026 and the maintainer reported the app working. Experiment 09 is release preparation. Stable candidate acceptance, permanent signing and exact third-party corresponding-source/licensing clearance remain pending. No public production APK is available.
 
 ## Website
+
+- [Release changelog](changelog.html) — tested beta and production preparation status.
 
 - [Extension setup guide](extensions.html) — anime and manga repositories, installation, trust and default anime source.
 - GitHub Releases is the first planned production distribution channel. No production APK has been approved yet.
@@ -35,8 +37,8 @@ This branch is a self-contained static GitHub Pages website with no third-party 
 3. Select branch **gh-pages** and folder **/ (root)**, then Save.
 4. Open the URL displayed by GitHub after deployment. The expected default project URL is `https://deshmukhabhi77.github.io/aniyomi-lab/`.
 
-The app source and original main branch are unaffected. Keep this website branch separate from application development. Update build links, artifact expiry and release status only after a new build is verified. The current artifact expires on 15 December 2026; the stable workflow link remains available. Do not advertise public production distribution until the release checklist and native dependency review are complete.
+The app source and original main branch are unaffected. Keep this website branch separate from application development. Update build links, artifact expiry and release status only after a new build is verified. The current artifact expires on 17 December 2026; the stable workflow link remains available. Do not advertise public production distribution until the release checklist and native dependency review are complete.
 
 ## Credits
 
-See [NOTICE.txt](NOTICE.txt), [LICENSE](LICENSE), and the [native dependency audit](https://github.com/deshmukhabhi77/aniyomi-lab/blob/0e7b8371524807292fe8bd30a008ed974e5b0350/docs/THIRD_PARTY_REVIEW.md). Nimivue does not host or bundle anime or manga content or source extensions. Only use authorized sources and content.
+See [NOTICE.txt](NOTICE.txt), [LICENSE](LICENSE), and the [native dependency audit](https://github.com/deshmukhabhi77/aniyomi-lab/blob/e39c2448f4bb254fba5394b8d2032f0c578cd2f5/docs/THIRD_PARTY_REVIEW.md). Nimivue does not host or bundle anime or manga content or source extensions. Only use authorized sources and content.
