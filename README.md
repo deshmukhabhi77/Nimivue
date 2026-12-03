@@ -23,6 +23,9 @@ Developer / Maintainer: **Abhishek Deshmukh**
 
 ## Website
 
+- [Extension setup guide](extensions.html) — anime and manga repositories, installation, trust and default anime source.
+- GitHub Releases is the first planned production distribution channel. No production APK has been approved yet.
+
 This branch is a self-contained static GitHub Pages website with no third-party scripts or web fonts. It includes a responsive landing page, feature and release information, maintainer testing instructions, roadmap, credits, FAQ, draft privacy notice, logo and license materials. UI illustrations are concepts, not screenshots. The site's build links are pinned to the verified source and workflow.
 
 ### Enable hosting (repository owner)
