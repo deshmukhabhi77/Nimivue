@@ -5,6 +5,15 @@ on:
   push:
     branches:
       - experiment-ui
+    paths-ignore:
+      - 'docs/**'
+      - 'scripts/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'PRIVACY.md'
+      - '.github/workflows/build_push.yml'
+      - '.github/workflows/nimivue-production.yml'
+      - '.github/workflows/aniyomi-lab-debug.yml'
   workflow_dispatch:
 
 permissions:

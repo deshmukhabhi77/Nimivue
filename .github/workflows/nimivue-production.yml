@@ -52,19 +52,29 @@ jobs:
           [[ "$NIMIVUE_APPROVED_COMMIT" =~ ^[a-f0-9]{40}$ ]]
           test "$NIMIVUE_APPROVED_COMMIT" = "$GITHUB_SHA"
           version="${GITHUB_REF_NAME#nimivue-v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          [[ "$NIMIVUE_VERSION_CODE" =~ ^[0-9]+$ ]]
-          (( NIMIVUE_VERSION_CODE >= 133 && NIMIVUE_VERSION_CODE <= 2100000000 ))
+          bash scripts/nimivue_release_preflight.sh validate-version "$version" "$NIMIVUE_VERSION_CODE"
           git fetch origin experiment-ui
           git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
           echo "NIMIVUE_VERSION=$version" >> "$GITHUB_ENV"
           echo "NIMIVUE_VERSION_CODE=$NIMIVUE_VERSION_CODE" >> "$GITHUB_ENV"
 
       - name: Run CI checks
-        run: ./gradlew spotlessCheck testReleaseUnitTest --no-daemon --stacktrace
+        run: ./gradlew spotlessCheck testReleaseUnitTest -Pnimivue-version="$NIMIVUE_VERSION" -Pnimivue-version-code="$NIMIVUE_VERSION_CODE" --no-daemon --stacktrace
 
       - name: Build unsigned production APKs
         run: ./gradlew :app:assembleRelease -Pnimivue-version="$NIMIVUE_VERSION" -Pnimivue-version-code="$NIMIVUE_VERSION_CODE" --no-daemon --stacktrace
+
+      - name: Match approved native and external dependency evidence
+        env:
+          NIMIVUE_NATIVE_MANIFEST_SHA256: ${{ vars.NIMIVUE_NATIVE_MANIFEST_SHA256 }}
+          NIMIVUE_EXTERNAL_ARTIFACTS_SHA256: ${{ vars.NIMIVUE_EXTERNAL_ARTIFACTS_SHA256 }}
+        run: |
+          set -euo pipefail
+          bash scripts/nimivue_release_preflight.sh collect "$NIMIVUE_VERSION" "$NIMIVUE_VERSION_CODE"
+          [[ "$NIMIVUE_NATIVE_MANIFEST_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$NIMIVUE_EXTERNAL_ARTIFACTS_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "$NIMIVUE_NATIVE_MANIFEST_SHA256" nimivue-preflight/NATIVE-LIBRARIES.tsv | sha256sum --check --strict
+          printf '%s  %s\n' "$NIMIVUE_EXTERNAL_ARTIFACTS_SHA256" nimivue-preflight/EXTERNAL-ARTIFACTS.tsv | sha256sum --check --strict
 
       - name: Sign with owner-controlled production key
         env:
@@ -92,6 +102,7 @@ jobs:
             unsigned="app/build/outputs/apk/release/app-$abi-release-unsigned.apk"
             output="nimivue-production/nimivue-$NIMIVUE_VERSION-$abi.apk"
             test -s "$unsigned"
+            "$tools/zipalign" -c 4 "$unsigned"
             "$tools/apksigner" sign --ks "$key" --ks-key-alias "$NIMIVUE_KEY_ALIAS" \
               --ks-pass env:NIMIVUE_STORE_PASSWORD --key-pass env:NIMIVUE_KEY_PASSWORD \
               --out "$output" "$unsigned"
@@ -103,7 +114,9 @@ jobs:
               echo "::error::Production APK is debuggable."
               exit 1
             fi
+            "$tools/zipalign" -c 4 "$output"
             certs="$("$tools/apksigner" verify --print-certs "$output")"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$certs")" -eq 1
             fingerprint="$(printf '%s\n' "$certs" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
             if [ "$fingerprint" != "$expected" ]; then
               echo "::error::Production signing certificate mismatch."
@@ -115,9 +128,14 @@ jobs:
       - name: Collect release materials
         run: |
           set -euo pipefail
-          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon > nimivue-production/DEPENDENCIES.txt
+          cp -r nimivue-preflight nimivue-production/review-evidence
+          cp nimivue-preflight/DEPENDENCIES.txt nimivue-production/
           python3 scripts/nimivue_native_inventory.py nimivue-production > nimivue-production/NATIVE-LIBRARIES.tsv
-          cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md nimivue-production/
+          # Signing must not change the set or bytes of native libraries.
+          cut -f2-4 nimivue-preflight/NATIVE-LIBRARIES.tsv | tail -n +2 | LC_ALL=C sort > "$RUNNER_TEMP/natives-before.tsv"
+          cut -f2-4 nimivue-production/NATIVE-LIBRARIES.tsv | tail -n +2 | LC_ALL=C sort > "$RUNNER_TEMP/natives-after.tsv"
+          diff -u "$RUNNER_TEMP/natives-before.tsv" "$RUNNER_TEMP/natives-after.tsv"
+          cp LICENSE NOTICE PRIVACY.md CHANGELOG.md docs/THIRD_PARTY_REVIEW.md docs/GITHUB_RELEASE_NOTES.md nimivue-production/
           cp -r app/src/main/assets/licenses nimivue-production/licenses
           git archive --format=zip --prefix=nimivue-source/ "$GITHUB_SHA" > nimivue-production/nimivue-source.zip
           (cd nimivue-production && sha256sum ./*.apk ./nimivue-source.zip > SHA256SUMS.txt)

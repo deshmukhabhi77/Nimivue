@@ -13,11 +13,17 @@
 
 ## Step 1 — test the beta
 
+Experiment 08 has passed the optimized build and CI; the maintainer reported the app working on the phone on 3 December 2026. [Verified beta build](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47077725520) and [CI](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47077725394) correspond to commit af4f0284e77ff8710d9a4b3f956d089299d7a798. The separate production package has not yet been device-tested. Freeze app features during Experiment 09.
+
 From the successful Nimivue - Optimized Beta Actions run, download nimivue-arm64-beta and extract the APK. GitHub login may be required. Make and verify a backup in your existing Lab app. Nimivue Beta is a new installation; restore your backup and choose storage folders, enable trusted extensions, and sign in to third-party accounts as needed. Check local and remote playback, reader, downloads, all discovery features, offline cache, startup, scrolling, categories and backups. Test a second device and Android versions if possible. Check co-installed tracker redirects and links. Keep Aniyomi/Lab until the migration is verified.
 
 Beta APKs are optimized but can use disposable signing keys. Do not distribute them as production.
 
 ## Step 2 — release clearance
+
+Review [Experiment 08 APK inspection](audit/EXP08_ARM64.md). The shipped ARM64 FFmpeg libraries explicitly identify themselves as GPL-3.0-or-later, and the embedded TorrServer build information indicates a modified source tree. Obtain the exact corresponding source, build materials, notices and complete license review before distribution. Do not treat the public Java/Kotlin fork or a license-text bundle alone as sufficient.
+
+CI now produces a report-only artifact named `nimivue-release-preflight` for the planned production package. It builds all five unsigned variants and checks identity, non-debuggable status and alignment, then runs unit tests and records runtime dependency resolution and native evidence. No production APK is uploaded by CI. Review the exact commit, version and all reports before approval. The production pipeline will independently rebuild and compare the reviewed native and external artifact manifests.
 
 Complete docs/THIRD_PARTY_REVIEW.md, verify brand/trademark availability, provide a private support/privacy contact, finalize PRIVACY.md, and complete CI and device tests. Confirm authorized source/content distribution and any store permission restrictions. The existing GitHub repository is intentionally not renamed yet because build links and older downloads depend on its path.
 
@@ -51,15 +57,17 @@ base64 -w0 "$key" | gh secret set NIMIVUE_RELEASE_KEYSTORE_B64 \
   --env nimivue-production --repo deshmukhabhi77/aniyomi-lab
 ```
 
-Set NIMIVUE_RELEASE_CERT_SHA256 to the fingerprint in environment variables, and NIMIVUE_VERSION_CODE to 133 in repository variables. Set NIMIVUE_APPROVED_COMMIT to the full 40-character SHA of the reviewed app commit. Configure NIMIVUE_RELEASE_APPROVED = true in repository variables **only after Step 2 is complete**. The tag must point to that exact reviewed commit. The production workflow will fail if signing credentials are missing or the certificate does not match. GitHub connector cannot provision these secrets on your behalf.
+Set NIMIVUE_RELEASE_CERT_SHA256 to the fingerprint in environment variables. The repo variables NIMIVUE_CANDIDATE_VERSION (1.0.0) and NIMIVUE_VERSION_CODE (133) select the preflight version (defaults are these initial values). Set NIMIVUE_APPROVED_COMMIT to the full 40-character SHA of the reviewed app commit and set NIMIVUE_NATIVE_MANIFEST_SHA256 and NIMIVUE_EXTERNAL_ARTIFACTS_SHA256 from the reviewed preflight artifact's APPROVAL-HASHES.txt. Do not approve merely because the hashes match: they bind evidence, not legal clearance. Configure NIMIVUE_RELEASE_APPROVED = true **only after Step 2 is complete**. The tag must point to that exact reviewed commit. The production workflow will fail before signing if evidence changed, credentials are missing or the certificate does not match.
+
+For lightweight Windows setup without Android Studio, use [the owner signing guide](NIMIVUE_SIGNING_WINDOWS.md). The repository integration cannot provision private signing secrets on your behalf.
 
 Optional stable beta signing uses a different standard debug keystore with alias androiddebugkey, passwords android, repository secret NIMIVUE_BETA_KEYSTORE_B64 and repository variable NIMIVUE_BETA_CERT_SHA256. The production key is never used for beta APKs.
 
 ## Step 4 — build and approve production
 
-Only after the checklist passes, create a tag nimivue-v1.0.0 on the reviewed experimental-branch commit. This triggers Nimivue - Production Candidate without altering main. It runs formatting/tests, builds optimized unsigned APKs, signs them with the production key, validates package and certificate, and uploads a candidate bundle. There is no automatic public release.
+Only after the checklist passes, create a tag nimivue-v1.0.0 on the reviewed experimental-branch commit. This triggers Nimivue - Production Candidate without altering main. It runs formatting/tests, builds optimized unsigned APKs, verifies the reviewed manifest hashes, signs with the production key, verifies package, version, alignment and single signing certificate, and confirms signing has not changed the native-library bytes before uploading a candidate bundle. There is no automatic public release.
 
-Verify hashes, certificate and APK install/update on your device. Include required third-party notices, exact corresponding source and build materials; the app-source archive by itself does not resolve native dependencies. Create a GitHub release manually using the verified tag and approved distribution materials, including the appropriately signed APKs, SIGNING.txt, SHA256SUMS.txt, all required licenses and corresponding source/build materials. Mark that approved stable release as latest (not prerelease); the app's on-demand GitHub release checker reads the latest stable release. The production candidate contains NATIVE-LIBRARIES.tsv and DEPENDENCIES.txt for the audit. See docs/NIMIVUE_EXPERIMENT_07.md. For later versions increment version code and use the same production key. Beta and production packages are separate installations.
+Verify hashes, certificate and APK install/update on your device. Include required third-party notices, exact corresponding source and build materials; the app-source archive by itself does not resolve native dependencies. Create a GitHub release manually using the verified tag and approved distribution materials (see [draft release notes](GITHUB_RELEASE_NOTES.md)), including the appropriately signed APKs, SIGNING.txt, SHA256SUMS.txt, all required licenses and corresponding source/build materials. Mark that approved stable release as latest (not prerelease); the app's on-demand GitHub release checker reads the latest stable release. The production candidate contains NATIVE-LIBRARIES.tsv and DEPENDENCIES.txt for the audit. See docs/NIMIVUE_EXPERIMENT_07.md. For later versions increment version code and use the same production key. Obtain new preflight evidence for each release; do not reuse earlier approval hashes. Reset NIMIVUE_RELEASE_APPROVED to false after a candidate is built or if review is withdrawn. Beta and production packages are separate installations.
 
 Google Play requires separate review (content rights, Data Safety, permissions, Android App Bundle and Play App Signing). Do not assume a GitHub APK is Play-ready.
 

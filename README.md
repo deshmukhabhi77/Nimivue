@@ -13,7 +13,7 @@ AMOLED-first anime and manga library, discovery, reader and player.
 **Dhiyugata Systems — under Swaraj Enterprises**  
 Developer / Maintainer: **Abhishek Deshmukh**
 
-[Beta build status](https://github.com/deshmukhabhi77/aniyomi-lab/actions) · [Privacy](PRIVACY.md) · [Release checklist](docs/NIMIVUE_RELEASE.md) · [Project credits](NOTICE)
+[Website](https://deshmukhabhi77.github.io/aniyomi-lab/) · [Changelog](CHANGELOG.md) · [Beta build status](https://github.com/deshmukhabhi77/aniyomi-lab/actions) · [Privacy](PRIVACY.md) · [Release checklist](docs/NIMIVUE_RELEASE.md) · [Project credits](NOTICE)
 
 </div>
 
@@ -61,3 +61,7 @@ See [production readiness notes](docs/NIMIVUE_EXPERIMENT_07.md) and [release run
 ## Experiment 08 — visible launch branding
 
 The existing native splash displays a Nimivue wordmark with the original N/play logo. The Anime discovery and Anime/Manga library app bars display Nimivue above their current source or category. Search, selection, navigation, startup duration and package IDs are unchanged. See [branding notes](docs/NIMIVUE_EXPERIMENT_08.md).
+
+## Experiment 09 — release preparation
+
+Experiment 08 compiled and passed CI, and the maintainer reported successful phone testing. App features are frozen for release preparation. [Experiment 09](docs/NIMIVUE_EXPERIMENT_09.md) adds evidence-only CI and stronger production approval checks. The ARM64 native inspection confirms a GPL-enabled FFmpeg binary; exact corresponding sources and a modified TorrServer tree remain outstanding. Production signing is owner-controlled and the first stable release is not published. [Signing setup without Android Studio](docs/NIMIVUE_SIGNING_WINDOWS.md).

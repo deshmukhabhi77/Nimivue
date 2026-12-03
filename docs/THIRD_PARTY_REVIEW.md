@@ -29,3 +29,15 @@ No production release or Play Store approval is claimed. See [Apache 2.0](https:
 ## Experiment 07 audit evidence
 
 The optimized beta and production-candidate workflows generate NATIVE-LIBRARIES.tsv (APK filename, native ZIP entry, uncompressed byte length and SHA-256) and DEPENDENCIES.txt (resolved Gradle dependency graph). Match these actual binary hashes to the applicable source revisions and license obligations. The native inventory reports what is present, not a legal determination; a failed or incomplete graph must be resolved before release. Production signing also requires an exact owner-approved source commit. License clearance remains pending.
+
+## Experiment 09 — actual ARM64 binary findings (3 December 2026)
+
+[Audit evidence](audit/EXP08_ARM64.md) was obtained by downloading the completed Experiment 08 Actions artifact and inspecting the APK without executing it. The APK SHA-256 matches the build checksum and all 23 native ARM64 entries match the native inventory hashes. The dependency report resolves the three native components listed above.
+
+**Confirmed GPL build:** libavcodec.so and libavutil.so contain GPL version 3 or later license strings and embedded configure flags --enable-gpl and --enable-version3; libavutil identifies FFmpeg n7.1. This resolves the prior uncertainty for the inspected ARM64 binary. Its wrapper's LGPL/MIT license does not change that binary's license. See [FFmpeg legal guidance](https://ffmpeg.org/legal.html) and [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.en.html#section6). Determine the applicable licensing for the combined distribution with qualified review; do not silently relicense third-party code.
+
+**TorrServer provenance:** go version -m reports server/bridge, module server (devel), vcs.revision 0b03be8e9cbd6330a5f75397d8856efc1bd35376, vcs.modified=true. The exact modified tree and bridge code have not been obtained. Upstream YouROK/TorrServer identifies GPL-3.0; do not assume the published upstream tree alone corresponds to the modified binary.
+
+Experiment 09 creates a report-only release preflight that records the external module artifacts and hashes, native binaries and clues, and manifest/permission data for every production APK variant. The production build requires exact approved native and external artifact manifest hashes and the reviewed commit before signing. These reports are supporting evidence, not a complete SBOM, vulnerability audit, or legal clearance.
+
+**Status remains INCOMPLETE.** Obtain exact source and patches/build configuration or replace/rebuild affected components from known compliant source, verify license compatibility, document all third-party obligations, and complete security/privacy/device review. No production publication is authorized yet.
