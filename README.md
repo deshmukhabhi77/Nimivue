@@ -65,3 +65,7 @@ The existing native splash displays a Nimivue wordmark with the original N/play 
 ## Experiment 09 — release preparation
 
 Experiment 08 compiled and passed CI, and the maintainer reported successful phone testing. App features are frozen for release preparation. [Experiment 09](docs/NIMIVUE_EXPERIMENT_09.md) adds evidence-only CI and stronger production approval checks. The ARM64 native inspection confirms a GPL-enabled FFmpeg binary; exact corresponding sources and a modified TorrServer tree remain outstanding. Production signing is owner-controlled and the first stable release is not published. [Signing setup without Android Studio](docs/NIMIVUE_SIGNING_WINDOWS.md).
+
+## Experiment 10 — Nimivue identity and release evidence
+
+Successful CI build #16 confirms the production application label Nimivue in every reported locale and ABI, and the downloaded evidence archive matches the recorded checksums. The new preflight enforces the product label. The [Experiment 10 review](docs/NIMIVUE_EXPERIMENT_10.md) records the evidence, outstanding source/licensing and signing gates, and the planned repository rename. The current repository URLs remain valid until the owner completes the rename. Stable distribution remains blocked pending review.
