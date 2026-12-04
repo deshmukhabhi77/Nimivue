@@ -10,7 +10,7 @@ AMOLED-first anime and manga library, discovery, player and reader.
 **Dhiyugata Systems** · Under Swaraj Enterprises  
 Developer / Maintainer: **Abhishek Deshmukh**
 
-[Application source](https://github.com/deshmukhabhi77/Nimivue/tree/e39c2448f4bb254fba5394b8d2032f0c578cd2f5) · [Verified beta build](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47077725520) · [CI results](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47077725394) · [Privacy notice](https://github.com/deshmukhabhi77/Nimivue/blob/e39c2448f4bb254fba5394b8d2032f0c578cd2f5/PRIVACY.md)
+[Application source](https://github.com/deshmukhabhi77/Nimivue/tree/1341c18fddd814b80db9df806ab513c64471e57a) · [Verified beta build](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47314107300) · [CI results](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47314107277) · [Privacy notice](https://github.com/deshmukhabhi77/Nimivue/blob/9b056217889cf3e97ce01d7a9f09165a9d5ad805/PRIVACY.md)
 
 </div>
 
@@ -19,7 +19,7 @@ Developer / Maintainer: **Abhishek Deshmukh**
 - Independent fork of Aniyomi, Mihon and Tachiyomi.
 - Android 8.0+; package `com.dhiyugata.nimivue.beta`; planned production package `com.dhiyugata.nimivue`.
 - AMOLED theme, cinematic discovery, source switching, local recommendations, genre/trending listings where available, offline metadata cache, anime player and manga reader.
-- Experiment 08 optimized beta and CI passed on 3 December 2026 and the maintainer reported the app working. Experiment 09.3 passed production preflight; Experiment 10 verified the Nimivue identity and the repository has been renamed. Stable candidate acceptance, permanent signing and exact third-party corresponding-source/licensing clearance remain pending. No public production APK is available.
+- Experiment 10.2 optimized beta and CI passed on 4 December 2026 and the maintainer reported the app working. Experiment 11 revalidates production preflight evidence. Stable candidate acceptance, permanent signing and exact third-party corresponding-source/licensing clearance remain pending. No public production APK is available.
 
 ## Website
 
@@ -41,4 +41,4 @@ The app source and original main branch are unaffected. Keep this website branch
 
 ## Credits
 
-See [NOTICE.txt](NOTICE.txt), [LICENSE](LICENSE), and the [native dependency audit](https://github.com/deshmukhabhi77/Nimivue/blob/e39c2448f4bb254fba5394b8d2032f0c578cd2f5/docs/THIRD_PARTY_REVIEW.md). Nimivue does not host or bundle anime or manga content or source extensions. Only use authorized sources and content.
+See [NOTICE.txt](NOTICE.txt), [LICENSE](LICENSE), and the [native dependency audit](https://github.com/deshmukhabhi77/Nimivue/blob/9b056217889cf3e97ce01d7a9f09165a9d5ad805/docs/THIRD_PARTY_REVIEW.md). Nimivue does not host or bundle anime or manga content or source extensions. Only use authorized sources and content.
