@@ -9,11 +9,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -136,6 +138,19 @@ class MigratorTest {
         verify { migrationJobFactory.create(capture(migrations)) }
         assertEquals(2, migrations.captured.size)
         verify { migrationCompletedListener() }
+    }
+
+    @Test
+    fun awaitIncludesMigrationCompletedListener() = runTest {
+        var completions = 0
+        val factory = MigrationJobFactory(MigrationContext(false), this)
+        val strategy = DefaultMigrationStrategy(factory, { completions++ }, this)
+        val execute = strategy(listOf(Migration.of(Migration.ALWAYS) { true }))
+
+        assertFalse(execute.isCompleted)
+        assertEquals(0, completions)
+        assertTrue(execute.await())
+        assertEquals(1, completions)
     }
 
     companion object {
