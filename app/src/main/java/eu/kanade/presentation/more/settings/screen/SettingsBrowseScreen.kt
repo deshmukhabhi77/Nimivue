@@ -57,7 +57,7 @@ object SettingsBrowseScreen : SearchableSettings {
                         title = androidStringResource(R.string.nimivue_extension_guide),
                         subtitle = androidStringResource(R.string.nimivue_extension_guide_summary),
                         onClick = {
-                            uriHandler.openUri("https://deshmukhabhi77.github.io/aniyomi-lab/extensions.html")
+                            uriHandler.openUri("https://deshmukhabhi77.github.io/Nimivue/extensions.html")
                         },
                     ),
                     Preference.PreferenceItem.SwitchPreference(

@@ -147,7 +147,7 @@ object AboutScreen : Screen() {
                         title = androidStringResource(R.string.nimivue_extension_guide),
                         subtitle = androidStringResource(R.string.nimivue_extension_guide_summary),
                         onPreferenceClick = {
-                            uriHandler.openUri("https://deshmukhabhi77.github.io/aniyomi-lab/extensions.html")
+                            uriHandler.openUri("https://deshmukhabhi77.github.io/Nimivue/extensions.html")
                         },
                     )
                 }
@@ -164,7 +164,7 @@ object AboutScreen : Screen() {
                         title = stringResource(MR.strings.privacy_policy),
                         onPreferenceClick = {
                             uriHandler.openUri(
-                                "https://github.com/deshmukhabhi77/aniyomi-lab/blob/experiment-ui/PRIVACY.md",
+                                "https://github.com/deshmukhabhi77/Nimivue/blob/experiment-ui/PRIVACY.md",
                             )
                         },
                     )
@@ -180,7 +180,7 @@ object AboutScreen : Screen() {
                         LinkIcon(
                             label = "GitHub",
                             icon = CustomIcons.Github,
-                            url = "https://github.com/deshmukhabhi77/aniyomi-lab",
+                            url = "https://github.com/deshmukhabhi77/Nimivue",
                         )
                     }
                 }

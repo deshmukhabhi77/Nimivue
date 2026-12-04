@@ -13,8 +13,8 @@ import java.util.concurrent.TimeUnit
  * Does not download, execute, or install APKs. Never follows API-provided URLs.
  */
 internal object NimivueReleaseChecker {
-    const val RELEASES_URL = "https://github.com/deshmukhabhi77/aniyomi-lab/releases"
-    private const val API_URL = "https://api.github.com/repos/deshmukhabhi77/aniyomi-lab/releases/latest"
+    const val RELEASES_URL = "https://github.com/deshmukhabhi77/Nimivue/releases"
+    private const val API_URL = "https://api.github.com/repos/deshmukhabhi77/Nimivue/releases/latest"
     private const val MAX_RESPONSE_BYTES = 512L * 1024L
 
     private val client by lazy {

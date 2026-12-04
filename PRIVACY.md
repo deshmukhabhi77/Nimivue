@@ -22,6 +22,6 @@ The inherited app requests access to media/storage, network, notifications, back
 
 ## Contact and review
 
-Beta feedback: https://github.com/deshmukhabhi77/aniyomi-lab/issues
+Beta feedback: https://github.com/deshmukhabhi77/Nimivue/issues
 
 Do not post sensitive privacy requests in a public issue. A dedicated private privacy/support contact and verified publisher details must be supplied before public release. This notice is not yet a final legal privacy policy or a Google Play Data Safety declaration.

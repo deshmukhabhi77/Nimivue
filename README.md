@@ -13,7 +13,7 @@ AMOLED-first anime and manga library, discovery, reader and player.
 **Dhiyugata Systems — under Swaraj Enterprises**  
 Developer / Maintainer: **Abhishek Deshmukh**
 
-[Website](https://deshmukhabhi77.github.io/aniyomi-lab/) · [Changelog](CHANGELOG.md) · [Beta build status](https://github.com/deshmukhabhi77/aniyomi-lab/actions) · [Privacy](PRIVACY.md) · [Release checklist](docs/NIMIVUE_RELEASE.md) · [Project credits](NOTICE)
+[Website](https://deshmukhabhi77.github.io/Nimivue/) · [Changelog](CHANGELOG.md) · [Beta build status](https://github.com/deshmukhabhi77/Nimivue/actions) · [Privacy](PRIVACY.md) · [Release checklist](docs/NIMIVUE_RELEASE.md) · [Project credits](NOTICE)
 
 </div>
 
@@ -25,7 +25,7 @@ The new beta uses the separate Android application ID `com.dhiyugata.nimivue.bet
 
 ## Extension setup
 
-Read the [Nimivue extension installation guide](https://deshmukhabhi77.github.io/aniyomi-lab/extensions.html). In the app, open More → Settings → Browse → How to add extensions. Choose only trusted, authorized repositories; extensions are executable third-party code. The first production distribution channel will be GitHub Releases.
+Read the [Nimivue extension installation guide](https://deshmukhabhi77.github.io/Nimivue/extensions.html). In the app, open More → Settings → Browse → How to add extensions. Choose only trusted, authorized repositories; extensions are executable third-party code. The first production distribution channel will be GitHub Releases.
 
 ## Features
 
@@ -68,4 +68,4 @@ Experiment 08 compiled and passed CI, and the maintainer reported successful pho
 
 ## Experiment 10 — Nimivue identity and release evidence
 
-Successful CI build #16 confirms the production application label Nimivue in every reported locale and ABI, and the downloaded evidence archive matches the recorded checksums. The new preflight enforces the product label. The [Experiment 10 review](docs/NIMIVUE_EXPERIMENT_10.md) records the evidence, outstanding source/licensing and signing gates, and the planned repository rename. The current repository URLs remain valid until the owner completes the rename. Stable distribution remains blocked pending review.
+Successful CI build #16 confirms the production application label Nimivue in every reported locale and ABI, and the downloaded evidence archive matches the recorded checksums. The new preflight enforces the product label. The [Experiment 10 review](docs/NIMIVUE_EXPERIMENT_10.md) records the evidence, outstanding source/licensing and signing gates, and the original rename plan. The owner completed the rename on 4 December 2026. Experiment 10.1 updates the app, repository and Pages source links; live Pages availability still needs confirmation. Stable distribution remains blocked pending review.

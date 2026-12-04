@@ -22,12 +22,12 @@ Enter passwords only at the secure keytool prompt. Use the same key/store passwo
 
 ## 2. Configure GitHub secrets
 
-Open https://github.com/deshmukhabhi77/aniyomi-lab/settings/environments and create the environment nimivue-production. Restrict deployment to reviewed nimivue-v* tags and require manual approval if your repository settings allow it.
+Open https://github.com/deshmukhabhi77/Nimivue/settings/environments and create the environment nimivue-production. Restrict deployment to reviewed nimivue-v* tags and require manual approval if your repository settings allow it.
 
 Authenticate GitHub CLI privately (gh auth login) with the account that manages this repository. The following stores the encrypted keystore bytes without printing them:
 
 ```powershell
-$repo = 'deshmukhabhi77/aniyomi-lab'
+$repo = 'deshmukhabhi77/Nimivue'
 [Convert]::ToBase64String([IO.File]::ReadAllBytes($key)) | gh secret set NIMIVUE_RELEASE_KEYSTORE_B64 --env nimivue-production --repo $repo
 gh secret set NIMIVUE_STORE_PASSWORD --env nimivue-production --repo $repo
 gh secret set NIMIVUE_KEY_PASSWORD --env nimivue-production --repo $repo

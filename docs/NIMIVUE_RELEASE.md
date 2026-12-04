@@ -13,7 +13,7 @@
 
 ## Step 1 — test the beta
 
-Experiment 08 has passed the optimized build and CI; the maintainer reported the app working on the phone on 3 December 2026. [Verified beta build](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47077725520) and [CI](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47077725394) correspond to commit af4f0284e77ff8710d9a4b3f956d089299d7a798. The separate production package has not yet been device-tested. Freeze app features during Experiment 09.
+Experiment 08 has passed the optimized build and CI; the maintainer reported the app working on the phone on 3 December 2026. [Verified beta build](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47077725520) and [CI](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47077725394) correspond to commit af4f0284e77ff8710d9a4b3f956d089299d7a798. The separate production package has not yet been device-tested. Freeze app features during Experiment 09.
 
 From the successful Nimivue - Optimized Beta Actions run, download nimivue-arm64-beta and extract the APK. GitHub login may be required. Make and verify a backup in your existing Lab app. Nimivue Beta is a new installation; restore your backup and choose storage folders, enable trusted extensions, and sign in to third-party accounts as needed. Check local and remote playback, reader, downloads, all discovery features, offline cache, startup, scrolling, categories and backups. Test a second device and Android versions if possible. Check co-installed tracker redirects and links. Keep Aniyomi/Lab until the migration is verified.
 
@@ -25,7 +25,7 @@ Review [Experiment 08 APK inspection](audit/EXP08_ARM64.md). The shipped ARM64 F
 
 CI now produces a report-only artifact named `nimivue-release-preflight` for the planned production package. It builds all five unsigned variants and checks identity, non-debuggable status and alignment, then runs unit tests and records runtime dependency resolution and native evidence. No production APK is uploaded by CI. Review the exact commit, version and all reports before approval. The production pipeline will independently rebuild and compare the reviewed native and external artifact manifests.
 
-Complete docs/THIRD_PARTY_REVIEW.md, verify brand/trademark availability, provide a private support/privacy contact, finalize PRIVACY.md, and complete CI and device tests. Confirm authorized source/content distribution and any store permission restrictions. The existing GitHub repository is intentionally not renamed yet because build links and older downloads depend on its path.
+Complete docs/THIRD_PARTY_REVIEW.md, verify brand/trademark availability, provide a private support/privacy contact, finalize PRIVACY.md, and complete CI and device tests. Confirm authorized source/content distribution and any store permission restrictions. The repository has been renamed to Nimivue. Experiment 10.1 migrates repository and Pages links; verify Pages deployment, old download redirects and the in-app release checker before public release.
 
 ## Step 3 — permanent production signing (owner-only)
 
@@ -54,7 +54,7 @@ For example, authenticated GitHub CLI with access to manage environment secrets 
 
 ```bash
 base64 -w0 "$key" | gh secret set NIMIVUE_RELEASE_KEYSTORE_B64 \
-  --env nimivue-production --repo deshmukhabhi77/aniyomi-lab
+  --env nimivue-production --repo deshmukhabhi77/Nimivue
 ```
 
 Set NIMIVUE_RELEASE_CERT_SHA256 to the fingerprint in environment variables. The repo variables NIMIVUE_CANDIDATE_VERSION (1.0.0) and NIMIVUE_VERSION_CODE (133) select the preflight version (defaults are these initial values). Set NIMIVUE_APPROVED_COMMIT to the full 40-character SHA of the reviewed app commit and set NIMIVUE_NATIVE_MANIFEST_SHA256 and NIMIVUE_EXTERNAL_ARTIFACTS_SHA256 from the reviewed preflight artifact's APPROVAL-HASHES.txt. Do not approve merely because the hashes match: they bind evidence, not legal clearance. Configure NIMIVUE_RELEASE_APPROVED = true **only after Step 2 is complete**. The tag must point to that exact reviewed commit. The production workflow will fail before signing if evidence changed, credentials are missing or the certificate does not match.

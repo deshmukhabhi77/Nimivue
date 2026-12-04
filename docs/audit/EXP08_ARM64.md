@@ -4,8 +4,8 @@ Date: 3 December 2026. Source commit: af4f0284e77ff8710d9a4b3f956d089299d7a798.
 
 ## Evidence
 
-- [Successful optimized beta workflow](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47077725520); ARM64 artifact ID 15706166455 (expires 17 December 2026).
-- [CI formatting, build and unit tests passed](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47077725394).
+- [Successful optimized beta workflow](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47077725520); ARM64 artifact ID 15706166455 (expires 17 December 2026).
+- [CI formatting, build and unit tests passed](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47077725394).
 - Downloaded ZIP: 42,810,761 bytes. Extracted nimivue-arm64-v8a-beta.apk: 83,329,826 bytes.
 - Independently computed APK SHA-256: 1e085edc7ec38bc0ae7ea1f4165245327524dbcc0915d8e859e8119456ad2418; matches SHA256SUMS.txt.
 - All 23 ARM64 native entries independently hashed; 23/23 match NATIVE-LIBRARIES.tsv.

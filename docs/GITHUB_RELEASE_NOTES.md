@@ -29,6 +29,6 @@ Do not use temporary beta checksums, keys or unsigned preflight outputs as produ
 
 ## Links
 
-[Website](https://deshmukhabhi77.github.io/aniyomi-lab/) · [Extension guide](https://deshmukhabhi77.github.io/aniyomi-lab/extensions.html) · [Issues](https://github.com/deshmukhabhi77/aniyomi-lab/issues)
+[Website](https://deshmukhabhi77.github.io/Nimivue/) · [Extension guide](https://deshmukhabhi77.github.io/Nimivue/extensions.html) · [Issues](https://github.com/deshmukhabhi77/Nimivue/issues)
 
 Original credits: Javier Tomás, Mihon Open Source Project, Aniyomi Open Source Project and contributors. See NOTICE, LICENSE and complete third-party license/source materials accompanying the approved release. No affiliation with upstream projects or content providers is implied. No anime, manga or source extensions are bundled. Use authorized sources only.
