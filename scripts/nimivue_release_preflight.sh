@@ -27,6 +27,12 @@ for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
   grep -Fq "package: name='com.dhiyugata.nimivue'" <<< "$badging"
   grep -Fq "versionCode='$code'" <<< "$badging"
   grep -Fq "versionName='$version'" <<< "$badging"
+  # Guard the public identity in the default label and every localized label.
+  grep -Fxq "application-label:'Nimivue'" <<< "$badging"
+  if ! awk '/^application-label(-[^:]+)?:/ && $0 !~ /:\x27Nimivue\x27$/ { bad=1; print } END { exit bad }' <<< "$badging"; then
+    echo "::error::Unexpected localized application label: $abi"
+    exit 1
+  fi
   if grep -q '^application-debuggable' <<< "$badging"; then
     echo "::error::Unexpected debuggable production variant: $abi"
     exit 1
