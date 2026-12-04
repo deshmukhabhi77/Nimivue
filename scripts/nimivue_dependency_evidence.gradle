@@ -2,11 +2,10 @@
 import java.security.MessageDigest
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
-gradle.projectsEvaluated {
-    // Init scripts are also evaluated in buildSrc and included builds.
-    // Only register the task in a build that actually contains the Android app.
-    def app = gradle.rootProject.findProject(':app')
-    if (app == null) {
+gradle.beforeProject { app ->
+    // Register before project evaluation/task selection, including with configure-on-demand.
+    // Init scripts also run in buildSrc; only the intended Android app gets this task.
+    if (app.path != ':app' || app.rootProject.name != 'Aniyomi') {
         return
     }
     app.tasks.register('nimivueExternalArtifactEvidence') {
@@ -38,7 +37,7 @@ gradle.projectsEvaluated {
                     hash,
                 ].join('\t')
             }.toSorted()
-            def out = new File(gradle.rootProject.projectDir, 'nimivue-preflight/EXTERNAL-ARTIFACTS.tsv')
+            def out = new File(app.rootProject.projectDir, 'nimivue-preflight/EXTERNAL-ARTIFACTS.tsv')
             out.parentFile.mkdirs()
             out.setText('component\tartifact\tbytes\tsha256\n' + rows.join('\n') + '\n', 'UTF-8')
         }
