@@ -41,3 +41,27 @@ The optimized beta and production-candidate workflows generate NATIVE-LIBRARIES.
 Experiment 09 creates a report-only release preflight that records the external module artifacts and hashes, native binaries and clues, and manifest/permission data for every production APK variant. The production build requires exact approved native and external artifact manifest hashes and the reviewed commit before signing. These reports are supporting evidence, not a complete SBOM, vulnerability audit, or legal clearance.
 
 **Status remains INCOMPLETE.** Obtain exact source and patches/build configuration or replace/rebuild affected components from known compliant source, verify license compatibility, document all third-party obligations, and complete security/privacy/device review. No production publication is authorized yet.
+
+
+## Experiment 09.2 — source provenance and production signing preparation (4 December 2026)
+
+Status: **OPEN — not cleared for distribution.** Review base: b9f06169a88e7e04454a1551c59db7268767f66a. This documentation-only review branch is isolated from experiment-ui so CI run [#15](https://github.com/deshmukhabhi77/aniyomi-lab/actions/runs/47295861549) is not superseded. Reconcile these findings against the eventual successful production preflight before merging.
+
+### Source recovery ledger
+
+| Component | Evidence verified in this review | Outstanding evidence |
+|---|---|---|
+| MPV wrapper 1.18.n | [Tagged JitPack recipe](https://github.com/aniyomiorg/aniyomi-mpv-lib/blob/1.18.n/jitpack.yml) downloads the prebuilt [1.17.n AAR](https://github.com/jmir1/mpv-android/releases/download/1.17.n/aniyomi-mpv-lib-1.17.n.aar), rather than compiling native code from the wrapper tag. | Download/hash original release asset; compare with resolved artifact and packaged native libraries; establish exact native source revisions, patches, toolchain and build flags. The downstream 1.17.n source ref could not be independently resolved in this review. |
+| FFmpeg-kit 1.18 | [Tag commit 0f1bfb5](https://github.com/jmir1/ffmpeg-kit/commit/0f1bfb5d9ca2711e723406b25f0aa6a0c1500826); [JitPack recipe](https://github.com/jmir1/ffmpeg-kit/blob/1.18/jitpack.yml) fetches the [published AAR](https://github.com/jmir1/ffmpeg-kit/releases/download/1.18/aniyomi-ffmpeg-kit-1.18.aar). [Release workflow](https://github.com/jmir1/ffmpeg-kit/blob/1.18/.github/workflows/android-release.yml) runs `./android.sh --lts --disable-arm-v7a-neon --enable-cpu-features`. | Match downloaded AAR and each packaged native binary to its actual build source and linked libraries. Experiment 08 observed GPL-enabled FFmpeg; wrapper release flags alone do not establish the configuration of every binary. |
+| TorrServer 0.1.1 | Experiment 08 reports vcs.revision 0b03be8e9cbd6330a5f75397d8856efc1bd35376, vcs.modified=true, server/bridge and Go 1.26.4. Public Maven index lists GPL; the purported Secozzi/torrserver repository and v0.1.1 tag returned 404 during this review. | Recover authoritative Maven POM, AAR, sources archive, exact modified Go source including bridge, module checksums and build instructions. If unavailable, seek corresponding source from publisher or replace/rebuild from auditable source; do not treat an unmodified upstream checkout as sufficient. |
+
+For each distributed ABI, compare AAR and embedded .so SHA-256s to preflight reports; retain exact source snapshots, patches, build instructions, license texts, notices and any required relinking materials. Document which dependency supplied each native library, including duplicate-library resolution. Review GPL/LGPL combined distribution obligations with qualified advice; a license declaration or source URL alone does not close the gate.
+
+### Signing readiness (owner action only)
+
+- Follow [Windows signing guide](NIMIVUE_SIGNING_WINDOWS.md) to generate and securely back up the production key without Android Studio.
+- Configure the nimivue-production environment and four secret names listed in the guide. Do not disclose private key material or passwords in chat, issues, repository files or workflow output.
+- Pin the public certificate SHA-256 fingerprint. Confirm the production package is com.dhiyugata.nimivue and proposed version is 1.0.0 (code 133); test backup migration from beta and subsequent updates.
+- After a successful preflight and completed compliance/security review, record the approved exact commit and evidence hashes. Do not set NIMIVUE_RELEASE_APPROVED or create a production tag during this experiment. Signing and publication remain distinct owner-approved steps.
+
+No production APK, dependency replacement, signing key, GitHub environment setting or release approval was created or changed in this review. The exact source archives and artifact hashes have not yet been recovered and verified.
