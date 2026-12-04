@@ -53,6 +53,12 @@ jobs:
       - name: Check code format
         run: ./gradlew spotlessCheck --no-daemon
 
+      - name: Verify release evidence task discovery
+        run: |
+          set -euo pipefail
+          bash scripts/nimivue_release_preflight.sh validate-version "$NIMIVUE_VERSION" "$NIMIVUE_VERSION_CODE"
+          ./gradlew -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-version="$NIMIVUE_VERSION" -Pnimivue-version-code="$NIMIVUE_VERSION_CODE" --no-daemon --console=plain --dry-run
+
       - name: Build unsigned production variants
         run: |
           set -euo pipefail
