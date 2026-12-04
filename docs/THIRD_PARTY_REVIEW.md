@@ -41,3 +41,7 @@ The optimized beta and production-candidate workflows generate NATIVE-LIBRARIES.
 Experiment 09 creates a report-only release preflight that records the external module artifacts and hashes, native binaries and clues, and manifest/permission data for every production APK variant. The production build requires exact approved native and external artifact manifest hashes and the reviewed commit before signing. These reports are supporting evidence, not a complete SBOM, vulnerability audit, or legal clearance.
 
 **Status remains INCOMPLETE.** Obtain exact source and patches/build configuration or replace/rebuild affected components from known compliant source, verify license compatibility, document all third-party obligations, and complete security/privacy/device review. No production publication is authorized yet.
+
+## Experiment 11 — revalidation (4 December 2026)
+
+The downloaded CI #19 preflight archive matches the recorded SHA-256. Native and external artifact manifest hashes match CI #16; the native dependencies remain unchanged. See [Experiment 11 evidence and source recovery ledger](NIMIVUE_EXPERIMENT_11.md). No corresponding source or vulnerability clearance is established. Do not approve distribution.

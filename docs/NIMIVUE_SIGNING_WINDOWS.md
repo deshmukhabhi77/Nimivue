@@ -4,7 +4,7 @@ Owner-only setup. You do not need Android Studio or a local Android build. GitHu
 
 ## 1. Protect your signing identity
 
-Generate a new PKCS12 key with a strong unique password. Keep encrypted backups of the keystore in at least two secure places, separate from the repository. The public certificate may be shared; the private key and password must never be pasted into chat, an issue, a commit, public workflow output, or an artifact. Do not use the temporary Experiment 08 key.
+If you have already created and securely retained the intended Nimivue production keystore, reuse that key; do not generate a replacement. Otherwise generate a new PKCS12 key with a strong unique password. Keep encrypted backups of the keystore in at least two secure places, separate from the repository. The public certificate may be shared; the private key and password must never be pasted into chat, an issue, a commit, public workflow output, or an artifact. Do not use the temporary Experiment 08 key.
 
 In PowerShell, with keytool available on PATH:
 

@@ -69,3 +69,7 @@ Experiment 08 compiled and passed CI, and the maintainer reported successful pho
 ## Experiment 10 — Nimivue identity and release evidence
 
 Successful CI build #16 confirms the production application label Nimivue in every reported locale and ABI, and the downloaded evidence archive matches the recorded checksums. The new preflight enforces the product label. The [Experiment 10 review](docs/NIMIVUE_EXPERIMENT_10.md) records the evidence, outstanding source/licensing and signing gates, and the original rename plan. The owner completed the rename on 4 December 2026. Experiment 10.1 updates the app, repository and Pages source links; live Pages availability still needs confirmation. Stable distribution remains blocked pending review.
+
+## Experiment 11 — final production readiness
+
+[Experiment 10.2 beta](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47314107300) and [CI #19](https://github.com/deshmukhabhi77/Nimivue/actions/runs/47314107277) passed; maintainer reports the beta working. [Release readiness and evidence](docs/NIMIVUE_EXPERIMENT_11.md) records remaining owner signing, native corresponding-source, security/privacy and production acceptance gates. No stable APK has been published.

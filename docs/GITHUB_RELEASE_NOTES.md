@@ -11,6 +11,7 @@ Nimivue is an independent AMOLED-first anime and manga library, player and reade
 - Independent Nimivue launch branding and AMOLED interface.
 - Cinematic anime discovery, preferred sources, continue watching, genre-based local suggestions, source-supported trending and metadata caching.
 - Extension setup guide, stability and backup validation improvements, on-demand GitHub release listing.
+- Migration completion ordering fix and regression coverage (Experiment 10.2).
 - Inherited anime player, manga reader, library, downloads and optional tracking.
 
 ## Installation and migration

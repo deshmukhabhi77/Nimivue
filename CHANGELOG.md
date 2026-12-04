@@ -4,6 +4,17 @@
 
 Independent AMOLED-first identity for the Aniyomi-derived library, anime player and manga reader. First distribution channel: GitHub Releases. Production package com.dhiyugata.nimivue. Owner-controlled signing, exact third-party corresponding source/licensing, final privacy and production device tests are required before publication.
 
+## Experiment 11 — final release readiness (4 December 2026)
+
+- Independently verify latest preflight archive and dependency manifest checksums.
+- Record maintainer-reported beta phone test and owner-only release gates.
+- Documentation only; no application feature changes or stable release.
+
+## Experiment 10.2 — migration reliability (4 December 2026)
+
+- Await migration completion callback before reporting success; add regression test.
+- Optimized beta #15 and CI #19 passed; maintainer reports app working.
+
 ## Experiment 10.1 — repository migration (4 December 2026)
 
 - Migrate repository, update checker, support and extension guide links to Nimivue.

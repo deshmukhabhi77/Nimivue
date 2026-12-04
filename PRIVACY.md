@@ -1,6 +1,6 @@
 # Nimivue — draft privacy notice for beta
 
-Last updated: 1 December 2026
+Last updated: 4 December 2026 (draft review)
 
 Publisher identity provided for the project: Dhiyugata Systems, under Swaraj Enterprises. Developer and maintainer: Abhishek Deshmukh. This draft describes the current implementation for maintainer testing and must be confirmed against the exact release build, services, applicable law and an operational privacy contact before public launch.
 
@@ -23,5 +23,7 @@ The inherited app requests access to media/storage, network, notifications, back
 ## Contact and review
 
 Beta feedback: https://github.com/deshmukhabhi77/Nimivue/issues
+
+Production support/privacy contact: pending owner confirmation. Do not use the public issue tracker for confidential requests.
 
 Do not post sensitive privacy requests in a public issue. A dedicated private privacy/support contact and verified publisher details must be supplied before public release. This notice is not yet a final legal privacy policy or a Google Play Data Safety declaration.
