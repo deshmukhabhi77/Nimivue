@@ -264,6 +264,9 @@ dependencies {
     // HTML parser
     implementation(libs.jsoup)
 
+    // Upgrade Guava brought in by kotlinx-coroutines-guava to the reviewed Android release.
+    implementation(libs.guava)
+
     // Disk
     implementation(libs.disklrucache)
     implementation(libs.unifile)

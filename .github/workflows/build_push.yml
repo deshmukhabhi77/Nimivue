@@ -8,6 +8,7 @@ on:
       - experiment-ui
       - experiment-11.1-release-hardening
       - experiment-11.3-security
+      - experiment-11.3.1-dependency-fixes
 
 permissions:
   contents: read
@@ -83,14 +84,18 @@ jobs:
         run: bash scripts/nimivue_release_preflight.sh collect "$NIMIVUE_VERSION" "$NIMIVUE_VERSION_CODE"
 
       - name: Verify upstream binary provenance
-        if: github.ref == 'refs/heads/experiment-11.3-security'
+        if: (github.ref == 'refs/heads/experiment-11.3-security' || github.ref == 'refs/heads/experiment-11.3.1-dependency-fixes')
         run: python3 scripts/nimivue_upstream_audit.py nimivue-preflight/UPSTREAM-PROVENANCE.json
 
       - name: Query resolved Maven dependencies against OSV
-        if: github.ref == 'refs/heads/experiment-11.3-security' && !cancelled()
+        if: (github.ref == 'refs/heads/experiment-11.3-security' || github.ref == 'refs/heads/experiment-11.3.1-dependency-fixes') && !cancelled()
         run: |
           python3 scripts/nimivue_osv_audit.py --self-test
           python3 scripts/nimivue_osv_audit.py nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-preflight/OSV-REPORT.json
+
+      - name: Enforce resolved dependency remediation
+        if: github.ref == 'refs/heads/experiment-11.3.1-dependency-fixes' && !cancelled()
+        run: python3 scripts/nimivue_verify_dependency_fixes.py nimivue-preflight
 
       - name: Upload review evidence only (no APKs)
         if: '!cancelled()'
