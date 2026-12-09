@@ -1,0 +1,72 @@
+name: Nimivue - Native Remediation Probe
+
+on:
+  push:
+    branches:
+      - experiment-11.3.3-native-remediation
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nimivue-native-remediation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-source-review:
+    name: TorrServer source and Go remediation candidates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact review
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify candidate selection
+        run: python3 scripts/nimivue_native_remediation.py --self-test
+      - name: Probe official public TorrServer source
+        run: python3 scripts/nimivue_native_remediation.py source nimivue-native-remediation
+      - name: Query patched Go version candidates
+        run: python3 scripts/nimivue_native_remediation.py versions nimivue-native-remediation
+      - name: Retain source and advisory evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-go-remediation-evidence
+          path: nimivue-native-remediation/
+          if-no-files-found: error
+          retention-days: 30
+  ffmpeg-arm64-probe:
+    name: FFmpeg 7.1.6 Android ARM64 source compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout exact review
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install pinned NDK and native build prerequisites
+        run: |
+          sdkmanager --install "ndk;27.2.12479018"
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config ninja-build meson nasm gettext python3-setuptools python3-jsonschema
+      - name: Build FFmpeg candidate using upstream Android recipe
+        run: bash scripts/nimivue_ffmpeg_716_probe.sh nimivue-ffmpeg-evidence
+      - name: Retain reports and source patch only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-ffmpeg-716-compile-evidence
+          path: nimivue-ffmpeg-evidence/
+          if-no-files-found: warn
+          retention-days: 30
