@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - experiment-ui
+      - experiment-11.1-release-hardening
 
 permissions:
   contents: read
@@ -67,6 +68,15 @@ jobs:
 
       - name: Run unit tests
         run: ./gradlew testReleaseUnitTest -Pnimivue-version="$NIMIVUE_VERSION" -Pnimivue-version-code="$NIMIVUE_VERSION_CODE" --no-daemon
+
+      - name: Upload regression test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nimivue-regression-reports
+          path: '**/build/test-results/testReleaseUnitTest/*.xml'
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Collect exact release evidence
         run: bash scripts/nimivue_release_preflight.sh collect "$NIMIVUE_VERSION" "$NIMIVUE_VERSION_CODE"

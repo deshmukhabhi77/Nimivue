@@ -11,12 +11,28 @@ permissions:
 
 jobs:
   release:
-    if: vars.NIMIVUE_RELEASE_APPROVED == 'true' && startsWith(github.ref, 'refs/tags/nimivue-v')
+    if: github.repository == 'deshmukhabhi77/Nimivue' && vars.NIMIVUE_RELEASE_APPROVED == 'true' && startsWith(github.ref, 'refs/tags/nimivue-v')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: nimivue-production
 
     steps:
+      - name: Require owner production signing configuration
+        env:
+          KEY_PRESENT: ${{ secrets.NIMIVUE_RELEASE_KEYSTORE_B64 != '' }}
+          STORE_PRESENT: ${{ secrets.NIMIVUE_STORE_PASSWORD != '' }}
+          ALIAS_PRESENT: ${{ secrets.NIMIVUE_KEY_ALIAS != '' }}
+          PASSWORD_PRESENT: ${{ secrets.NIMIVUE_KEY_PASSWORD != '' }}
+          CERT_PRESENT: ${{ vars.NIMIVUE_RELEASE_CERT_SHA256 != '' }}
+        run: |
+          set -euo pipefail
+          for present in "$KEY_PRESENT" "$STORE_PRESENT" "$ALIAS_PRESENT" "$PASSWORD_PRESENT" "$CERT_PRESENT"; do
+            if [ "$present" != true ]; then
+              echo "::error::Owner signing configuration incomplete. Configure Nimivue production environment secrets and certificate fingerprint. No debug fallback."
+              exit 1
+            fi
+          done
+
       - name: Checkout source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -60,6 +76,15 @@ jobs:
 
       - name: Run CI checks
         run: ./gradlew spotlessCheck testReleaseUnitTest -Pnimivue-version="$NIMIVUE_VERSION" -Pnimivue-version-code="$NIMIVUE_VERSION_CODE" --no-daemon --stacktrace
+
+      - name: Upload regression test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nimivue-regression-reports
+          path: '**/build/test-results/testReleaseUnitTest/*.xml'
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Build unsigned production APKs
         run: ./gradlew :app:assembleRelease -Pnimivue-version="$NIMIVUE_VERSION" -Pnimivue-version-code="$NIMIVUE_VERSION_CODE" --no-daemon --stacktrace

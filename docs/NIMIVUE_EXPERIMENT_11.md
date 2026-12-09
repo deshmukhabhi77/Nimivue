@@ -38,3 +38,9 @@ See [third-party review](THIRD_PARTY_REVIEW.md), [Experiment 08 actual APK audit
 ## Verification boundaries
 
 The tested application commit and main branch remain untouched. This review is maintained separately to preserve the evidence-bound source SHA. If review documentation is later merged into experiment-ui, run a fresh preflight for the exact candidate commit. No signing secrets, release tags, production APKs, public release or legal clearance created by this experiment.
+
+## Experiment 11.1 — align with verified Nimiflow release process (9 December 2026)
+
+Reference: Nimiflow 1.0.1, tag nimiflow-v77, verified latest stable GitHub release. Its separate signed build, pinned certificate, regression reports, source/dependency inventory and verified publication are the process model, not a license-clearance model. Nimivue is a separate project and must use its own keystore and certificate. Do not copy Nimiflow credentials, package ID, workflow secrets or binary dependencies.
+
+This branch adds early production signing-presence validation (boolean flags only), an exact repository guard, and test XML uploads even when unit tests fail. Evidence-only CI runs on experiment-11.1-release-hardening; the tested experiment-ui branch remains unchanged. Production workflow retains its explicit release approval, tag, reviewed commit, native/external hash and certificate gates; it only uploads a candidate and cannot publish automatically. Do not create a release tag or turn on approval until the unresolved native corresponding-source, licensing, vulnerability, privacy and owner-signing gates are complete. Before signing any candidate, integrate reviewed workflow changes into experiment-ui and run a fresh exact-commit preflight. No production approval, key or APK is created by this change.
