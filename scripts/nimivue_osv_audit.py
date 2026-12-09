@@ -41,13 +41,13 @@ def request_batch(queries):
         return json.load(response)
 
 
-def audit(coords, request=request_batch):
+def audit(coords, request=request_batch, ecosystem="Maven"):
     findings = {coord: set() for coord in coords}
     seen = {coord: set() for coord in coords}
     pending = []
     for coord in coords:
         package, version = coord.rsplit(":", 1)
-        pending.append((coord, {"package": {"name": package, "ecosystem": "Maven"}, "version": version}))
+        pending.append((coord, {"package": {"name": package, "ecosystem": ecosystem}, "version": version}))
     while pending:
         batch, pending = pending[:50], pending[50:]
         response = request([q for _, q in batch])

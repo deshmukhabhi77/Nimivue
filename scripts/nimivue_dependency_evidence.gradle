@@ -1,5 +1,6 @@
 // Report the actual external module artifacts resolved for the production runtime.
 import java.security.MessageDigest
+import java.util.zip.ZipFile
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 gradle.beforeProject { app ->
@@ -16,6 +17,7 @@ gradle.beforeProject { app ->
             def artifacts = configuration.incoming.artifactView {
                 componentFilter { it instanceof ModuleComponentIdentifier }
             }.artifacts.artifacts
+            def nativeRows = []
             def rows = artifacts.collect { artifact ->
                 File file = artifact.file
                 if (!file.isFile()) {
@@ -30,6 +32,31 @@ gradle.beforeProject { app ->
                     }
                 }
                 def hash = digest.digest().encodeHex().toString()
+                // Inventory native payloads from actual resolved AAR/JAR files, without extraction.
+                if (file.name.endsWith('.aar') || file.name.endsWith('.jar')) {
+                    new ZipFile(file).withCloseable { zip ->
+                        zip.entries().each { entry ->
+                            if (!entry.isDirectory() && entry.name ==~ /(?:jni|lib)\/[^\/]+\/[^\/]+\.so/) {
+                                def nativeDigest = MessageDigest.getInstance('SHA-256')
+                                zip.getInputStream(entry).withCloseable { stream ->
+                                    byte[] buffer = new byte[1024 * 1024]
+                                    int size
+                                    while ((size = stream.read(buffer)) != -1) {
+                                        nativeDigest.update(buffer, 0, size)
+                                    }
+                                }
+                                nativeRows.add([
+                                    artifact.id.componentIdentifier.displayName,
+                                    file.name,
+                                    hash,
+                                    entry.name,
+                                    entry.size.toString(),
+                                    nativeDigest.digest().encodeHex().toString(),
+                                ].join('\t'))
+                            }
+                        }
+                    }
+                }
                 [
                     artifact.id.componentIdentifier.displayName,
                     file.name,
@@ -40,6 +67,7 @@ gradle.beforeProject { app ->
             def out = new File(app.rootProject.projectDir, 'nimivue-preflight/EXTERNAL-ARTIFACTS.tsv')
             out.parentFile.mkdirs()
             out.setText('component\tartifact\tbytes\tsha256\n' + rows.join('\n') + '\n', 'UTF-8')
+            new File(out.parentFile, 'AAR-NATIVE-LIBRARIES.tsv').setText('component\tartifact\tartifact_sha256\tnative_entry\tbytes\tsha256\n' + nativeRows.toSorted().join('\n') + '\n', 'UTF-8')
         }
     }
 }
