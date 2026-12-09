@@ -7,6 +7,7 @@ on:
     branches:
       - experiment-ui
       - experiment-11.1-release-hardening
+      - experiment-11.3-security
 
 permissions:
   contents: read
@@ -81,7 +82,18 @@ jobs:
       - name: Collect exact release evidence
         run: bash scripts/nimivue_release_preflight.sh collect "$NIMIVUE_VERSION" "$NIMIVUE_VERSION_CODE"
 
+      - name: Verify upstream binary provenance
+        if: github.ref == 'refs/heads/experiment-11.3-security'
+        run: python3 scripts/nimivue_upstream_audit.py nimivue-preflight/UPSTREAM-PROVENANCE.json
+
+      - name: Query resolved Maven dependencies against OSV
+        if: github.ref == 'refs/heads/experiment-11.3-security' && !cancelled()
+        run: |
+          python3 scripts/nimivue_osv_audit.py --self-test
+          python3 scripts/nimivue_osv_audit.py nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-preflight/OSV-REPORT.json
+
       - name: Upload review evidence only (no APKs)
+        if: '!cancelled()'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nimivue-release-preflight

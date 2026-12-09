@@ -45,3 +45,7 @@ Experiment 09 creates a report-only release preflight that records the external 
 ## Experiment 11 — revalidation (4 December 2026)
 
 The downloaded CI #19 preflight archive matches the recorded SHA-256. Native and external artifact manifest hashes match CI #16; the native dependencies remain unchanged. See [Experiment 11 evidence and source recovery ledger](NIMIVUE_EXPERIMENT_11.md). No corresponding source or vulnerability clearance is established. Do not approve distribution.
+
+## Experiment 11.3 — security audit
+
+See [latest security and provenance review](NIMIVUE_EXPERIMENT_11_3.md). Native source and security clearance remain open.
