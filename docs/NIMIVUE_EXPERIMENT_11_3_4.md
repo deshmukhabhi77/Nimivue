@@ -17,3 +17,13 @@ Experiment 11.3.3 source compile and Go source/candidate discovery both passed i
 ## Remaining gates
 
 Actual build/integration results are pending. Static ABI checks do not prove runtime playback or torrent behavior. Need full wrapper/native corresponding source and build materials, audit other linked native dependencies, rebuild other ABIs and test installation/playback/backup/update compatibility. Preserve main and the previous device-tested branch. Do not set NIMIVUE_RELEASE_APPROVED or create a production tag. No production APK or stable publication.
+
+
+## Experiment 11.3.5 — resolve conflicting Go dependencies
+
+[Integration run #1](https://github.com/deshmukhabhi77/Nimivue/actions/runs/48289702962) fetched the exact public TorrServer revision, verified Go 1.26.11 and compiled FFmpeg 7.1.6 successfully. TorrServer failed at go get: x/crypto v0.59.0 requires x/text v0.44.0 and x/net v0.62.0 requires x/text v0.43.0. The previously selected x/text v0.41.0 was too low. No new TorrServer binary or integrated APK was built. A second failure arose because Maven OSV scanning ran without its manifest.
+
+- Change x/text to v0.44.0 in the source build and minimum-version guard. Check the jointly resolved Go source graph and the six targeted components (including the stdlib) against OSV before compilation; retain actual selected versions, graph hash, advisory matches and dependency patch. The final embedded Go scan still checks all linked modules; do not interpret the targeted preflight as full security clearance.
+- Reorder native jobs to fail early on the Go build, and only run Maven scanning when its dependency manifest exists. All evidence uploads still run on failures.
+- Independently verified baseline archive 16272588283 SHA-256 24e93e8c5a78ef5a124e54cf55efb519e5f5d9cb13861414a8232fdf6f2e165d and recalculated the unchanged-dependency guards: 234 unrelated artifact rows (a3a3d22a90db16ea339fcb0056e09d15fc8fa1d1c92d965131c6d1da69145731) and 13 unchanged ARM64 native entries (38e3fceebd10042064693ab376d3f7e8f60ec8cfcc88e0e1298a46d854aa6370). Keep the static ABI, original AAR hash, unrelated byte, regression test and full embedded security checks unchanged.
+- Isolated branch experiment-11.3.5-native-conflicts. No application feature code, main branch, working beta, or production signing settings changed. Integration and native license/source clearance remain open; no stable release authorized.

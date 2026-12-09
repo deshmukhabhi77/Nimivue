@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Clean recovered source, documented Go dependency updates, ARM64 c-shared build.
 set -euo pipefail
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export GIT_TERMINAL_PROMPT=0 GOTOOLCHAIN=go1.26.11 GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
 export GOPRIVATE= GONOSUMDB= GONOPROXY=
 root="$(mktemp -d "$RUNNER_TEMP/nimivue-torrserver.XXXXXXXX")"
@@ -22,11 +23,14 @@ test -f go.mod
 test -f go.sum
 go version | tee "$out/TORRSERVER-GO-VERSION.txt"
 grep -q 'go1.26.11 ' "$out/TORRSERVER-GO-VERSION.txt"
-go get github.com/quic-go/quic-go@v0.59.1 golang.org/x/crypto@v0.59.0 golang.org/x/image@v0.45.0 golang.org/x/net@v0.62.0 golang.org/x/text@v0.41.0 2>&1 | tee "$out/TORRSERVER-GO-GET.log"
+go get github.com/quic-go/quic-go@v0.59.1 golang.org/x/crypto@v0.59.0 golang.org/x/image@v0.45.0 golang.org/x/net@v0.62.0 golang.org/x/text@v0.44.0 2>&1 | tee "$out/TORRSERVER-GO-GET.log"
 go mod verify | tee "$out/TORRSERVER-GO-VERIFY.txt"
 go list -m all > "$out/TORRSERVER-GO-MODULES.txt"
+go list -m -json all > "$out/TORRSERVER-GO-MODULES.json"
 git -C "$root" diff -- server/go.mod server/go.sum > "$out/TORRSERVER-DEPENDENCIES.patch"
 test -s "$out/TORRSERVER-DEPENDENCIES.patch"
+# Catch incompatible or still-vulnerable selected modules before native compilation.
+python3 "$script_dir/nimivue_native_integration.py" verify-go-graph "$out"
 test "$(go list -f '{{.Name}}' ./bridge)" = main
 GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go test -tags=nosqlite,nomsgpack -timeout=2m ./... 2>&1 | tee "$out/TORRSERVER-TEST.log"
 test -n "$ANDROID_HOME"

@@ -36,7 +36,7 @@ UNRELATED_EXTERNAL = "a3a3d22a90db16ea339fcb0056e09d15fc8fa1d1c92d965131c6d1da69
 UNRELATED_NATIVE = "38e3fceebd10042064693ab376d3f7e8f60ec8cfcc88e0e1298a46d854aa6370"
 GO_MINIMUM = {"github.com/quic-go/quic-go": (0, 59, 1), "golang.org/x/crypto": (0, 59, 0),
               "golang.org/x/image": (0, 45, 0), "golang.org/x/net": (0, 62, 0),
-              "golang.org/x/text": (0, 41, 0)}
+              "golang.org/x/text": (0, 44, 0)}
 
 
 def digest(data):
@@ -164,6 +164,74 @@ def prepare(stage, mirror, work, evidence, tool):
     report(evidence / "LOCAL-AAR-MIRROR.json", metadata)
 
 
+def validate_go_minimum(modules):
+    for package, minimum in GO_MINIMUM.items():
+        match = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", modules.get(package, ""))
+        if not match or tuple(map(int, match.groups())) < minimum:
+            raise ValueError("Patched version not selected: " + package)
+
+
+def read_go_module_graph(path):
+    """go list -m -json all emits consecutive JSON objects, not one JSON array."""
+    data = path.read_text(encoding="utf-8")
+    decoder = json.JSONDecoder()
+    index = 0
+    graph = {}
+    while index < len(data):
+        while index < len(data) and data[index].isspace():
+            index += 1
+        if index == len(data):
+            break
+        row, index = decoder.raw_decode(data, index)
+        if not isinstance(row, dict) or not row.get("Path") or row.get("Error"):
+            raise ValueError("Incomplete Go module graph")
+        name = row["Path"]
+        if name in graph:
+            raise ValueError("Duplicate Go module path: " + name)
+        graph[name] = row
+    if not graph:
+        raise ValueError("Empty Go module graph")
+    return graph
+
+
+def verify_go_graph(evidence):
+    """Check the actual jointly selected target modules before building native code."""
+    graph_path = evidence / "TORRSERVER-GO-MODULES.json"
+    graph = read_go_module_graph(graph_path)
+    toolchain = (evidence / "TORRSERVER-GO-VERSION.txt").read_text(encoding="utf-8").strip()
+    version = re.fullmatch(r"go version go(1\.26\.11) \S+", toolchain)
+    if not version:
+        raise ValueError("Unexpected Go toolchain")
+    selected = {}
+    for package in GO_MINIMUM:
+        module = graph.get(package, {})
+        if module.get("Replace"):
+            raise ValueError("Unexpected replacement of patched module: " + package)
+        selected[package] = module.get("Version", "")
+    result = {
+        "scope": "Six targeted components in the resolved Go source graph; the complete embedded Go graph must be rescanned after the native build.",
+        "graph_sha256": file_hash(graph_path),
+        "resolved_module_count": len(graph),
+        "selected_versions": selected,
+        "toolchain": version.group(1),
+        "status": "incomplete",
+    }
+    try:
+        validate_go_minimum(selected)
+        coords = [f"{name}:{value}" for name, value in sorted(selected.items())]
+        coords.append("stdlib:" + version.group(1))
+        findings = audit(coords, ecosystem="Go")
+        result["components"] = findings
+        matches = {name: ids for name, ids in findings.items() if ids}
+        result["matches"] = matches
+        result["status"] = "advisories_found" if matches else "target_versions_verified"
+        if matches:
+            raise SystemExit("Selected Go remediation versions still have reported advisories.")
+        print("Go dependency graph: six selected target versions verified; no OSV matches.")
+    finally:
+        report(evidence / "GO-RESOLUTION-PREFLIGHT.json", result)
+
+
 def verify(apk, stage, evidence, manifest):
     mirrors = json.loads((evidence / "LOCAL-AAR-MIRROR.json").read_text())
     with manifest.open(encoding="utf-8", newline="") as f:
@@ -203,10 +271,7 @@ def verify(apk, stage, evidence, manifest):
     if parsed["toolchain"] != "1.26.11":
         raise ValueError("Unexpected embedded Go toolchain")
     modules = {d["path"]: d["version"] for d in parsed["dependencies"]}
-    for package, minimum in GO_MINIMUM.items():
-        match = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", modules.get(package, ""))
-        if not match or tuple(map(int, match.groups())) < minimum:
-            raise ValueError("Patched version not embedded: " + package)
+    validate_go_minimum(modules)
     coords = [f"{p}:{v}" for p, v in sorted(modules.items())] + ["stdlib:" + parsed["toolchain"]]
     findings = audit(coords, ecosystem="Go")
     matches = {k: v for k, v in findings.items() if v}
@@ -223,5 +288,7 @@ if __name__ == "__main__":
         prepare(*map(pathlib.Path, args))
     elif mode == "verify":
         verify(*map(pathlib.Path, args))
+    elif mode == "verify-go-graph":
+        verify_go_graph(*map(pathlib.Path, args))
     else:
         raise SystemExit("Unknown integration command")

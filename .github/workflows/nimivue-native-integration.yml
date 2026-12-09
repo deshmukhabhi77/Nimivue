@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - experiment-11.3.4-native-integration
+      - experiment-11.3.5-native-conflicts
 
 permissions:
   contents: read
@@ -41,11 +42,10 @@ jobs:
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
       - name: Check application formatting
         run: ./gradlew spotlessCheck --no-daemon
+      - name: Resolve and rebuild TorrServer with patched Go versions
+        run: bash scripts/nimivue_torrserver_rebuild.sh nimivue-integration-evidence "$RUNNER_TEMP/nimivue-native-stage"
       - name: Rebuild FFmpeg 7.1.6 for ARM64
         run: bash scripts/nimivue_ffmpeg_716_probe.sh nimivue-integration-evidence/ffmpeg "$RUNNER_TEMP/nimivue-native-stage"
-      - name: Rebuild TorrServer with patched Go versions
-        if: '!cancelled()'
-        run: bash scripts/nimivue_torrserver_rebuild.sh nimivue-integration-evidence "$RUNNER_TEMP/nimivue-native-stage"
       - name: Verify native ABI and stage local AAR mirror
         run: |
           mkdir -p "$RUNNER_TEMP/nimivue-native-work"
@@ -70,7 +70,7 @@ jobs:
           cp nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/
           python3 scripts/nimivue_native_integration.py verify "$apk" "$RUNNER_TEMP/nimivue-native-stage" nimivue-integration-evidence nimivue-preflight/EXTERNAL-ARTIFACTS.tsv
       - name: Recheck Maven security against integrated manifest
-        if: '!cancelled()'
+        if: ${{ !cancelled() && hashFiles('nimivue-preflight/EXTERNAL-ARTIFACTS.tsv') != '' }}
         run: |
           python3 scripts/nimivue_osv_audit.py nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/OSV-REPORT.json
           cp nimivue-integration-evidence/OSV-REPORT.json nimivue-preflight/
