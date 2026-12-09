@@ -64,3 +64,13 @@ test -s "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
 "$toolchain/llvm-readelf" -h "$prefix/libavcodec.so" > "$out/FFMPEG-ELF.txt"
 grep -q 'AArch64' "$out/FFMPEG-ELF.txt"
 printf 'ARM64 source compile completed. Not an AAR, MPV/FFmpeg-kit integration test, or release approval.\n' > "$out/RESULT.txt"
+
+# Local staging for the isolated integration job; never publish these binaries.
+if [ "$#" -eq 2 ]; then
+    stage="$(realpath -m "$2")"
+    mkdir -p "$stage"
+    for name in libavcodec.so libavdevice.so libavfilter.so libavformat.so libavutil.so libpostproc.so libswresample.so libswscale.so libxml2.so; do
+        test -s "$prefix/$name"
+        cp -L "$prefix/$name" "$stage/$name"
+    done
+fi

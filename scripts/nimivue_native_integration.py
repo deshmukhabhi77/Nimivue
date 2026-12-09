@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Local-only AAR integration; fail on static ABI or dependency drift."""
+import csv
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
+
+from nimivue_native_review import parse_go
+from nimivue_osv_audit import audit
+
+FFMPEG = ("libavcodec.so", "libavdevice.so", "libavfilter.so", "libavformat.so",
+          "libavutil.so", "libpostproc.so", "libswresample.so", "libswscale.so")
+PACKAGES = [
+    ("com.github.aniyomiorg:aniyomi-mpv-lib:1.18.n",
+     "https://github.com/aniyomiorg/aniyomi-mpv-lib/releases/download/1.17.n/aniyomi-mpv-lib-1.17.n.aar",
+     "https://www.jitpack.io", "a08c2d3345fb1f46f7ffe2f68999f244666de4a1ed1f90a0cef6c1c761a6d793",
+     14864948, ("libxml2.so",)),
+    ("com.github.jmir1:ffmpeg-kit:1.18",
+     "https://github.com/jmir1/ffmpeg-kit/releases/download/1.18/aniyomi-ffmpeg-kit-1.18.aar",
+     "https://www.jitpack.io", "f3cfbd97f85ba25bcd6c594227d10df612f69ad4499576b65a4aa01190be21d9",
+     47153031, FFMPEG),
+    ("io.github.secozzi:torrserver:0.1.1",
+     "https://repo.maven.apache.org/maven2/io/github/secozzi/torrserver/0.1.1/torrserver-0.1.1.aar",
+     "https://repo.maven.apache.org/maven2", "b59452445baf3a130444bf74ebd3bf4dc8279bfd772309493b29fe5eda5ca713",
+     29891924, ("libtorrserver.so",)),
+]
+TARGETS = {lib for package in PACKAGES for lib in package[5]}
+ENTRY = "jni/arm64-v8a/"
+UNRELATED_EXTERNAL = "a3a3d22a90db16ea339fcb0056e09d15fc8fa1d1c92d965131c6d1da69145731"
+UNRELATED_NATIVE = "38e3fceebd10042064693ab376d3f7e8f60ec8cfcc88e0e1298a46d854aa6370"
+GO_MINIMUM = {"github.com/quic-go/quic-go": (0, 59, 1), "golang.org/x/crypto": (0, 59, 0),
+              "golang.org/x/image": (0, 45, 0), "golang.org/x/net": (0, 62, 0),
+              "golang.org/x/text": (0, 41, 0)}
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def file_hash(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def download(url, path, limit):
+    req = urllib.request.Request(url, headers={"User-Agent": "Nimivue-native-integration"})
+    size = 0
+    with urllib.request.urlopen(req, timeout=90) as source, path.open("wb") as dest:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            size += len(block)
+            if size > limit:
+                raise ValueError("Download too large: " + url)
+            dest.write(block)
+
+
+def report(path, data):
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def command(*args):
+    return subprocess.run([str(a) for a in args], check=True, text=True, capture_output=True, timeout=90).stdout
+
+
+def symbols(tool, file, defined):
+    kind = "--defined-only" if defined else "--undefined-only"
+    result = command(tool / "llvm-nm", "--dynamic", kind, "--format=posix", file)
+    return {line.split()[0].replace("@@", "@") for line in result.splitlines() if len(line.split()) >= 2}
+
+
+def dynamic(tool, file):
+    data = command(tool / "llvm-readelf", "-d", file)
+    return {"soname": re.findall(r"\(SONAME\).*\[(.*?)\]", data),
+            "needed": sorted(re.findall(r"\(NEEDED\).*\[(.*?)\]", data))}
+
+
+def check_abi(tool, stage, old, evidence):
+    exports = {name: symbols(tool, path, True) for name, path in old.items()}
+    imports = {name: symbols(tool, path, False) for name, path in old.items()}
+    results = []
+    for name in sorted(TARGETS):
+        previous, candidate = old[name], stage / name
+        before, after = dynamic(tool, previous), dynamic(tool, candidate)
+        header = command(tool / "llvm-readelf", "-h", candidate)
+        new_exports = symbols(tool, candidate, True)
+        needed = set().union(*(v for key, v in imports.items() if key != name)) & exports[name]
+        if name == "libtorrserver.so":
+            public = {s for s in exports[name] if re.fullmatch(r"[A-Z][A-Za-z0-9_]*", s.split("@")[0])}
+        else:
+            public = {s for s in exports[name] if s.split("@")[0].startswith(("av", "swr_", "sws_", "pp_", "xml"))}
+        missing = sorted((needed | public) - new_exports)
+        new_needed = sorted(set(after["needed"]) - set(before["needed"]))
+        row = {"name": name, "before": before, "after": after, "linked_imports_checked": len(needed),
+               "public_exports_checked": len(public), "missing_exports": missing,
+               "new_needed": new_needed, "arm64": "AArch64" in header,
+               "old_sha256": file_hash(previous), "candidate_sha256": file_hash(candidate)}
+        row["passed"] = row["arm64"] and before["soname"] == after["soname"] and not missing and not new_needed
+        results.append(row)
+    report(evidence / "NATIVE-ABI-COMPATIBILITY.json", {"scope": "Static ELF/API guard only; runtime playback requires device testing", "libraries": results})
+    if not all(row["passed"] for row in results):
+        raise SystemExit("Native ABI comparison failed; inspect report before substitution.")
+
+
+def prepare(stage, mirror, work, evidence, tool):
+    originals = {}
+    original_files = {}
+    metadata = []
+    for coordinate, url, remote, expected, size, replacements in PACKAGES:
+        group, name, version = coordinate.split(":")
+        relative = pathlib.Path(*group.split("."), name, version)
+        destination = mirror / relative
+        destination.mkdir(parents=True, exist_ok=True)
+        source = work / (name + "-original.aar")
+        download(url, source, size)
+        if source.stat().st_size != size or file_hash(source) != expected:
+            raise ValueError("Original AAR differs from reviewed binary: " + coordinate)
+        pom_name = f"{name}-{version}.pom"
+        pom = destination / pom_name
+        download(remote + "/" + relative.as_posix() + "/" + pom_name, pom, 1024 * 1024)
+        root = ET.parse(pom).getroot()
+        actual = [root.findtext("{*}" + tag) for tag in ("groupId", "artifactId", "version")]
+        if actual != [group, name, version]:
+            raise ValueError("POM identity mismatch: " + coordinate)
+        originals[coordinate] = source
+        with zipfile.ZipFile(source) as archive:
+            for info in archive.infolist():
+                if info.filename.startswith(ENTRY) and info.filename.endswith(".so"):
+                    lib = pathlib.PurePosixPath(info.filename).name
+                    if lib in original_files:
+                        raise ValueError("Ambiguous original ARM64 library: " + lib)
+                    path = work / "original" / lib
+                    path.parent.mkdir(exist_ok=True)
+                    path.write_bytes(archive.read(info))
+                    original_files[lib] = path
+        metadata.append({"component": coordinate, "original_sha256": expected, "pom_sha256": file_hash(pom)})
+    if not TARGETS <= original_files.keys():
+        raise ValueError("Missing original native libraries")
+    check_abi(tool, stage, original_files, evidence)
+    for index, (coordinate, _, _, _, _, replacements) in enumerate(PACKAGES):
+        group, name, version = coordinate.split(":")
+        dest = mirror / pathlib.Path(*group.split("."), name, version, f"{name}-{version}.aar")
+        target_entries = {ENTRY + lib for lib in replacements}
+        found = set()
+        with zipfile.ZipFile(originals[coordinate]) as source, zipfile.ZipFile(dest, "w") as result:
+            if len(source.namelist()) != len(set(source.namelist())):
+                raise ValueError("Duplicate source AAR entries")
+            for item in source.infolist():
+                content = source.read(item)
+                if item.filename in target_entries:
+                    content = (stage / pathlib.PurePosixPath(item.filename).name).read_bytes()
+                    found.add(item.filename)
+                result.writestr(item, content)
+        if found != target_entries:
+            raise ValueError("Missing expected AAR entry")
+        with zipfile.ZipFile(originals[coordinate]) as old, zipfile.ZipFile(dest) as new:
+            if old.namelist() != new.namelist() or any(old.read(n) != new.read(n) for n in old.namelist() if n not in target_entries):
+                raise ValueError("Unexpected wrapper or non-target byte change")
+        metadata[index].update(candidate_sha256=file_hash(dest), replaced_entries=sorted(found))
+    report(evidence / "LOCAL-AAR-MIRROR.json", metadata)
+
+
+def verify(apk, stage, evidence, manifest):
+    mirrors = json.loads((evidence / "LOCAL-AAR-MIRROR.json").read_text())
+    with manifest.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    expected = {r["component"]: r["candidate_sha256"] for r in mirrors}
+    actual = {r["component"]: r["sha256"] for r in rows if r["component"] in expected}
+    if actual != expected:
+        raise ValueError("Gradle resolved original or unexpected native AAR")
+    rest = ["\t".join(row[k] for k in ("component", "artifact", "bytes", "sha256")) for row in rows if row["component"] not in expected]
+    if len(rest) != 234 or digest(("\n".join(sorted(rest)) + "\n").encode()) != UNRELATED_EXTERNAL:
+        raise ValueError("Unrelated resolved dependencies changed; review POM metadata differences")
+    found = {}
+    unchanged = []
+    with zipfile.ZipFile(apk) as archive:
+        for item in archive.infolist():
+            if not item.filename.startswith("lib/") or not item.filename.endswith(".so"):
+                continue
+            parts = item.filename.split("/")
+            if len(parts) != 3 or parts[1] != "arm64-v8a" or parts[2] in found:
+                raise ValueError("Unexpected APK ABI or duplicate library")
+            name = parts[2]
+            data = archive.read(item)
+            found[name] = digest(data)
+            if name in TARGETS:
+                if found[name] != file_hash(stage / name):
+                    raise ValueError("APK did not package the source-built library: " + name)
+            else:
+                unchanged.append(f"{item.filename}\t{item.file_size}\t{found[name]}")
+        if len(found) != 23 or not TARGETS <= found.keys():
+            raise ValueError("APK native library inventory differs")
+        if len(unchanged) != 13 or digest(("\n".join(sorted(unchanged)) + "\n").encode()) != UNRELATED_NATIVE:
+            raise ValueError("Unrelated native bytes changed")
+    report(evidence / "INTEGRATED-APK-NATIVE-HASHES.json", {
+        "apk_sha256": file_hash(apk), "replaced_libraries": sorted(TARGETS),
+        "unchanged_libraries": sorted(set(found) - TARGETS), "libraries": found})
+    parsed = parse_go((evidence / "TORRSERVER-EMBEDDED-GO.txt").read_text().splitlines())
+    if parsed["toolchain"] != "1.26.11":
+        raise ValueError("Unexpected embedded Go toolchain")
+    modules = {d["path"]: d["version"] for d in parsed["dependencies"]}
+    for package, minimum in GO_MINIMUM.items():
+        match = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", modules.get(package, ""))
+        if not match or tuple(map(int, match.groups())) < minimum:
+            raise ValueError("Patched version not embedded: " + package)
+    coords = [f"{p}:{v}" for p, v in sorted(modules.items())] + ["stdlib:" + parsed["toolchain"]]
+    findings = audit(coords, ecosystem="Go")
+    matches = {k: v for k, v in findings.items() if v}
+    report(evidence / "INTEGRATED-GO-OSV.json", {"scope": "Embedded version matches, not call-level or full native security clearance",
+        "library_sha256": found["libtorrserver.so"], "build": parsed, "components": findings, "matches": matches})
+    if matches:
+        raise SystemExit("Source-built Go library still has reported advisories.")
+    print("ARM64 APK contains verified replacement libraries; unrelated dependencies and libraries unchanged.")
+
+
+if __name__ == "__main__":
+    mode, *args = sys.argv[1:]
+    if mode == "prepare":
+        prepare(*map(pathlib.Path, args))
+    elif mode == "verify":
+        verify(*map(pathlib.Path, args))
+    else:
+        raise SystemExit("Unknown integration command")

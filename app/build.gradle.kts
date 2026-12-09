@@ -104,9 +104,14 @@ android {
     splits {
         abi {
             isEnable = true
-            isUniversalApk = true
+            val nativeProbe = project.providers.gradleProperty("nimivue-native-probe-repo").isPresent
+            isUniversalApk = !nativeProbe
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            if (nativeProbe) {
+                include("arm64-v8a")
+            } else {
+                include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            }
         }
     }
 

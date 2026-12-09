@@ -32,6 +32,25 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Opt-in local mirror for the isolated ARM64 native integration only.
+        providers.gradleProperty("nimivue-native-probe-repo").orNull?.let { path ->
+            exclusiveContent {
+                forRepository {
+                    maven {
+                        url = uri(path)
+                        metadataSources {
+                            mavenPom()
+                            ignoreGradleMetadataRedirection()
+                        }
+                    }
+                }
+                filter {
+                    includeModule("com.github.aniyomiorg", "aniyomi-mpv-lib")
+                    includeModule("com.github.jmir1", "ffmpeg-kit")
+                    includeModule("io.github.secozzi", "torrserver")
+                }
+            }
+        }
         mavenCentral()
         google()
         maven(url = "https://www.jitpack.io")

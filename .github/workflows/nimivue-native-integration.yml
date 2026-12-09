@@ -1,0 +1,93 @@
+name: Nimivue - Native Integration Experiment
+
+on:
+  push:
+    branches:
+      - experiment-11.3.4-native-integration
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nimivue-native-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arm64-integration:
+    name: Rebuild TorrServer and FFmpeg, verify ARM64 APK integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout exact integration branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install Android and native build prerequisites
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;35.0.1" "platform-tools" "ndk;27.1.12297006" "ndk;27.2.12479018"
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config ninja-build meson nasm gettext python3-setuptools python3-jsonschema
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
+      - name: Check application formatting
+        run: ./gradlew spotlessCheck --no-daemon
+      - name: Rebuild FFmpeg 7.1.6 for ARM64
+        run: bash scripts/nimivue_ffmpeg_716_probe.sh nimivue-integration-evidence/ffmpeg "$RUNNER_TEMP/nimivue-native-stage"
+      - name: Rebuild TorrServer with patched Go versions
+        if: '!cancelled()'
+        run: bash scripts/nimivue_torrserver_rebuild.sh nimivue-integration-evidence "$RUNNER_TEMP/nimivue-native-stage"
+      - name: Verify native ABI and stage local AAR mirror
+        run: |
+          mkdir -p "$RUNNER_TEMP/nimivue-native-work"
+          python3 scripts/nimivue_native_integration.py prepare "$RUNNER_TEMP/nimivue-native-stage" "$RUNNER_TEMP/nimivue-native-maven" "$RUNNER_TEMP/nimivue-native-work" nimivue-integration-evidence "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+      - name: Compile experimental unsigned ARM64 APK
+        run: |
+          ./gradlew :app:assembleRelease -Pnimivue-native-probe-repo="$RUNNER_TEMP/nimivue-native-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --stacktrace
+      - name: Test unchanged application interfaces
+        run: ./gradlew testReleaseUnitTest -Pnimivue-native-probe-repo="$RUNNER_TEMP/nimivue-native-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon
+      - name: Verify actual integrated APK and resolved dependencies
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
+          test -s "$apk"
+          test "$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | wc -l)" -eq 1
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > nimivue-integration-evidence/APK-BADGING.txt
+          grep -Fq "package: name='com.dhiyugata.nimivue'" nimivue-integration-evidence/APK-BADGING.txt
+          grep -Fq "application-label:'Nimivue'" nimivue-integration-evidence/APK-BADGING.txt
+          ! grep -q '^application-debuggable' nimivue-integration-evidence/APK-BADGING.txt
+          "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c 4 "$apk"
+          ./gradlew -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-native-probe-repo="$RUNNER_TEMP/nimivue-native-maven" --no-daemon --console=plain
+          cp nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/
+          python3 scripts/nimivue_native_integration.py verify "$apk" "$RUNNER_TEMP/nimivue-native-stage" nimivue-integration-evidence nimivue-preflight/EXTERNAL-ARTIFACTS.tsv
+      - name: Recheck Maven security against integrated manifest
+        if: '!cancelled()'
+        run: |
+          python3 scripts/nimivue_osv_audit.py nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/OSV-REPORT.json
+          cp nimivue-integration-evidence/OSV-REPORT.json nimivue-preflight/
+          python3 scripts/nimivue_verify_dependency_fixes.py nimivue-preflight
+      - name: Retain native integration evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-native-integration-evidence
+          path: nimivue-integration-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Retain regression test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-native-integration-regression-reports
+          path: '**/build/test-results/testReleaseUnitTest/*.xml'
+          if-no-files-found: warn
+          retention-days: 30
