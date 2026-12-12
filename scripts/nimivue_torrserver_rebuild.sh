@@ -8,7 +8,8 @@ root="$(mktemp -d "$RUNNER_TEMP/nimivue-torrserver.XXXXXXXX")"
 out="$(realpath -m "$1")"
 stage="$(realpath -m "$2")"
 mkdir -p "$out" "$stage"
-trap 'rm -rf "$root"' EXIT
+source "$script_dir/nimivue_temp_cleanup.sh"
+trap 'nimivue_cleanup_on_exit "$?" "$root" "$RUNNER_TEMP" nimivue-torrserver' EXIT
 revision=0b03be8e9cbd6330a5f75397d8856efc1bd35376
 git -C "$root" init -q
 git -C "$root" remote add origin https://gitlab.com/Secozzi/torrserver.git

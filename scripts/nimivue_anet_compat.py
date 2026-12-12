@@ -7,6 +7,8 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
+import stat
 import unittest
 import zipfile
 
@@ -73,6 +75,18 @@ def source_tree_sha(files):
     return sha(json.dumps(files, sort_keys=True, separators=(",", ":")).encode())
 
 
+def copy_writable_source(src, dest):
+    # copytree preserves the read-only mode of the root as well as children.
+    # Only change permissions in the private copy, never the Go module cache.
+    file_manifest(src)
+    shutil.copytree(src, dest)
+    dest.chmod(0o755)
+    for p in dest.rglob("*"):
+        p.chmod(0o755 if p.is_dir() else 0o644)
+    if any(not (p.stat().st_mode & stat.S_IWUSR) for p in [dest, *dest.rglob("*")]):
+        raise ValueError("Copied module is not owner-writable")
+
+
 def prepare(root, evidence, metadata):
     meta = json.loads(metadata.read_text())
     if (meta.get("Path"), meta.get("Version"), meta.get("Sum"), meta.get("GoModSum")) != (PACKAGE, VERSION, SUM, MOD_SUM):
@@ -86,9 +100,7 @@ def prepare(root, evidence, metadata):
     if dest.exists():
         raise ValueError("Local replacement already exists")
     before = file_manifest(src)
-    shutil.copytree(src, dest)
-    for p in dest.rglob("*"):
-        p.chmod(0o755 if p.is_dir() else 0o644)
+    copy_writable_source(src, dest)
     target = dest / "interface_android.go"
     text = raw.decode("utf-8")
     patched = patch_android(text)
@@ -188,6 +200,29 @@ class Tests(unittest.TestCase):
         self.assertNotIn("zoneCache", result)
         self.assertIn("func InterfaceByName()", result)
         self.assertIn("func interfaceAddrTable()", result)
+
+    def test_readonly_module_root_and_nested_cleanup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = pathlib.Path(tmp)
+            src = parent / "original"
+            src.mkdir()
+            nested = src / "mobile"
+            nested.mkdir()
+            (nested / "file.go").write_text("package mobile\n")
+            (nested / "file.go").chmod(0o444)
+            nested.chmod(0o555)
+            src.chmod(0o555)
+            dest = parent / "copy"
+            try:
+                copy_writable_source(src, dest)
+                self.assertEqual(file_manifest(src), file_manifest(dest))
+                self.assertEqual(stat.S_IMODE(src.stat().st_mode), 0o555)
+                self.assertEqual(stat.S_IMODE(dest.stat().st_mode), 0o755)
+                shutil.rmtree(dest)
+                self.assertFalse(dest.exists())
+            finally:
+                src.chmod(0o755)
+                nested.chmod(0o755)
 
     def test_rejects_source_drift(self):
         with self.assertRaises(ValueError):

@@ -8,6 +8,7 @@ on:
       - experiment-11.3.6-source-compatibility
       - experiment-11.3.7-advanced-preflight
       - experiment-11.3.8-network-native-remediation
+      - experiment-11.3.9-resilient-native-remediation
 
 permissions:
   contents: read
@@ -54,6 +55,9 @@ jobs:
           python3 scripts/nimivue_native_review.py --self-test
           python3 scripts/nimivue_go_graph_audit.py --self-test
           python3 scripts/nimivue_anet_compat.py --self-test
+          bash -n scripts/nimivue_temp_cleanup.sh
+          bash scripts/nimivue_temp_cleanup.sh --self-test
+          python3 scripts/nimivue_resilient_download.py --self-test
           python3 scripts/nimivue_native_backports.py --self-test
       - name: Review pinned native source advisories
         run: python3 scripts/nimivue_native_source_advisories.py nimivue-integration-evidence
@@ -128,7 +132,7 @@ jobs:
 
   mpv-backport-candidate:
     name: Rebuild isolated MPV security backport candidate
-    if: github.ref == 'refs/heads/experiment-11.3.8-network-native-remediation'
+    if: github.ref == 'refs/heads/experiment-11.3.8-network-native-remediation' || github.ref == 'refs/heads/experiment-11.3.9-resilient-native-remediation'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -139,7 +143,10 @@ jobs:
       - name: Preflight source patch helpers
         run: |
           bash -n scripts/nimivue_ffmpeg_716_probe.sh
-          python3 -m py_compile scripts/nimivue_native_backports.py scripts/nimivue_anet_compat.py
+          python3 -m py_compile scripts/nimivue_native_backports.py scripts/nimivue_anet_compat.py scripts/nimivue_resilient_download.py
+          bash -n scripts/nimivue_temp_cleanup.sh
+          bash scripts/nimivue_temp_cleanup.sh --self-test
+          python3 scripts/nimivue_resilient_download.py --self-test
           python3 scripts/nimivue_native_backports.py --self-test
       - name: Set up Java 17
         uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
@@ -158,7 +165,7 @@ jobs:
           sudo apt-get install -y autoconf automake libtool pkg-config ninja-build meson nasm gettext autopoint python3-setuptools python3-jsonschema python3-jinja2 python3-mako python3-ply gperf bison flex
       - name: Review source advisories and original native artifact identities
         run: |
-          python3 scripts/nimivue_native_source_advisories.py nimivue-mpv-evidence
+          python3 scripts/nimivue_native_source_advisories.py nimivue-mpv-evidence --require-font-candidates-clean
           python3 scripts/nimivue_native_integration.py inputs "$RUNNER_TEMP/nimivue-mpv-maven" "$RUNNER_TEMP/nimivue-mpv-original" nimivue-mpv-evidence
       - name: Compile pinned MPV with reviewed security backports
         env:

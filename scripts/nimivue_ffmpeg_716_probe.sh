@@ -6,7 +6,8 @@ export GIT_TERMINAL_PROMPT=0
 root="$(mktemp -d "$RUNNER_TEMP/nimivue-ffmpeg.XXXXXXXX")"
 out="$(realpath -m "$1")"
 mkdir -p "$out"
-trap 'rm -rf "$root"' EXIT
+source "$script_dir/nimivue_temp_cleanup.sh"
+trap 'nimivue_cleanup_on_exit "$?" "$root" "$RUNNER_TEMP" nimivue-ffmpeg' EXIT
 
 checkout_exact() {
     local url="$1" sha="$2" dir="$3"
@@ -55,7 +56,7 @@ test -s "$out/FFMPEG-VERSION.patch"
 # Pin the official security release tarball digest from upstream release metadata.
 mbase="https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8"
 expected=bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b
-curl --fail --location --retry 2 --max-time 180 "$mbase/mbedtls-3.6.8.tar.bz2" -o "$root/mbedtls.tar.bz2"
+python3 "$script_dir/nimivue_resilient_download.py" "$root/mbedtls.tar.bz2" "$expected" 5558127 "$mbase/mbedtls-3.6.8.tar.bz2"
 test "$(stat -c %s "$root/mbedtls.tar.bz2")" = 5558127
 printf '%s  %s\n' "$expected" "$root/mbedtls.tar.bz2" | sha256sum --check --strict
 printf '%s  mbedtls-3.6.8.tar.bz2\n' "$expected" >> "$out/SOURCE-REVISIONS.txt"
@@ -76,12 +77,12 @@ if [ "$(printenv NIMIVUE_BUILD_MPV || true)" = 1 ]; then
     git -C "$build/deps/mpv" diff --check
     git -C "$build/deps/mpv" diff -- player/lua/ytdl_hook.lua player/loadfile.c > "$out/MPV-SECURITY-BACKPORTS.patch"
     test -s "$out/MPV-SECURITY-BACKPORTS.patch"
-    checkout_exact https://github.com/libass/libass.git e46aedea0a0d17da4c4ef49d84b94a7994664ab5 "$build/deps/libass"
+    checkout_exact https://github.com/libass/libass.git 4a05d8127f525943ebf45fdc6497c9e665947f0d "$build/deps/libass"
     checkout_exact https://github.com/haasn/libplacebo.git 1fd3c7bde7b943fe8985c893310b5269a09b46c5 "$build/deps/libplacebo"
-    checkout_exact https://github.com/harfbuzz/harfbuzz.git 9ef44a2d67ac870c1f7f671f6dc98d08a2579865 "$build/deps/harfbuzz"
+    checkout_exact https://github.com/harfbuzz/harfbuzz.git ed51d202cfd0c29372d3ee056eb0dc715688a410 "$build/deps/harfbuzz"
     checkout_exact https://github.com/fribidi/fribidi.git 68162babff4f39c4e2dc164a5e825af93bda9983 "$build/deps/fribidi"
     checkout_exact https://github.com/adah1972/libunibreak.git 304585d8e2d63187507368d612c3d5fff1486368 "$build/deps/unibreak"
-    checkout_exact https://github.com/freetype/freetype.git 42608f77f20749dd6ddc9e0536788eaad70ea4b5 "$build/deps/freetype2"
+    checkout_exact https://github.com/freetype/freetype.git 37515cf56ba3349656049edbed89ffc6f6466f2d "$build/deps/freetype2"
     for dep in freetype2 libplacebo; do
         git -C "$build/deps/$dep" -c protocol.file.allow=never submodule update --init --recursive --depth 1
         git -C "$build/deps/$dep" submodule status --recursive > "$out/$dep-SUBMODULES.txt"
@@ -91,7 +92,12 @@ if [ "$(printenv NIMIVUE_BUILD_MPV || true)" = 1 ]; then
         fi
     done
     (cd "$build/deps/unibreak" && autoreconf -fi)
-    curl --fail --location --retry 2 --max-time 120 https://www.lua.org/ftp/lua-5.2.4.tar.gz -o "$root/lua.tar.gz"
+    # Actual selected source pins supersede historical recipe version labels.
+    sed -i 's/^v_harfbuzz=10\.1\.0$/v_harfbuzz=15.2.0/; s/^v_freetype=2-13-3$/v_freetype=2-15-0/' "$build/include/depinfo.sh"
+    grep -Fxq 'v_harfbuzz=15.2.0' "$build/include/depinfo.sh"
+    grep -Fxq 'v_freetype=2-15-0' "$build/include/depinfo.sh"
+    git -C "$wrapper" diff -- buildscripts/include/depinfo.sh > "$out/MPV-DEPENDENCY-VERSIONS.patch"
+    python3 "$script_dir/nimivue_resilient_download.py" "$root/lua.tar.gz" b9e2e4aad6789b3b63a056d442f7b39f0ecfca3ae0f1fc0ae4e9614401b69f4b 252651 https://www.lua.org/ftp/lua-5.2.4.tar.gz
     printf '%s  %s\n' b9e2e4aad6789b3b63a056d442f7b39f0ecfca3ae0f1fc0ae4e9614401b69f4b "$root/lua.tar.gz" | sha256sum --check --strict
     printf '%s  lua-5.2.4.tar.gz\n' b9e2e4aad6789b3b63a056d442f7b39f0ecfca3ae0f1fc0ae4e9614401b69f4b >> "$out/SOURCE-REVISIONS.txt"
     mkdir -p "$build/deps/lua"

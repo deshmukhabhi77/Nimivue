@@ -17,12 +17,12 @@ SOURCES = {
     "MPV source recipe": "d82701962f99051a18d65c215b70d41ebadd9a22",
     "MPV wrapper 1.17.n": "484373b7cb772d43405c4312af1ad4f508f6dbd0",
     "FFmpeg-kit wrapper 1.18": "0f1bfb5d9ca2711e723406b25f0aa6a0c1500826",
-    "libass 0.17.3": "e46aedea0a0d17da4c4ef49d84b94a7994664ab5",
+    "libass 0.17.5": "4a05d8127f525943ebf45fdc6497c9e665947f0d",
     "libplacebo 7.349.0": "1fd3c7bde7b943fe8985c893310b5269a09b46c5",
-    "HarfBuzz 10.1.0": "9ef44a2d67ac870c1f7f671f6dc98d08a2579865",
+    "HarfBuzz 15.2.0": "ed51d202cfd0c29372d3ee056eb0dc715688a410",
     "FriBidi 1.0.16": "68162babff4f39c4e2dc164a5e825af93bda9983",
     "libunibreak 6.1": "304585d8e2d63187507368d612c3d5fff1486368",
-    "FreeType 2.13.3": "42608f77f20749dd6ddc9e0536788eaad70ea4b5",
+    "FreeType 2.15.0": "37515cf56ba3349656049edbed89ffc6f6466f2d",
 }
 
 
@@ -68,12 +68,17 @@ def main(directory):
     try:
         result["matches"] = scan()
         result["status"] = "completed_review_required"
+        font_keys = ("libass 0.17.5", "HarfBuzz 15.2.0", "FreeType 2.15.0")
+        result["font_candidate_matches"] = {key: result["matches"][key] for key in font_keys}
         print("Native source commit advisory review:", sum(bool(ids) for ids in result["matches"].values()), "components with matches")
     except Exception as exc:
         result["error"] = type(exc).__name__
         print("::warning::Native commit advisory discovery incomplete; production clearance remains blocked")
     finally:
         (directory / "NATIVE-SOURCE-ADVISORIES.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if "--require-font-candidates-clean" in sys.argv:
+        if result["status"] != "completed_review_required" or any(result["font_candidate_matches"].values()):
+            raise SystemExit("Font candidate commit scan incomplete or reported matches; review before MPV compile.")
 
 
 if __name__ == "__main__":

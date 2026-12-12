@@ -7,13 +7,14 @@ import pathlib
 import re
 import subprocess
 import sys
-import urllib.request
+import os
 import xml.etree.ElementTree as ET
 import zipfile
 
 from nimivue_native_review import parse_go
 from nimivue_osv_audit import audit
 from nimivue_anet_compat import normalize_embedded
+from nimivue_resilient_download import ensure_verified_file
 
 FFMPEG = ("libavcodec.so", "libavdevice.so", "libavfilter.so", "libavformat.so",
           "libavutil.so", "libswresample.so", "libswscale.so")
@@ -50,15 +51,17 @@ def file_hash(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def download(url, path, limit):
-    req = urllib.request.Request(url, headers={"User-Agent": "Nimivue-native-integration"})
-    size = 0
-    with urllib.request.urlopen(req, timeout=90) as source, path.open("wb") as dest:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            size += len(block)
-            if size > limit:
-                raise ValueError("Download too large: " + url)
-            dest.write(block)
+POM_HASHES = {
+    "com.github.aniyomiorg:aniyomi-mpv-lib:1.18.n": "4e48c26706f729a8424680bc5d08a699341102f2420d4f6d5abe8737d8eb1a77",
+    "com.github.jmir1:ffmpeg-kit:1.18": "c008f133a1b9998e597f4875854d0a5ba0a2145b53bc674d5dbd83920bcc2d90",
+    "io.github.secozzi:torrserver:0.1.1": "904c702b13989ea8deee27a369e44dbf580c81ab9ef5d927c9c50768ca8cfeac",
+}
+
+
+def gradle_candidates(group, name, version, filename):
+    cache = pathlib.Path(os.environ.get("GRADLE_USER_HOME", str(pathlib.Path.home() / ".gradle")))
+    directory = cache / "caches/modules-2/files-2.1" / group / name / version
+    return sorted(directory.glob("*/" + filename))
 
 
 def report(path, data):
@@ -120,14 +123,17 @@ def collect_inputs(mirror, work, evidence):
         destination = mirror / relative
         destination.mkdir(parents=True, exist_ok=True)
         source = work / (name + "-original.aar")
-        if not source.exists():
-            download(url, source, size)
+        aar_name = f"{name}-{version}.aar"
+        fallback = remote + "/" + relative.as_posix() + "/" + aar_name
+        ensure_verified_file(source, expected, size, [url, fallback], exact_size=size,
+                             candidates=gradle_candidates(group, name, version, aar_name))
         if source.stat().st_size != size or file_hash(source) != expected:
             raise ValueError("Original AAR differs from reviewed binary: " + coordinate)
         pom_name = f"{name}-{version}.pom"
         pom = destination / pom_name
-        if not pom.exists():
-            download(remote + "/" + relative.as_posix() + "/" + pom_name, pom, 1024 * 1024)
+        ensure_verified_file(pom, POM_HASHES[coordinate], 1024 * 1024,
+                             [remote + "/" + relative.as_posix() + "/" + pom_name],
+                             candidates=gradle_candidates(group, name, version, pom_name))
         root = ET.parse(pom).getroot()
         actual = [root.findtext("{*}" + tag) for tag in ("groupId", "artifactId", "version")]
         if actual != [group, name, version]:
