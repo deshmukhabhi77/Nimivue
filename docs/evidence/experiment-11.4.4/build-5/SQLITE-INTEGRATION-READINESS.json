@@ -1,0 +1,16 @@
+{
+  "abi_evidence_sha256": "076be8e9529f74e9aa6c9f06f07dcbda1ffd1112edf8c58fc69e73032b0a00b8",
+  "apk_integration_performed": false,
+  "isolated_gates_passed": true,
+  "libraries": {
+    "libsqlite3x.so": "60136897516a5173c800106a3a8e19fb4db83f5c45e724101a73898e414ed7da"
+  },
+  "release_approved": false,
+  "remaining": [
+    "Joint native and APK compatibility",
+    "Full source and license clearance",
+    "Android device testing",
+    "Reproduce audited source build in integration job"
+  ],
+  "source_scan_evidence_sha256": "2d98b399cbde4a9e8254f3e72f11090b6112a4973ddc8d0bb64e5370b9c5aaef"
+}

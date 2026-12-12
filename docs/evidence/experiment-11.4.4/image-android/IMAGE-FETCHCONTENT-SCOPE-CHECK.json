@@ -1,0 +1,7 @@
+{
+  "old_relative_declaration_exit": 1,
+  "missing_guard_path": "build/libheif/heif_version.h",
+  "actual_generated_header": "/workspace/scratch/4e6d0029e116/image-android-ndk28/baseline-scope-build/libheif/build/libheif/heif_version.h",
+  "actual_generated_header_exists": true,
+  "scope": "Same complete Android imagedecoder CMake recipe and options; only the two FetchContent path declarations restored to their old relative values."
+}

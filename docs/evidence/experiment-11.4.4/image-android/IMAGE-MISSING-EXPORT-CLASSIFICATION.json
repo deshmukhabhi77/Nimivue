@@ -1,0 +1,3384 @@
+{
+  "candidate_sha256": "17e3f3b6591892a728b6d07a7e01bb1c24bad6006ee6d1efc42aa392cc3c93eb",
+  "scope": "Symbol presence classification only; not proof of callable ABI equivalence. No export gate is waived.",
+  "static_archive_providers": {
+    "D": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "IsIdentity": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "JxlDecoderCloseInput": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderCreate": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderDestroy": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderExtraChannelBufferSize": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderFlushImage": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetBasicInfo": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetBoxSizeContents": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetBoxSizeRaw": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetBoxType": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetColorAsEncodedProfile": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetColorAsICCProfile": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetExtraChannelBlendInfo": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetExtraChannelInfo": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetExtraChannelName": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetFrameHeader": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetFrameName": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetICCProfileSize": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderGetIntendedDownsamplingRatio": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderImageOutBufferSize": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderPreviewOutBufferSize": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderProcessInput": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderReleaseBoxBuffer": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderReleaseInput": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderReleaseJPEGBuffer": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderReset": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderRewind": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetBoxBuffer": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetCms": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetCoalescing": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetDecompressBoxes": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetDesiredIntensityTarget": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetExtraChannelBuffer": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetImageOutBitDepth": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetImageOutBuffer": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetImageOutCallback": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetInput": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetJPEGBuffer": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetKeepOrientation": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetMultithreadedImageOutCallback": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetOutputColorProfile": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetParallelRunner": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetPreferredColorProfile": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetPreviewOutBuffer": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetProgressiveDetail": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetRenderSpotcolors": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSetUnpremultiplyAlpha": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSizeHintBasicInfo": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSkipCurrentFrame": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSkipFrames": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderSubscribeEvents": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlDecoderVersion": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "JxlSignatureCheck": [
+      "build/libjxl/build/lib/libjxl_dec.a"
+    ],
+    "Type_MHC2_Dup": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "Type_VideoSignal_Dup": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_Z10MD5_UpdateP7MD5_CTXPvm": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z11process_seiPK11sei_messageP11de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z12get_NAL_nameh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z13add_sao_tasksP10image_uniti": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z13copy_subimagePhiPKhiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z13fwd_transformP22acceleration_functionsPsiiiPKsi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z13inv_transformP22acceleration_functionsPhiPsii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z14advanceCtbAddrP14thread_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z14get_scan_orderii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z14part_mode_name8PartMode": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z15cross_comp_predPK14thread_contextPii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z15isReferenceNALUh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z15read_mvd_codingP14thread_contextiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z15residual_codingP14thread_contextiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z16debug_show_imagePK11de265_imagei": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z16decode_substreamP14thread_contextbb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z16derive_edgeFlagsP11de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z16init_scan_ordersv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z16rdpcm_h_fallbackPiPKsiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z16rdpcm_v_fallbackPiPKsiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z16read_coding_unitP14thread_contextiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z16setCtbAddrFromTSP14thread_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z17get_scan_positioniiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z17read_scaling_listP9bitreaderPK17seq_parameter_setP17scaling_list_datab": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z18get_intra_scan_idxi13IntraPredModeiPK17seq_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z18quant_coefficientsPsPKsiib": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z18scale_coefficientsP14thread_contextiiiiiibbi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z18transform_idct_addIhEvPT_liPKsi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z18transform_idct_addItEvPT_liPKsi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z18write_scaling_listR13CABAC_encoderPK17seq_parameter_setP17scaling_list_datab": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19check_CTB_availablePK11de265_imageiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19edge_filtering_lumaP11de265_imagebiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19fdct_4x4_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19fdct_8x8_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19fdst_4x4_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19fill_border_samplesIhEvP11de265_imageiiiiPT_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19fill_border_samplesItEvP11de265_imageiiiiPT_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19fill_scaling_factorPhPKhi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19intra_prediction_DCIhEvPT_iiiS1_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19intra_prediction_DCItEvPT_iiiS1_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19put_epel_8_fallbackPslPKhliiiiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19read_transform_treeP14thread_contextiiiiiiiiiii8PredModehh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z19read_transform_unitP14thread_contextiiiiiiiiiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z20add_deblocking_tasksP10image_unit": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z20dequant_coefficientsPsPKsii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z20find_intra_pred_mode13IntraPredModePS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z20hadamard_transform_8PsiPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z20map_chroma_pred_modeii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z20read_coding_quadtreeP14thread_contextiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z20read_prediction_unitP14thread_contextiiiiiiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21add_residual_fallbackIhEvPT_lPKiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21add_residual_fallbackItEvPT_lPKiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21edge_filtering_chromaP11de265_imagebiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21fdct_16x16_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21fdct_32x32_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21get_video_format_name11VideoFormat": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_0_0_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_0_1_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_0_2_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_0_3_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_1_0_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_1_1_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_1_2_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_1_3_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_2_0_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_2_1_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_2_2_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_2_3_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_3_0_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_3_1_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_3_2_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21put_qpel_3_3_fallbackPslPKhliiS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z21read_coding_tree_unitP14thread_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z22debug_set_image_outputPFvPK11de265_imageiE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z22decode_prediction_unitP12base_contextPK20slice_segment_headerP11de265_imageRK14PBMotionCodingiiiiiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z22isSublayerNonReferenceh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z22read_pred_weight_tableP9bitreaderP20slice_segment_headerP15decoder_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23apply_deblocking_filterP11de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23decode_intra_predictionIhEvP11de265_imageii13IntraPredModePT_ii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23decode_intra_predictionItEvP11de265_imageii13IntraPredModePT_ii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23decode_intra_predictionP11de265_imageii13IntraPredModeii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23derive_boundaryStrengthP11de265_imagebiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23edge_filtering_luma_CTBP11de265_imagebii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23get_intra_scan_idx_lumai13IntraPredMode": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23hadamard_4x4_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23hadamard_8x8_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23initialize_CABAC_modelsP13context_modelii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23initialize_CABAC_modelsP14thread_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23read_slice_segment_dataP14thread_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z23transform_idct_fallbackPiiPKsii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24get_merge_candidate_listP12base_contextPK20slice_segment_headerP11de265_imageiiiiiiiiP8PBMotion": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24intra_prediction_angularIhEvPT_iibii13IntraPredModeiiS1_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24intra_prediction_angularItEvPT_iibii13IntraPredModeiiS1_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_0_1_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_0_2_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_0_3_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_1_0_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_1_1_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_1_2_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_1_3_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_2_0_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_2_1_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_2_2_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_2_3_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_3_0_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_3_1_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_3_2_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z24put_qpel_3_3_fallback_16PslPKtliiS_i": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z25edge_filtering_chroma_CTBP11de265_imagebii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z25get_intra_scan_idx_chromai13IntraPredMode": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z25hadamard_16x16_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z25hadamard_32x32_8_fallbackPsPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z25read_prediction_unit_SKIPP14thread_contextiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z25set_default_scaling_listsP17scaling_list_data": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z25transform_bypass_fallbackPiPKsi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z25transform_skip_8_fallbackPhPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z26markTransformBlockBoundaryP11de265_imageiiiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z26transform_skip_16_fallbackPtPKsli": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27derive_boundaryStrength_CTBP11de265_imagebii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27dump_short_term_ref_pic_setPK11ref_pic_setP7__sFILE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27fillIntraPredModeCandidatesP13IntraPredModeS_S_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27fillIntraPredModeCandidatesP13IntraPredModeiiibbPK11de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27markPredictionBlockBoundaryP11de265_imageiiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27scale_coefficients_internalIhEvP14thread_contextiiiiiibbi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27scale_coefficients_internalItEvP14thread_contextiiiiiibbi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27transform_bypass_8_fallbackPhPKsil": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27transform_idct_4x4_fallbackPiPKsii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27transform_idct_8x8_fallbackPiPKsii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z27transform_idst_4x4_fallbackPiPKsii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z28apply_sample_adaptive_offsetP11de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z28edge_filtering_luma_internalIhEvP11de265_imagebiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z28edge_filtering_luma_internalItEvP11de265_imagebiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z28put_weighted_pred_8_fallbackPhlPKsliiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z28rotate_coefficients_fallbackPsi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z28transform_4x4_add_8_fallbackPhPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z28transform_8x8_add_8_fallbackPhPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z28transform_bypass_16_fallbackPtPKsili": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z29derive_luma_motion_merge_modeP12base_contextPK20slice_segment_headerP11de265_imageiiiiiiiiiP8PBMotion": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z29luma_motion_vector_predictionP12base_contextPK20slice_segment_headerP11de265_imageRK14PBMotionCodingiiiiiiiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z29transform_4x4_add_16_fallbackPtPKsli": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z29transform_8x8_add_16_fallbackPtPKsli": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z29transform_idct_16x16_fallbackPiPKsii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z29transform_idct_32x32_fallbackPiPKsii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30decode_quantization_parametersP14thread_contextiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30edge_filtering_chroma_internalIhEvP11de265_imagebiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30edge_filtering_chroma_internalItEvP11de265_imagebiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30lumaPredMode_to_chromaPredMode13IntraPredMode19IntraChromaPredMode": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30motion_vectors_and_ref_indicesP12base_contextPK20slice_segment_headerP11de265_imageRK14PBMotionCodingiiiiiiiiP8PBMotion": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30put_unweighted_pred_8_fallbackPhlPKslii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30put_weighted_bipred_8_fallbackPhlPKsS1_liiiiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30transform_16x16_add_8_fallbackPhPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z30transform_32x32_add_8_fallbackPhPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z31transform_16x16_add_16_fallbackPtPKsli": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z31transform_32x32_add_16_fallbackPtPKsli": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z32decode_intra_prediction_internalIhEvP11de265_imageii13IntraPredModePT_iii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z32decode_intra_prediction_internalItEvP11de265_imageii13IntraPredModePT_iii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z32derive_collocated_motion_vectorsP12base_contextP11de265_imagePK20slice_segment_headeriiiiiiiP12MotionVectorPh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z32put_weighted_pred_avg_8_fallbackPhlPKsS1_lii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z32transform_skip_residual_fallbackPiPKsiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33derive_spatial_merging_candidatesRK18MotionVectorAccessPK11de265_imageiiiiihiiiP8PBMotioni": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33generate_inter_prediction_samplesP12base_contextPK20slice_segment_headerP11de265_imageiiiiiiiPK8PBMotion": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33intra_prediction_sample_filteringIhEvRK17seq_parameter_setPT_ii13IntraPredMode": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33intra_prediction_sample_filteringItEvRK17seq_parameter_setPT_ii13IntraPredMode": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33transform_4x4_luma_add_8_fallbackPhPKsl": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33transform_bypass_rdpcm_h_fallbackPiPKsi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33transform_bypass_rdpcm_v_fallbackPiPKsi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33transform_skip_rdpcm_h_8_fallbackPhPKsil": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z33transform_skip_rdpcm_v_8_fallbackPhPKsil": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z34fill_luma_motion_vector_predictorsP12base_contextPK20slice_segment_headerP11de265_imageiiiiiiiiiiP12MotionVector": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z34transform_4x4_luma_add_16_fallbackPtPKsli": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z35dump_compact_short_term_ref_pic_setPK11ref_pic_setiP7__sFILE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z35transform_bypass_rdpcm_h_8_fallbackPhPKsil": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z35transform_bypass_rdpcm_v_8_fallbackPhPKsil": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z36derive_zero_motion_vector_candidatesPK20slice_segment_headerP8PBMotionPii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z36init_acceleration_functions_fallbackP22acceleration_functions": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z37derive_spatial_luma_vector_predictionP12base_contextP11de265_imagePK20slice_segment_headeriiiiiiiiiiPhP12MotionVector": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z38derive_temporal_luma_vector_predictionP12base_contextP11de265_imagePK20slice_segment_headeriiiiiiP12MotionVectorPh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z39apply_sample_adaptive_offset_sequentialP11de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z39get_merge_candidate_list_without_step_9P12base_contextPK20slice_segment_headerRK18MotionVectorAccessP11de265_imageiiiiiiiiiP8PBMotion": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z39initialize_CABAC_at_slice_segment_startP14thread_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z41free_significant_coeff_ctxIdx_lookupTablev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z47derive_combined_bipredictive_merging_candidatesPK12base_contextPK20slice_segment_headerP8PBMotionPii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z51alloc_and_init_significant_coeff_ctxIdx_lookupTablev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z55alloc_and_init_significant_coeff_ctxIdx_lookupTable_OLDv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z5isBLAh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z5isCRAh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z5isIDRh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z5isRAPh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z6isIRAPh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z6isRADLh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z6isRASLh": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z6log2fhP7__sFILEPKcz": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z8MD5_InitP7MD5_CTX": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z8dump_seiPK11sei_messagePK17seq_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z8printBlkPKcPKhiiRKNSt6__ndk112basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z8printBlkPKcPKiiiRKNSt6__ndk112basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z8printBlkPKcPKsiiRKNSt6__ndk112basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z8read_saoP14thread_contextiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z8read_seiP9bitreaderP11sei_messagebPK17seq_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z8scale_mvP12MotionVectorS_ii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_Z9MD5_FinalPhP7MD5_CTX": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_Parser10flush_dataEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_Parser14alloc_NAL_unitEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_Parser18pop_from_NAL_queueEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_Parser25remove_pending_input_dataEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_Parser8push_NALEPKhilPv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_Parser9push_dataEPKhilPv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_ParserC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_ParserC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_ParserD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10NAL_ParserD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10image_unitC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10image_unitC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10image_unitD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10image_unitD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10nal_header4readEP9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10slice_unit24allocate_thread_contextsEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10slice_unitC1EP15decoder_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10slice_unitC2EP15decoder_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10slice_unitD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN10slice_unitD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image10copy_imageEPKS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image10fill_imageEiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image10thread_runEPK11thread_task": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image11alloc_imageEii12de265_chromaNSt6__ndk110shared_ptrIK17seq_parameter_setEEbP15decoder_contextlPvb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image11set_headersENSt6__ndk110shared_ptrI19video_parameter_setEENS1_I17seq_parameter_setEENS1_I17pic_parameter_setEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image11set_mv_infoEiiiiRK8PBMotion": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image12thread_startEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image13thread_blocksEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image14clear_metadataEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image15copy_lines_fromEPKS_ii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image15thread_finishesEPK11thread_task": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image15thread_unblocksEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image17wait_for_progressEP11thread_taskii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image17wait_for_progressEP11thread_taskiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image19wait_for_completionEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image24default_image_allocationE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image24exchange_pixel_data_withERS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_image7releaseEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_imageC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_imageC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_imageD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11de265_imageD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11error_queue11add_warningE11de265_errorb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11error_queue11get_warningEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11ref_pic_set22compute_derived_valuesEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11ref_pic_set5resetEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN11thread_taskD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN12base_context26set_acceleration_functionsE18de265_acceleration": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN12base_contextC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN12base_contextD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN12base_contextD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN12profile_data12set_defaultsE11profile_idcii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN12profile_data4readEP9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder10init_CABACEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder10write_svlcEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder10write_uvlcEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder11flush_CABACEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder15write_CABAC_EGkEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder17add_trailing_bitsEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder20RDBits_for_CABAC_binEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder21write_CABAC_FL_bypassEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder21write_CABAC_TU_bypassEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder9flush_VLCEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoder9write_bitEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoderD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13CABAC_encoderD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13raw_hash_data12prepare_8bitEPKhi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13raw_hash_data13prepare_16bitEPKhi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13raw_hash_dataD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN13raw_hash_dataD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN14thread_contextC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN14thread_contextC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context11decode_someEPb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context12read_eos_NALER9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context12read_pps_NALER9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context12read_sei_NALER9bitreaderb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context12read_sps_NALER9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context12read_vps_NALER9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context13set_limit_TIDEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context15process_nal_hdrEP10nal_header": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context16change_framerateEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context16stop_thread_poolEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context17start_thread_poolEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context19init_thread_contextEP14thread_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context19set_framerate_ratioEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context21decode_slice_unit_WPPEP10image_unitP10slice_unit": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context22remove_images_from_dpbERKNSt6__ndk16vectorIiNS0_9allocatorIiEEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context23compute_framedrop_tableEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context23decode_slice_unit_tilesEP10image_unitP10slice_unit": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context26decode_slice_unit_parallelEP10image_unitP10slice_unit": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context27process_picture_order_countEP20slice_segment_header": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context28calc_tid_and_framerate_ratioEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context28decode_slice_unit_sequentialEP10image_unitP10slice_unit": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context28process_slice_segment_headerEP20slice_segment_headerP11de265_errorlP10nal_headerPv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context28push_picture_to_output_queueEP10image_unit": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context29mark_whole_slice_as_processedEP10image_unitP10slice_uniti": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context29process_reference_picture_setEP20slice_segment_header": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context30set_image_allocation_functionsEP22de265_image_allocationPv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context33construct_reference_picture_listsEP20slice_segment_header": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context35run_postprocessing_filters_parallelEP10image_unit": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context37run_postprocessing_filters_sequentialEP11de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context38generate_unavailable_reference_pictureEPK17seq_parameter_setib": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context5resetEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_context6decodeEPi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_contextC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_contextC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_contextD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_contextD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15decoder_contextD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15thread_task_sao4workEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN15thread_task_saoD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17pic_parameter_set12set_defaultsE9PresetSet": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17pic_parameter_set18set_derived_valuesEPK17seq_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17pic_parameter_set4readEP9bitreaderP15decoder_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17pic_parameter_set5writeEP11error_queueR13CABAC_encoderPK17seq_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17pic_parameter_setC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17pic_parameter_setC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17pic_parameter_setD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17pic_parameter_setD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_set12set_defaultsE9PresetSet": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_set14set_resolutionEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_set21set_CB_log2size_rangeEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_set21set_TB_log2size_rangeEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_set22compute_derived_valuesEb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_set4readEP11error_queueP9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_set5writeEP11error_queueR13CABAC_encoder": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_setC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_setC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_setD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN17seq_parameter_setD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN18profile_tier_level4readEP9bitreaderi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim10write_bitsEji": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim15write_CABAC_bitEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim15write_startcodeEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim18write_CABAC_bypassEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim20write_CABAC_term_bitEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim21write_CABAC_FL_bypassEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim5resetEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim9skip_bitsEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estim9write_bitEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19CABAC_encoder_estimD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_table33decouple_or_alloc_with_empty_dataEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_table4initEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_table7releaseEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_table8decoupleEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_table8transferEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_tableC1ERKS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_tableC2ERKS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_tableD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_tableD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19context_model_tableaSERKS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19de265_progress_lock12set_progressEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19de265_progress_lock17increase_progressEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19de265_progress_lock17wait_for_progressEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19de265_progress_lockC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19de265_progress_lockC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19de265_progress_lockD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19de265_progress_lockD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19pps_range_extension4readEP9bitreaderP15decoder_contextPK17pic_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19pps_range_extension5resetEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19sps_range_extension4readEP11error_queueP9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19sps_range_extensionC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19sps_range_extensionC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19thread_task_ctb_row4workEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19thread_task_ctb_rowD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19video_parameter_set12set_defaultsE11profile_idcii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN19video_parameter_set4readEP11error_queueP9bitreader": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN20slice_segment_header12set_defaultsEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN20slice_segment_header22compute_derived_valuesEPK17pic_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN20slice_segment_header4readEP9bitreaderP15decoder_contextPb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN20slice_segment_header5resetEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN20slice_segment_header5writeEP11error_queueR13CABAC_encoderPK17seq_parameter_setPK17pic_parameter_seth": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN20slice_segment_headeraSERKS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN21intra_border_computerIhE15fill_from_imageEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN21intra_border_computerIhE7preprocEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN21intra_border_computerItE15fill_from_imageEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN21intra_border_computerItE7preprocEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN22decoded_picture_buffer20flush_reorder_bufferEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN22decoded_picture_buffer32pop_next_picture_in_output_queueEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN22decoded_picture_buffer37output_next_picture_in_reorder_bufferEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN22decoded_picture_buffer5clearEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN22decoded_picture_buffer9new_imageENSt6__ndk110shared_ptrIK17seq_parameter_setEEP15decoder_contextlPvb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN22decoded_picture_bufferD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN22decoded_picture_bufferD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream10init_CABACEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream10write_bitsEji": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream11append_byteEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream11flush_CABACEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream15testAndWriteOutEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream15write_CABAC_bitEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream15write_startcodeEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream18write_CABAC_bypassEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream20write_CABAC_term_bitEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream21check_size_and_resizeEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream5resetEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream9flush_VLCEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream9skip_bitsEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstream9write_outEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstreamC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstreamC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstreamD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstreamD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN23CABAC_encoder_bitstreamD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN25thread_task_slice_segment4workEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN25thread_task_slice_segmentD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN26thread_task_deblock_CTBRow4workEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN26thread_task_deblock_CTBRowD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN27video_usability_information14hrd_parametersEP11error_queueP9bitreaderPK17seq_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN27video_usability_information4readEP11error_queueP9bitreaderPK17seq_parameter_set": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN27video_usability_informationC1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN27video_usability_informationC2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN28CABAC_encoder_estim_constant15write_CABAC_bitEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN28CABAC_encoder_estim_constantD0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN8NAL_unit21remove_stuffing_bytesEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN8NAL_unit6appendEPKhi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN8NAL_unit6resizeEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN8NAL_unit8set_dataEPKhi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN8NAL_unitD1Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZN8NAL_unitD2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK10nal_header5writeER13CABAC_encoder": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK11de265_image15available_zscanEiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK11de265_image18available_pred_blkEiiiiiiiiii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK11de265_image18debug_is_completedEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK12profile_data4dumpEbP7__sFILE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK12profile_data5writeER13CABAC_encoder": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK15decoder_context15get_highest_TIDEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK15thread_task_sao4nameEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK17pic_parameter_set17is_tile_start_CTBEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK17pic_parameter_set4dumpEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK17seq_parameter_set4dumpEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK18profile_tier_level4dumpEiP7__sFILE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK18profile_tier_level5writeER13CABAC_encoderi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19CABAC_encoder_estim16modifies_contextEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19CABAC_encoder_estim24number_free_bits_in_byteEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19CABAC_encoder_estim4sizeEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19context_model_table10debug_dumpEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19context_model_tableeqERKS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19de265_progress_lock12get_progressEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19pps_range_extension4dumpEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19sps_range_extension4dumpEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19thread_task_ctb_row4nameEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19video_parameter_set4dumpEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK19video_parameter_set5writeEP11error_queueR13CABAC_encoder": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK20slice_segment_header25dump_slice_segment_headerEPK15decoder_contexti": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK22decoded_picture_buffer14log_dpb_queuesEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK22decoded_picture_buffer15log_dpb_contentEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK22decoded_picture_buffer20has_free_dpb_pictureEb": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK23CABAC_encoder_bitstream16modifies_contextEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK23CABAC_encoder_bitstream24number_free_bits_in_byteEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK23CABAC_encoder_bitstream4sizeEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK25thread_task_slice_segment4nameEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK26thread_task_deblock_CTBRow4nameEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK27video_usability_information4dumpEi": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK28CABAC_encoder_estim_constant16modifies_contextEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK30MotionVectorAccess_de265_image11get_mv_infoEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK30MotionVectorAccess_de265_image12get_PartModeEii": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNK8PBMotioneqERKS_": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEE16__on_zero_sharedEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEE21__on_zero_shared_weakEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEED0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEED2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEE16__on_zero_sharedEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEE21__on_zero_shared_weakEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEED0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEED2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEE16__on_zero_sharedEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEE21__on_zero_shared_weakEv": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEED0Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEED2Ev": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI11error_queue": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI11thread_task": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI12base_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI13CABAC_encoder": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI15decoder_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI15thread_task_sao": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI18MotionVectorAccess": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI19CABAC_encoder_estim": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI19thread_task_ctb_row": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI23CABAC_encoder_bitstream": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI25thread_task_slice_segment": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI26thread_task_deblock_CTBRow": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI28CABAC_encoder_estim_constant": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTI30MotionVectorAccess_de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTINSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTINSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTINSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS11error_queue": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS11thread_task": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS12base_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS13CABAC_encoder": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS15decoder_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS15thread_task_sao": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS18MotionVectorAccess": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS19CABAC_encoder_estim": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS19thread_task_ctb_row": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS23CABAC_encoder_bitstream": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS25thread_task_slice_segment": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS26thread_task_deblock_CTBRow": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS28CABAC_encoder_estim_constant": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTS30MotionVectorAccess_de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTSNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTSNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTSNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV12base_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV13CABAC_encoder": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV15decoder_context": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV15thread_task_sao": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV19CABAC_encoder_estim": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV19thread_task_ctb_row": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV23CABAC_encoder_bitstream": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV25thread_task_slice_segment": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV26thread_task_deblock_CTBRow": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV28CABAC_encoder_estim_constant": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTV30MotionVectorAccess_de265_image": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTVNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTVNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_ZTVNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEEE": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "_cmsAdaptationMatrix": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAdaptationStateChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAlarmCodesChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocAdaptationStateChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocAlarmCodesChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocCurvesPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocFormattersPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocIntentsPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocInterpPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocLogErrorChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocMPETypePluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocMemPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocMutexPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocOptimizationPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocParallelizationPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocTagPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocTagTypePluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsAllocTransformPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsBuildKToneCurve": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsBuildRGB2XYZtransferMatrix": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsChain2Lab": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsCompileProfileSequence": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsComputeInterpParamsEx": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsContextGetClientChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsCreateGamutCheckPipeline": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsCreateSubAlloc": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsCurvesPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsEndPointsBySpace": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsFormatterIs8bit": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsFormatterIsFloat": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsFormattersPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsGetContext": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsGetTagDescriptor": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsGetTagTrueType": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsGetTagTypeHandler": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsGetTime": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsHandleExtraChannels": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsInstallAllocFunctions": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsIntentsPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsInterpPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsLinkProfiles": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsLogErrorChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsMPETypePluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsMemPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsMutexPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsOptimizationPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsParallelizationPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsPluginMalloc": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsReadCHAD": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsReadHeader": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsReadMediaWhitePoint": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsReadProfileSequence": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterFormattersPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterInterpPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterMemHandlerPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterMultiProcessElementPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterMutexPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterOptimizationPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterParallelizationPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterParametricCurvesPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterRenderingIntentPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterTagPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterTagTypePlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsRegisterTransformPlugin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsSearchTag": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsSetInterpolationRoutine": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsStageAllocLabPrelin": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsStageAllocLabV2ToV4curves": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsStageClipNegatives": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsStageGetPtrToCurveSet": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsStageNormalizeFromLabFloat": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsStageNormalizeFromXyzFloat": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsStageNormalizeToLabFloat": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsStageNormalizeToXyzFloat": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsSubAlloc": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsSubAllocDestroy": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsSubAllocDup": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsTagPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsTagSignature2String": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsTagTypePluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsTransformPluginChunk": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsWriteHeader": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "_cmsWriteProfileSequence": [
+      "build/lcms/build/liblcms2.a"
+    ],
+    "ctxIdxLookup": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "heif_context_add_XMP_metadata": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_context_add_exif_metadata": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_context_add_generic_metadata": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_context_assign_thumbnail": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_context_encode_thumbnail": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_depth_representation_info_free": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_get_version": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_get_version_number": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_get_version_number_maintenance": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_get_version_number_major": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_get_version_number_minor": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_free_auxiliary_types": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_auxiliary_image_handle": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_auxiliary_type": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_depth_image_handle": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_depth_image_representation_info": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_list_of_auxiliary_image_IDs": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_list_of_depth_image_IDs": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_list_of_metadata_block_IDs": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_list_of_thumbnail_IDs": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_metadata": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_metadata_content_type": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_metadata_size": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_metadata_type": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_number_of_auxiliary_images": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_number_of_depth_images": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_number_of_metadata_blocks": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_number_of_thumbnails": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_get_thumbnail": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_image_handle_has_depth_image": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_register_decoder": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_register_decoder_plugin": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "heif_register_encoder_plugin": [
+      "build/libheif/build/libheif/libheif.a"
+    ],
+    "intraPredAngle_table": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "invAngle_table": [
+      "image-static-prefix/lib/libde265.a"
+    ],
+    "jpeg_std_message_table": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_convsamp_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_encode_mcu_AC_first_prepare_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_encode_mcu_AC_refine_prepare_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extbgr_gray_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extbgr_ycc_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extbgrx_gray_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extbgrx_ycc_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extrgb_gray_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extrgb_ycc_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extrgbx_gray_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extrgbx_ycc_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extxbgr_gray_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extxbgr_ycc_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extxrgb_gray_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_extxrgb_ycc_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_fdct_ifast_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_fdct_islow_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h1v2_fancy_upsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h1v2_fancy_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_downsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_downsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_extbgr_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_extbgrx_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_extrgb_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_extrgbx_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_extxbgr_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_extxrgb_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_fancy_upsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_fancy_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_merged_upsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_upsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v1_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_downsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_downsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_extbgr_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_extbgrx_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_extrgb_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_extrgbx_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_extxbgr_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_extxrgb_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_fancy_upsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_fancy_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_merged_upsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_merged_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_upsample": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_h2v2_upsample_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_huff_encode_one_block_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_2x2": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_2x2_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_4x4": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_4x4_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_float": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_ifast": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_ifast_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_islow": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_idct_islow_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_quantize_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_rgb_gray_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_rgb_ycc_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_ycc_extbgr_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_ycc_extbgrx_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_ycc_extrgb_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_ycc_extrgbx_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_ycc_extxbgr_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_ycc_extxrgb_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_ycc_rgb565_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "jsimd_ycc_rgb_convert_neon": [
+      "image-static-prefix/lib/libjpeg.a"
+    ],
+    "png_handle_IEND": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_IHDR": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_PLTE": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_bKGD": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_cHRM": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_eXIf": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_gAMA": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_hIST": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_iCCP": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_iTXt": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_oFFs": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_pCAL": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_pHYs": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_sBIT": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_sCAL": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_sPLT": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_sRGB": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_tEXt": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_tIME": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_tRNS": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "png_handle_zTXt": [
+      "build/libpng/build/libpng.a",
+      "build/libpng/build/libpng16.a"
+    ],
+    "tab8_22": [
+      "image-static-prefix/lib/libde265.a"
+    ]
+  },
+  "summary": {
+    "absent_from_candidate_and_current_static_archives": {
+      "count": 170,
+      "families": {
+        "C++ mangled": 111,
+        "HEIF/HEVC C API": 2,
+        "PNG": 13,
+        "other C/data": 44
+      }
+    },
+    "present_only_in_candidate_symtab": {
+      "count": 534,
+      "families": {
+        "C++ mangled": 369,
+        "JPEG": 1,
+        "JXL C API": 13,
+        "LCMS": 79,
+        "PNG": 21,
+        "other C/data": 51
+      }
+    },
+    "present_only_in_current_static_archives": {
+      "count": 261,
+      "families": {
+        "C++ mangled": 160,
+        "HEIF/HEVC C API": 33,
+        "JXL C API": 39,
+        "LCMS": 4,
+        "other C/data": 25
+      }
+    }
+  },
+  "symbols": {
+    "absent_from_candidate_and_current_static_archives": [
+      "_Z13get_bits_fastP9bitreaderi",
+      "_Z13sei_type_name16sei_payload_type",
+      "_Z14bitreader_initP9bitreaderPhi",
+      "_Z14skip_bits_fastP9bitreaderi",
+      "_Z15de265_cond_initP14pthread_cond_t",
+      "_Z15de265_cond_waitP14pthread_cond_tP15pthread_mutex_t",
+      "_Z15decode_CABAC_TUP13CABAC_decoderiP13context_model",
+      "_Z16bitreader_refillP9bitreader",
+      "_Z16de265_mutex_initP15pthread_mutex_t",
+      "_Z16de265_mutex_lockP15pthread_mutex_t",
+      "_Z16decode_CABAC_bitP13CABAC_decoderP13context_model",
+      "_Z16stop_thread_poolP11thread_pool",
+      "_Z17de265_cond_signalP14pthread_cond_t",
+      "_Z17de265_thread_joinl",
+      "_Z17prepare_for_CABACP9bitreader",
+      "_Z17put_qpel_fallbackIhEvPslPKT_liiS0_iii",
+      "_Z17put_qpel_fallbackItEvPslPKT_liiS0_iii",
+      "_Z17start_thread_poolP11thread_pooli",
+      "_Z18apply_sao_internalIhEvP11de265_imageiiPK20slice_segment_headeriiiPKT_iPS5_i",
+      "_Z18apply_sao_internalItEvP11de265_imageiiPK20slice_segment_headeriiiPKT_iPS5_i",
+      "_Z18de265_cond_destroyP14pthread_cond_t",
+      "_Z18de265_mutex_unlockP15pthread_mutex_t",
+      "_Z18init_CABAC_decoderP13CABAC_decoderPhi",
+      "_Z19de265_mutex_destroyP15pthread_mutex_t",
+      "_Z19de265_thread_createPlPFPvS0_ES0_",
+      "_Z19decode_CABAC_bypassP13CABAC_decoder",
+      "_Z20de265_cond_broadcastP14pthread_cond_tP15pthread_mutex_t",
+      "_Z20de265_thread_destroyPl",
+      "_Z20init_CABAC_decoder_2P13CABAC_decoder",
+      "_Z20put_epel_16_fallbackPslPKtliiiiS_i",
+      "_Z20put_epel_hv_fallbackIhEvPslPKT_liiiiS0_i",
+      "_Z20put_epel_hv_fallbackItEvPslPKT_liiiiS0_i",
+      "_Z21decode_CABAC_term_bitP13CABAC_decoder",
+      "_Z21skip_to_byte_boundaryP9bitreader",
+      "_Z22decode_CABAC_FL_bypassP13CABAC_decoderi",
+      "_Z22decode_CABAC_TR_bypassP13CABAC_decoderii",
+      "_Z22decode_CABAC_TU_bypassP13CABAC_decoderi",
+      "_Z23decode_CABAC_EGk_bypassP13CABAC_decoderi",
+      "_Z23derive_edgeFlags_CTBRowP11de265_imagei",
+      "_Z24check_rbsp_trailing_bitsP9bitreader",
+      "_Z24put_qpel_0_0_fallback_16PslPKtliiS_i",
+      "_Z27list_chroma_pred_candidatesP13IntraPredModeS_",
+      "_Z27read_short_term_ref_pic_setP11error_queuePK17seq_parameter_setP9bitreaderP11ref_pic_setiRKNSt6__ndk16vectorIS6_NS8_9allocatorIS6_EEEEb",
+      "_Z28write_short_term_ref_pic_setP11error_queuePK17seq_parameter_setR13CABAC_encoderPK11ref_pic_setiRKNSt6__ndk16vectorIS6_NS9_9allocatorIS6_EEEEb",
+      "_Z29put_weighted_pred_16_fallbackPtlPKsliiiiii",
+      "_Z31decode_CABAC_FL_bypass_parallelP13CABAC_decoderi",
+      "_Z31put_unweighted_pred_16_fallbackPtlPKsliii",
+      "_Z31put_weighted_bipred_16_fallbackPtlPKsS1_liiiiiiii",
+      "_Z33put_weighted_pred_avg_16_fallbackPtlPKsS1_liii",
+      "_Z35write_short_term_ref_pic_set_nopredP11error_queuePK17seq_parameter_setR13CABAC_encoderPK11ref_pic_setiRKNSt6__ndk16vectorIS6_NS9_9allocatorIS6_EEEEb",
+      "_Z7mc_lumaIhEvPK12base_contextPK17seq_parameter_setiiiiPsiPKT_iiii",
+      "_Z7mc_lumaItEvPK12base_contextPK17seq_parameter_setiiiiPsiPKT_iiii",
+      "_Z8add_taskP11thread_poolP11thread_task",
+      "_Z8get_bitsP9bitreaderi",
+      "_Z8get_svlcP9bitreader",
+      "_Z8get_uvlcP9bitreader",
+      "_Z9mc_chromaIhEvPK12base_contextPK17seq_parameter_setiiiiPsiPKT_iiii",
+      "_Z9mc_chromaItEvPK12base_contextPK17seq_parameter_setiiiiPsiPKT_iiii",
+      "_Z9peek_bitsP9bitreaderi",
+      "_Z9skip_bitsP9bitreaderi",
+      "_ZN10NAL_Parser13free_NAL_unitEP8NAL_unit",
+      "_ZN10NAL_Parser17push_to_NAL_queueEP8NAL_unit",
+      "_ZN11de265_image15s_next_image_IDE",
+      "_ZN11de265_image15set_image_planeEiPhiPv",
+      "_ZN11de265_image24add_slice_segment_headerEP20slice_segment_header",
+      "_ZN11error_queueC1Ev",
+      "_ZN11error_queueC2Ev",
+      "_ZN13raw_hash_dataC1Eii",
+      "_ZN13raw_hash_dataC2Eii",
+      "_ZN15decoder_context10decode_NALEP8NAL_unit",
+      "_ZN15decoder_context14read_slice_NALER9bitreaderP8NAL_unitR10nal_header",
+      "_ZN15decoder_context23add_task_decode_CTB_rowEP14thread_contextbi",
+      "_ZN15decoder_context29add_task_decode_slice_segmentEP14thread_contextbii",
+      "_ZN19context_model_tableC1Ev",
+      "_ZN19context_model_tableC2Ev",
+      "_ZN22decoded_picture_buffer32insert_image_into_reorder_bufferEP11de265_image",
+      "_ZN22decoded_picture_bufferC1Ev",
+      "_ZN22decoded_picture_bufferC2Ev",
+      "_ZN8NAL_unit19insert_skipped_byteEi",
+      "_ZN8NAL_unit5clearEv",
+      "_ZN8NAL_unitC1Ev",
+      "_ZN8NAL_unitC2Ev",
+      "_ZNK15decoder_context9get_imageEi",
+      "_ZNK15decoder_context9has_imageEi",
+      "_ZNK22decoded_picture_buffer28DPB_index_of_picture_with_IDEi",
+      "_ZNK22decoded_picture_buffer29DPB_index_of_picture_with_LSBEiib",
+      "_ZNK22decoded_picture_buffer29DPB_index_of_picture_with_POCEiib",
+      "_ZNK8NAL_unit24num_skipped_bytes_beforeEii",
+      "_ZNSt6__ndk110adopt_lockE",
+      "_ZNSt6__ndk110defer_lockE",
+      "_ZNSt6__ndk111try_to_lockE",
+      "_ZNSt6__ndk112system_error6__initERKNS_10error_codeENS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEE",
+      "_ZNSt6__ndk113allocator_argE",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIaaEEPaEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIccEEPcEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIddEEPdEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIeeEEPeEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIffEEPfEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIhhEEPhEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIiiEEPiEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIjjEEPjEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIllEEPlEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessImmEEPmEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIssEEPsEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIttEEPtEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIwwEEPwEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIxxEEPxEEbT0_S5_T_",
+      "_ZNSt6__ndk127__insertion_sort_incompleteIRNS_6__lessIyyEEPyEEbT0_S5_T_",
+      "_ZNSt6__ndk16locale2id6__initEv",
+      "_ZNSt6__ndk16vectorIiNS_9allocatorIiEEE6assignIPiLi0EEEvT_S6_",
+      "_ZNSt6__ndk17__sort5IRNS_6__lessIeeEEPeEEjT0_S5_S5_S5_S5_T_",
+      "de265_alloc_image_plane",
+      "de265_free_image_plane",
+      "j16init_1pass_quantizer",
+      "j16init_2pass_quantizer",
+      "jsimd_can_convsamp",
+      "jsimd_can_convsamp_float",
+      "jsimd_can_encode_mcu_AC_first_prepare",
+      "jsimd_can_encode_mcu_AC_refine_prepare",
+      "jsimd_can_fdct_float",
+      "jsimd_can_fdct_ifast",
+      "jsimd_can_fdct_islow",
+      "jsimd_can_h1v2_fancy_upsample",
+      "jsimd_can_h2v1_downsample",
+      "jsimd_can_h2v1_fancy_upsample",
+      "jsimd_can_h2v1_merged_upsample",
+      "jsimd_can_h2v1_upsample",
+      "jsimd_can_h2v2_downsample",
+      "jsimd_can_h2v2_fancy_upsample",
+      "jsimd_can_h2v2_merged_upsample",
+      "jsimd_can_h2v2_upsample",
+      "jsimd_can_huff_encode_one_block",
+      "jsimd_can_idct_2x2",
+      "jsimd_can_idct_4x4",
+      "jsimd_can_idct_float",
+      "jsimd_can_idct_ifast",
+      "jsimd_can_idct_islow",
+      "jsimd_can_quantize",
+      "jsimd_can_quantize_float",
+      "jsimd_can_rgb_gray",
+      "jsimd_can_rgb_ycc",
+      "jsimd_can_ycc_rgb",
+      "jsimd_can_ycc_rgb565",
+      "jsimd_convsamp",
+      "jsimd_convsamp_float",
+      "jsimd_encode_mcu_AC_first_prepare",
+      "jsimd_encode_mcu_AC_refine_prepare",
+      "jsimd_fdct_float",
+      "jsimd_fdct_ifast",
+      "jsimd_fdct_islow",
+      "jsimd_huff_encode_one_block",
+      "jsimd_quantize",
+      "jsimd_quantize_float",
+      "jsimd_rgb_gray_convert",
+      "jsimd_rgb_ycc_convert",
+      "jsimd_ycc_rgb565_convert",
+      "jsimd_ycc_rgb_convert",
+      "png_check_chunk_length",
+      "png_check_chunk_name",
+      "png_colorspace_set_ICC",
+      "png_colorspace_set_chromaticities",
+      "png_colorspace_set_endpoints",
+      "png_colorspace_set_gamma",
+      "png_colorspace_set_rgb_coefficients",
+      "png_colorspace_set_sRGB",
+      "png_colorspace_sync",
+      "png_colorspace_sync_info",
+      "png_crc_error",
+      "png_icc_set_sRGB",
+      "png_muldiv_warn"
+    ],
+    "present_only_in_candidate_symtab": [
+      "D",
+      "IsIdentity",
+      "JxlDecoderCloseInput",
+      "JxlDecoderCreate",
+      "JxlDecoderDestroy",
+      "JxlDecoderGetBasicInfo",
+      "JxlDecoderGetColorAsICCProfile",
+      "JxlDecoderGetICCProfileSize",
+      "JxlDecoderImageOutBufferSize",
+      "JxlDecoderProcessInput",
+      "JxlDecoderReset",
+      "JxlDecoderSetImageOutBuffer",
+      "JxlDecoderSetInput",
+      "JxlDecoderSetParallelRunner",
+      "JxlDecoderSubscribeEvents",
+      "Type_MHC2_Dup",
+      "Type_VideoSignal_Dup",
+      "_Z10MD5_UpdateP7MD5_CTXPvm",
+      "_Z11process_seiPK11sei_messageP11de265_image",
+      "_Z12get_NAL_nameh",
+      "_Z13add_sao_tasksP10image_uniti",
+      "_Z14get_scan_orderii",
+      "_Z15read_mvd_codingP14thread_contextiii",
+      "_Z15residual_codingP14thread_contextiiii",
+      "_Z16decode_substreamP14thread_contextbb",
+      "_Z16init_scan_ordersv",
+      "_Z16rdpcm_h_fallbackPiPKsiii",
+      "_Z16rdpcm_v_fallbackPiPKsiii",
+      "_Z16read_coding_unitP14thread_contextiiii",
+      "_Z17get_scan_positioniiii",
+      "_Z17read_scaling_listP9bitreaderPK17seq_parameter_setP17scaling_list_datab",
+      "_Z18get_intra_scan_idxi13IntraPredModeiPK17seq_parameter_set",
+      "_Z18scale_coefficientsP14thread_contextiiiiiibbi",
+      "_Z18transform_idct_addIhEvPT_liPKsi",
+      "_Z18transform_idct_addItEvPT_liPKsi",
+      "_Z19fdct_4x4_8_fallbackPsPKsl",
+      "_Z19fdct_8x8_8_fallbackPsPKsl",
+      "_Z19fdst_4x4_8_fallbackPsPKsl",
+      "_Z19fill_border_samplesIhEvP11de265_imageiiiiPT_",
+      "_Z19fill_border_samplesItEvP11de265_imageiiiiPT_",
+      "_Z19fill_scaling_factorPhPKhi",
+      "_Z19intra_prediction_DCIhEvPT_iiiS1_",
+      "_Z19intra_prediction_DCItEvPT_iiiS1_",
+      "_Z19put_epel_8_fallbackPslPKhliiiiS_",
+      "_Z19read_transform_treeP14thread_contextiiiiiiiiiii8PredModehh",
+      "_Z19read_transform_unitP14thread_contextiiiiiiiiiiii",
+      "_Z20add_deblocking_tasksP10image_unit",
+      "_Z20hadamard_transform_8PsiPKsl",
+      "_Z20read_coding_quadtreeP14thread_contextiiii",
+      "_Z20read_prediction_unitP14thread_contextiiiiiiiii",
+      "_Z21add_residual_fallbackIhEvPT_lPKiii",
+      "_Z21add_residual_fallbackItEvPT_lPKiii",
+      "_Z21fdct_16x16_8_fallbackPsPKsl",
+      "_Z21fdct_32x32_8_fallbackPsPKsl",
+      "_Z21put_qpel_0_0_fallbackPslPKhliiS_",
+      "_Z21put_qpel_0_1_fallbackPslPKhliiS_",
+      "_Z21put_qpel_0_2_fallbackPslPKhliiS_",
+      "_Z21put_qpel_0_3_fallbackPslPKhliiS_",
+      "_Z21put_qpel_1_0_fallbackPslPKhliiS_",
+      "_Z21put_qpel_1_1_fallbackPslPKhliiS_",
+      "_Z21put_qpel_1_2_fallbackPslPKhliiS_",
+      "_Z21put_qpel_1_3_fallbackPslPKhliiS_",
+      "_Z21put_qpel_2_0_fallbackPslPKhliiS_",
+      "_Z21put_qpel_2_1_fallbackPslPKhliiS_",
+      "_Z21put_qpel_2_2_fallbackPslPKhliiS_",
+      "_Z21put_qpel_2_3_fallbackPslPKhliiS_",
+      "_Z21put_qpel_3_0_fallbackPslPKhliiS_",
+      "_Z21put_qpel_3_1_fallbackPslPKhliiS_",
+      "_Z21put_qpel_3_2_fallbackPslPKhliiS_",
+      "_Z21put_qpel_3_3_fallbackPslPKhliiS_",
+      "_Z21read_coding_tree_unitP14thread_context",
+      "_Z22decode_prediction_unitP12base_contextPK20slice_segment_headerP11de265_imageRK14PBMotionCodingiiiiiiii",
+      "_Z22isSublayerNonReferenceh",
+      "_Z22read_pred_weight_tableP9bitreaderP20slice_segment_headerP15decoder_context",
+      "_Z23apply_deblocking_filterP11de265_image",
+      "_Z23decode_intra_predictionP11de265_imageii13IntraPredModeii",
+      "_Z23derive_boundaryStrengthP11de265_imagebiiii",
+      "_Z23hadamard_4x4_8_fallbackPsPKsl",
+      "_Z23hadamard_8x8_8_fallbackPsPKsl",
+      "_Z23initialize_CABAC_modelsP13context_modelii",
+      "_Z23read_slice_segment_dataP14thread_context",
+      "_Z23transform_idct_fallbackPiiPKsii",
+      "_Z24intra_prediction_angularIhEvPT_iibii13IntraPredModeiiS1_",
+      "_Z24intra_prediction_angularItEvPT_iibii13IntraPredModeiiS1_",
+      "_Z24put_qpel_0_1_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_0_2_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_0_3_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_1_0_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_1_1_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_1_2_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_1_3_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_2_0_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_2_1_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_2_2_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_2_3_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_3_0_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_3_1_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_3_2_fallback_16PslPKtliiS_i",
+      "_Z24put_qpel_3_3_fallback_16PslPKtliiS_i",
+      "_Z25hadamard_16x16_8_fallbackPsPKsl",
+      "_Z25hadamard_32x32_8_fallbackPsPKsl",
+      "_Z25set_default_scaling_listsP17scaling_list_data",
+      "_Z25transform_bypass_fallbackPiPKsi",
+      "_Z25transform_skip_8_fallbackPhPKsl",
+      "_Z26markTransformBlockBoundaryP11de265_imageiiiiii",
+      "_Z26transform_skip_16_fallbackPtPKsli",
+      "_Z27fillIntraPredModeCandidatesP13IntraPredModeiiibbPK11de265_image",
+      "_Z27markPredictionBlockBoundaryP11de265_imageiiiii",
+      "_Z27scale_coefficients_internalIhEvP14thread_contextiiiiiibbi",
+      "_Z27scale_coefficients_internalItEvP14thread_contextiiiiiibbi",
+      "_Z27transform_idct_4x4_fallbackPiPKsii",
+      "_Z27transform_idct_8x8_fallbackPiPKsii",
+      "_Z27transform_idst_4x4_fallbackPiPKsii",
+      "_Z28edge_filtering_luma_internalIhEvP11de265_imagebiiii",
+      "_Z28edge_filtering_luma_internalItEvP11de265_imagebiiii",
+      "_Z28put_weighted_pred_8_fallbackPhlPKsliiiii",
+      "_Z28rotate_coefficients_fallbackPsi",
+      "_Z28transform_4x4_add_8_fallbackPhPKsl",
+      "_Z28transform_8x8_add_8_fallbackPhPKsl",
+      "_Z29transform_4x4_add_16_fallbackPtPKsli",
+      "_Z29transform_8x8_add_16_fallbackPtPKsli",
+      "_Z29transform_idct_16x16_fallbackPiPKsii",
+      "_Z29transform_idct_32x32_fallbackPiPKsii",
+      "_Z30decode_quantization_parametersP14thread_contextiiii",
+      "_Z30edge_filtering_chroma_internalIhEvP11de265_imagebiiii",
+      "_Z30edge_filtering_chroma_internalItEvP11de265_imagebiiii",
+      "_Z30motion_vectors_and_ref_indicesP12base_contextPK20slice_segment_headerP11de265_imageRK14PBMotionCodingiiiiiiiiP8PBMotion",
+      "_Z30put_unweighted_pred_8_fallbackPhlPKslii",
+      "_Z30put_weighted_bipred_8_fallbackPhlPKsS1_liiiiiii",
+      "_Z30transform_16x16_add_8_fallbackPhPKsl",
+      "_Z30transform_32x32_add_8_fallbackPhPKsl",
+      "_Z31transform_16x16_add_16_fallbackPtPKsli",
+      "_Z31transform_32x32_add_16_fallbackPtPKsli",
+      "_Z32decode_intra_prediction_internalIhEvP11de265_imageii13IntraPredModePT_iii",
+      "_Z32decode_intra_prediction_internalItEvP11de265_imageii13IntraPredModePT_iii",
+      "_Z32derive_collocated_motion_vectorsP12base_contextP11de265_imagePK20slice_segment_headeriiiiiiiP12MotionVectorPh",
+      "_Z32put_weighted_pred_avg_8_fallbackPhlPKsS1_lii",
+      "_Z32transform_skip_residual_fallbackPiPKsiii",
+      "_Z33derive_spatial_merging_candidatesRK18MotionVectorAccessPK11de265_imageiiiiihiiiP8PBMotioni",
+      "_Z33generate_inter_prediction_samplesP12base_contextPK20slice_segment_headerP11de265_imageiiiiiiiPK8PBMotion",
+      "_Z33intra_prediction_sample_filteringIhEvRK17seq_parameter_setPT_ii13IntraPredMode",
+      "_Z33intra_prediction_sample_filteringItEvRK17seq_parameter_setPT_ii13IntraPredMode",
+      "_Z33transform_4x4_luma_add_8_fallbackPhPKsl",
+      "_Z33transform_bypass_rdpcm_h_fallbackPiPKsi",
+      "_Z33transform_bypass_rdpcm_v_fallbackPiPKsi",
+      "_Z33transform_skip_rdpcm_h_8_fallbackPhPKsil",
+      "_Z33transform_skip_rdpcm_v_8_fallbackPhPKsil",
+      "_Z34fill_luma_motion_vector_predictorsP12base_contextPK20slice_segment_headerP11de265_imageiiiiiiiiiiP12MotionVector",
+      "_Z34transform_4x4_luma_add_16_fallbackPtPKsli",
+      "_Z35dump_compact_short_term_ref_pic_setPK11ref_pic_setiP7__sFILE",
+      "_Z36init_acceleration_functions_fallbackP22acceleration_functions",
+      "_Z37derive_spatial_luma_vector_predictionP12base_contextP11de265_imagePK20slice_segment_headeriiiiiiiiiiPhP12MotionVector",
+      "_Z38derive_temporal_luma_vector_predictionP12base_contextP11de265_imagePK20slice_segment_headeriiiiiiP12MotionVectorPh",
+      "_Z39apply_sample_adaptive_offset_sequentialP11de265_image",
+      "_Z39get_merge_candidate_list_without_step_9P12base_contextPK20slice_segment_headerRK18MotionVectorAccessP11de265_imageiiiiiiiiiP8PBMotion",
+      "_Z39initialize_CABAC_at_slice_segment_startP14thread_context",
+      "_Z41free_significant_coeff_ctxIdx_lookupTablev",
+      "_Z47derive_combined_bipredictive_merging_candidatesPK12base_contextPK20slice_segment_headerP8PBMotionPii",
+      "_Z51alloc_and_init_significant_coeff_ctxIdx_lookupTablev",
+      "_Z5isBLAh",
+      "_Z5isIDRh",
+      "_Z6isIRAPh",
+      "_Z6isRADLh",
+      "_Z6isRASLh",
+      "_Z6log2fhP7__sFILEPKcz",
+      "_Z8MD5_InitP7MD5_CTX",
+      "_Z8dump_seiPK11sei_messagePK17seq_parameter_set",
+      "_Z8read_saoP14thread_contextiii",
+      "_Z8read_seiP9bitreaderP11sei_messagebPK17seq_parameter_set",
+      "_Z8scale_mvP12MotionVectorS_ii",
+      "_Z9MD5_FinalPhP7MD5_CTX",
+      "_ZN10NAL_Parser10flush_dataEv",
+      "_ZN10NAL_Parser18pop_from_NAL_queueEv",
+      "_ZN10NAL_Parser25remove_pending_input_dataEv",
+      "_ZN10NAL_Parser8push_NALEPKhilPv",
+      "_ZN10NAL_Parser9push_dataEPKhilPv",
+      "_ZN10NAL_ParserC1Ev",
+      "_ZN10NAL_ParserC2Ev",
+      "_ZN10NAL_ParserD1Ev",
+      "_ZN10NAL_ParserD2Ev",
+      "_ZN10image_unitD1Ev",
+      "_ZN10image_unitD2Ev",
+      "_ZN10nal_header4readEP9bitreader",
+      "_ZN10slice_unitD1Ev",
+      "_ZN10slice_unitD2Ev",
+      "_ZN11de265_image10fill_imageEiii",
+      "_ZN11de265_image10thread_runEPK11thread_task",
+      "_ZN11de265_image11alloc_imageEii12de265_chromaNSt6__ndk110shared_ptrIK17seq_parameter_setEEbP15decoder_contextlPvb",
+      "_ZN11de265_image11set_headersENSt6__ndk110shared_ptrI19video_parameter_setEENS1_I17seq_parameter_setEENS1_I17pic_parameter_setEE",
+      "_ZN11de265_image11set_mv_infoEiiiiRK8PBMotion",
+      "_ZN11de265_image12thread_startEi",
+      "_ZN11de265_image14clear_metadataEv",
+      "_ZN11de265_image15copy_lines_fromEPKS_ii",
+      "_ZN11de265_image15thread_finishesEPK11thread_task",
+      "_ZN11de265_image17wait_for_progressEP11thread_taskii",
+      "_ZN11de265_image17wait_for_progressEP11thread_taskiii",
+      "_ZN11de265_image19wait_for_completionEv",
+      "_ZN11de265_image24default_image_allocationE",
+      "_ZN11de265_image24exchange_pixel_data_withERS_",
+      "_ZN11de265_image7releaseEv",
+      "_ZN11de265_imageC1Ev",
+      "_ZN11de265_imageC2Ev",
+      "_ZN11de265_imageD1Ev",
+      "_ZN11de265_imageD2Ev",
+      "_ZN11error_queue11add_warningE11de265_errorb",
+      "_ZN11error_queue11get_warningEv",
+      "_ZN11ref_pic_set5resetEv",
+      "_ZN11thread_taskD2Ev",
+      "_ZN12base_context26set_acceleration_functionsE18de265_acceleration",
+      "_ZN12base_contextD0Ev",
+      "_ZN12base_contextD2Ev",
+      "_ZN12profile_data4readEP9bitreader",
+      "_ZN15decoder_context11decode_someEPb",
+      "_ZN15decoder_context12read_pps_NALER9bitreader",
+      "_ZN15decoder_context12read_sei_NALER9bitreaderb",
+      "_ZN15decoder_context12read_sps_NALER9bitreader",
+      "_ZN15decoder_context12read_vps_NALER9bitreader",
+      "_ZN15decoder_context13set_limit_TIDEi",
+      "_ZN15decoder_context16change_framerateEi",
+      "_ZN15decoder_context16stop_thread_poolEv",
+      "_ZN15decoder_context17start_thread_poolEi",
+      "_ZN15decoder_context19set_framerate_ratioEi",
+      "_ZN15decoder_context21decode_slice_unit_WPPEP10image_unitP10slice_unit",
+      "_ZN15decoder_context23decode_slice_unit_tilesEP10image_unitP10slice_unit",
+      "_ZN15decoder_context26decode_slice_unit_parallelEP10image_unitP10slice_unit",
+      "_ZN15decoder_context27process_picture_order_countEP20slice_segment_header",
+      "_ZN15decoder_context28calc_tid_and_framerate_ratioEv",
+      "_ZN15decoder_context28decode_slice_unit_sequentialEP10image_unitP10slice_unit",
+      "_ZN15decoder_context28process_slice_segment_headerEP20slice_segment_headerP11de265_errorlP10nal_headerPv",
+      "_ZN15decoder_context28push_picture_to_output_queueEP10image_unit",
+      "_ZN15decoder_context29process_reference_picture_setEP20slice_segment_header",
+      "_ZN15decoder_context30set_image_allocation_functionsEP22de265_image_allocationPv",
+      "_ZN15decoder_context33construct_reference_picture_listsEP20slice_segment_header",
+      "_ZN15decoder_context38generate_unavailable_reference_pictureEPK17seq_parameter_setib",
+      "_ZN15decoder_context5resetEv",
+      "_ZN15decoder_context6decodeEPi",
+      "_ZN15decoder_contextC1Ev",
+      "_ZN15decoder_contextC2Ev",
+      "_ZN15decoder_contextD0Ev",
+      "_ZN15decoder_contextD1Ev",
+      "_ZN15decoder_contextD2Ev",
+      "_ZN15thread_task_sao4workEv",
+      "_ZN15thread_task_saoD0Ev",
+      "_ZN17pic_parameter_set18set_derived_valuesEPK17seq_parameter_set",
+      "_ZN17pic_parameter_set4readEP9bitreaderP15decoder_context",
+      "_ZN17pic_parameter_setC1Ev",
+      "_ZN17pic_parameter_setC2Ev",
+      "_ZN17pic_parameter_setD1Ev",
+      "_ZN17pic_parameter_setD2Ev",
+      "_ZN17seq_parameter_set22compute_derived_valuesEb",
+      "_ZN17seq_parameter_set4readEP11error_queueP9bitreader",
+      "_ZN17seq_parameter_setC1Ev",
+      "_ZN17seq_parameter_setC2Ev",
+      "_ZN17seq_parameter_setD1Ev",
+      "_ZN17seq_parameter_setD2Ev",
+      "_ZN18profile_tier_level4readEP9bitreaderi",
+      "_ZN19context_model_table4initEii",
+      "_ZN19context_model_table7releaseEv",
+      "_ZN19context_model_table8decoupleEv",
+      "_ZN19context_model_tableC1ERKS_",
+      "_ZN19context_model_tableC2ERKS_",
+      "_ZN19context_model_tableD1Ev",
+      "_ZN19context_model_tableD2Ev",
+      "_ZN19context_model_tableaSERKS_",
+      "_ZN19de265_progress_lock12set_progressEi",
+      "_ZN19de265_progress_lock17increase_progressEi",
+      "_ZN19de265_progress_lock17wait_for_progressEi",
+      "_ZN19de265_progress_lockC1Ev",
+      "_ZN19de265_progress_lockC2Ev",
+      "_ZN19de265_progress_lockD1Ev",
+      "_ZN19de265_progress_lockD2Ev",
+      "_ZN19pps_range_extension4readEP9bitreaderP15decoder_contextPK17pic_parameter_set",
+      "_ZN19sps_range_extension4readEP11error_queueP9bitreader",
+      "_ZN19thread_task_ctb_row4workEv",
+      "_ZN19thread_task_ctb_rowD0Ev",
+      "_ZN19video_parameter_set4readEP11error_queueP9bitreader",
+      "_ZN20slice_segment_header22compute_derived_valuesEPK17pic_parameter_set",
+      "_ZN20slice_segment_header4readEP9bitreaderP15decoder_contextPb",
+      "_ZN20slice_segment_header5resetEv",
+      "_ZN20slice_segment_headeraSERKS_",
+      "_ZN21intra_border_computerIhE15fill_from_imageEv",
+      "_ZN21intra_border_computerIhE7preprocEv",
+      "_ZN21intra_border_computerItE15fill_from_imageEv",
+      "_ZN21intra_border_computerItE7preprocEv",
+      "_ZN22decoded_picture_buffer20flush_reorder_bufferEv",
+      "_ZN22decoded_picture_buffer32pop_next_picture_in_output_queueEv",
+      "_ZN22decoded_picture_buffer37output_next_picture_in_reorder_bufferEv",
+      "_ZN22decoded_picture_buffer5clearEv",
+      "_ZN22decoded_picture_buffer9new_imageENSt6__ndk110shared_ptrIK17seq_parameter_setEEP15decoder_contextlPvb",
+      "_ZN22decoded_picture_bufferD1Ev",
+      "_ZN22decoded_picture_bufferD2Ev",
+      "_ZN25thread_task_slice_segment4workEv",
+      "_ZN25thread_task_slice_segmentD0Ev",
+      "_ZN26thread_task_deblock_CTBRow4workEv",
+      "_ZN26thread_task_deblock_CTBRowD0Ev",
+      "_ZN27video_usability_information14hrd_parametersEP11error_queueP9bitreaderPK17seq_parameter_set",
+      "_ZN27video_usability_information4readEP11error_queueP9bitreaderPK17seq_parameter_set",
+      "_ZN27video_usability_informationC1Ev",
+      "_ZN27video_usability_informationC2Ev",
+      "_ZN8NAL_unit21remove_stuffing_bytesEv",
+      "_ZN8NAL_unit6appendEPKhi",
+      "_ZN8NAL_unitD1Ev",
+      "_ZN8NAL_unitD2Ev",
+      "_ZNK11de265_image15available_zscanEiiii",
+      "_ZNK11de265_image18available_pred_blkEiiiiiiiiii",
+      "_ZNK12profile_data4dumpEbP7__sFILE",
+      "_ZNK15decoder_context15get_highest_TIDEv",
+      "_ZNK15thread_task_sao4nameEv",
+      "_ZNK17pic_parameter_set17is_tile_start_CTBEii",
+      "_ZNK17pic_parameter_set4dumpEi",
+      "_ZNK17seq_parameter_set4dumpEi",
+      "_ZNK18profile_tier_level4dumpEiP7__sFILE",
+      "_ZNK19de265_progress_lock12get_progressEv",
+      "_ZNK19pps_range_extension4dumpEi",
+      "_ZNK19sps_range_extension4dumpEi",
+      "_ZNK19thread_task_ctb_row4nameEv",
+      "_ZNK19video_parameter_set4dumpEi",
+      "_ZNK20slice_segment_header25dump_slice_segment_headerEPK15decoder_contexti",
+      "_ZNK22decoded_picture_buffer14log_dpb_queuesEv",
+      "_ZNK22decoded_picture_buffer15log_dpb_contentEv",
+      "_ZNK22decoded_picture_buffer20has_free_dpb_pictureEb",
+      "_ZNK25thread_task_slice_segment4nameEv",
+      "_ZNK26thread_task_deblock_CTBRow4nameEv",
+      "_ZNK27video_usability_information4dumpEi",
+      "_ZNK30MotionVectorAccess_de265_image11get_mv_infoEii",
+      "_ZNK30MotionVectorAccess_de265_image12get_PartModeEii",
+      "_ZNK8PBMotioneqERKS_",
+      "_ZNKSt6__ndk120__shared_ptr_pointerIP10heif_imageZN4heif5ImageC1ES2_EUlS2_E_NS_9allocatorIS1_EEE13__get_deleterERKSt9type_info",
+      "_ZNKSt6__ndk120__shared_ptr_pointerIP12heif_contextZN4heif7ContextC1EvEUlS2_E_NS_9allocatorIS1_EEE13__get_deleterERKSt9type_info",
+      "_ZNKSt6__ndk120__shared_ptr_pointerIP17heif_image_handleZN4heif11ImageHandleC1ES2_EUlS2_E_NS_9allocatorIS1_EEE13__get_deleterERKSt9type_info",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEE16__on_zero_sharedEv",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEE21__on_zero_shared_weakEv",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEED0Ev",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEED2Ev",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEE16__on_zero_sharedEv",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEE21__on_zero_shared_weakEv",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEED0Ev",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEED2Ev",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEE16__on_zero_sharedEv",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEE21__on_zero_shared_weakEv",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEED0Ev",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEED2Ev",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEE16__on_zero_sharedEv",
+      "_ZNSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEE21__on_zero_shared_weakEv",
+      "_ZNSt6__ndk120__shared_ptr_pointerIP10heif_imageZN4heif5ImageC1ES2_EUlS2_E_NS_9allocatorIS1_EEE16__on_zero_sharedEv",
+      "_ZNSt6__ndk120__shared_ptr_pointerIP10heif_imageZN4heif5ImageC1ES2_EUlS2_E_NS_9allocatorIS1_EEE21__on_zero_shared_weakEv",
+      "_ZNSt6__ndk120__shared_ptr_pointerIP12heif_contextZN4heif7ContextC1EvEUlS2_E_NS_9allocatorIS1_EEE16__on_zero_sharedEv",
+      "_ZNSt6__ndk120__shared_ptr_pointerIP12heif_contextZN4heif7ContextC1EvEUlS2_E_NS_9allocatorIS1_EEE21__on_zero_shared_weakEv",
+      "_ZNSt6__ndk120__shared_ptr_pointerIP17heif_image_handleZN4heif11ImageHandleC1ES2_EUlS2_E_NS_9allocatorIS1_EEE16__on_zero_sharedEv",
+      "_ZNSt6__ndk120__shared_ptr_pointerIP17heif_image_handleZN4heif11ImageHandleC1ES2_EUlS2_E_NS_9allocatorIS1_EEE21__on_zero_shared_weakEv",
+      "_ZTI11error_queue",
+      "_ZTI11thread_task",
+      "_ZTI12base_context",
+      "_ZTI15decoder_context",
+      "_ZTI15thread_task_sao",
+      "_ZTI18MotionVectorAccess",
+      "_ZTI19thread_task_ctb_row",
+      "_ZTI25thread_task_slice_segment",
+      "_ZTI26thread_task_deblock_CTBRow",
+      "_ZTI30MotionVectorAccess_de265_image",
+      "_ZTINSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEEE",
+      "_ZTINSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEEE",
+      "_ZTINSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEEE",
+      "_ZTS11error_queue",
+      "_ZTS11thread_task",
+      "_ZTS12base_context",
+      "_ZTS15decoder_context",
+      "_ZTS15thread_task_sao",
+      "_ZTS18MotionVectorAccess",
+      "_ZTS19thread_task_ctb_row",
+      "_ZTS25thread_task_slice_segment",
+      "_ZTS26thread_task_deblock_CTBRow",
+      "_ZTS30MotionVectorAccess_de265_image",
+      "_ZTSNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEEE",
+      "_ZTSNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEEE",
+      "_ZTSNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEEE",
+      "_ZTV12base_context",
+      "_ZTV15decoder_context",
+      "_ZTV15thread_task_sao",
+      "_ZTV19thread_task_ctb_row",
+      "_ZTV25thread_task_slice_segment",
+      "_ZTV26thread_task_deblock_CTBRow",
+      "_ZTV30MotionVectorAccess_de265_image",
+      "_ZTVNSt6__ndk120__shared_ptr_emplaceI17pic_parameter_setNS_9allocatorIS1_EEEE",
+      "_ZTVNSt6__ndk120__shared_ptr_emplaceI17seq_parameter_setNS_9allocatorIS1_EEEE",
+      "_ZTVNSt6__ndk120__shared_ptr_emplaceI19video_parameter_setNS_9allocatorIS1_EEEE",
+      "_cmsAdaptationMatrix",
+      "_cmsAdaptationStateChunk",
+      "_cmsAlarmCodesChunk",
+      "_cmsAllocAdaptationStateChunk",
+      "_cmsAllocAlarmCodesChunk",
+      "_cmsAllocCurvesPluginChunk",
+      "_cmsAllocFormattersPluginChunk",
+      "_cmsAllocIntentsPluginChunk",
+      "_cmsAllocInterpPluginChunk",
+      "_cmsAllocLogErrorChunk",
+      "_cmsAllocMPETypePluginChunk",
+      "_cmsAllocMemPluginChunk",
+      "_cmsAllocMutexPluginChunk",
+      "_cmsAllocOptimizationPluginChunk",
+      "_cmsAllocParallelizationPluginChunk",
+      "_cmsAllocTagPluginChunk",
+      "_cmsAllocTagTypePluginChunk",
+      "_cmsAllocTransformPluginChunk",
+      "_cmsBuildKToneCurve",
+      "_cmsBuildRGB2XYZtransferMatrix",
+      "_cmsCompileProfileSequence",
+      "_cmsComputeInterpParamsEx",
+      "_cmsContextGetClientChunk",
+      "_cmsCreateGamutCheckPipeline",
+      "_cmsCreateSubAlloc",
+      "_cmsCurvesPluginChunk",
+      "_cmsEndPointsBySpace",
+      "_cmsFormatterIs8bit",
+      "_cmsFormatterIsFloat",
+      "_cmsFormattersPluginChunk",
+      "_cmsGetContext",
+      "_cmsGetTagDescriptor",
+      "_cmsGetTagTrueType",
+      "_cmsGetTagTypeHandler",
+      "_cmsGetTime",
+      "_cmsHandleExtraChannels",
+      "_cmsInstallAllocFunctions",
+      "_cmsIntentsPluginChunk",
+      "_cmsInterpPluginChunk",
+      "_cmsLinkProfiles",
+      "_cmsLogErrorChunk",
+      "_cmsMPETypePluginChunk",
+      "_cmsMemPluginChunk",
+      "_cmsMutexPluginChunk",
+      "_cmsOptimizationPluginChunk",
+      "_cmsParallelizationPluginChunk",
+      "_cmsPluginMalloc",
+      "_cmsReadCHAD",
+      "_cmsReadHeader",
+      "_cmsReadMediaWhitePoint",
+      "_cmsRegisterFormattersPlugin",
+      "_cmsRegisterInterpPlugin",
+      "_cmsRegisterMemHandlerPlugin",
+      "_cmsRegisterMultiProcessElementPlugin",
+      "_cmsRegisterMutexPlugin",
+      "_cmsRegisterOptimizationPlugin",
+      "_cmsRegisterParallelizationPlugin",
+      "_cmsRegisterParametricCurvesPlugin",
+      "_cmsRegisterRenderingIntentPlugin",
+      "_cmsRegisterTagPlugin",
+      "_cmsRegisterTagTypePlugin",
+      "_cmsRegisterTransformPlugin",
+      "_cmsSetInterpolationRoutine",
+      "_cmsStageAllocLabV2ToV4curves",
+      "_cmsStageClipNegatives",
+      "_cmsStageGetPtrToCurveSet",
+      "_cmsStageNormalizeFromLabFloat",
+      "_cmsStageNormalizeFromXyzFloat",
+      "_cmsStageNormalizeToLabFloat",
+      "_cmsStageNormalizeToXyzFloat",
+      "_cmsSubAlloc",
+      "_cmsSubAllocDestroy",
+      "_cmsSubAllocDup",
+      "_cmsTagPluginChunk",
+      "_cmsTagSignature2String",
+      "_cmsTagTypePluginChunk",
+      "_cmsTransformPluginChunk",
+      "_cmsWriteHeader",
+      "_cmsWriteProfileSequence",
+      "ctxIdxLookup",
+      "intraPredAngle_table",
+      "invAngle_table",
+      "jpeg_std_message_table",
+      "jsimd_h1v2_fancy_upsample",
+      "jsimd_h1v2_fancy_upsample_neon",
+      "jsimd_h2v1_extbgr_merged_upsample_neon",
+      "jsimd_h2v1_extbgrx_merged_upsample_neon",
+      "jsimd_h2v1_extrgb_merged_upsample_neon",
+      "jsimd_h2v1_extrgbx_merged_upsample_neon",
+      "jsimd_h2v1_extxbgr_merged_upsample_neon",
+      "jsimd_h2v1_extxrgb_merged_upsample_neon",
+      "jsimd_h2v1_fancy_upsample",
+      "jsimd_h2v1_fancy_upsample_neon",
+      "jsimd_h2v1_merged_upsample",
+      "jsimd_h2v1_merged_upsample_neon",
+      "jsimd_h2v1_upsample",
+      "jsimd_h2v1_upsample_neon",
+      "jsimd_h2v2_extbgr_merged_upsample_neon",
+      "jsimd_h2v2_extbgrx_merged_upsample_neon",
+      "jsimd_h2v2_extrgb_merged_upsample_neon",
+      "jsimd_h2v2_extrgbx_merged_upsample_neon",
+      "jsimd_h2v2_extxbgr_merged_upsample_neon",
+      "jsimd_h2v2_extxrgb_merged_upsample_neon",
+      "jsimd_h2v2_fancy_upsample",
+      "jsimd_h2v2_fancy_upsample_neon",
+      "jsimd_h2v2_merged_upsample",
+      "jsimd_h2v2_merged_upsample_neon",
+      "jsimd_h2v2_upsample",
+      "jsimd_h2v2_upsample_neon",
+      "jsimd_idct_2x2",
+      "jsimd_idct_2x2_neon",
+      "jsimd_idct_4x4",
+      "jsimd_idct_4x4_neon",
+      "jsimd_idct_float",
+      "jsimd_idct_ifast",
+      "jsimd_idct_ifast_neon",
+      "jsimd_idct_islow",
+      "jsimd_idct_islow_neon",
+      "jsimd_ycc_extbgr_convert_neon",
+      "jsimd_ycc_extbgrx_convert_neon",
+      "jsimd_ycc_extrgb_convert_neon",
+      "jsimd_ycc_extrgbx_convert_neon",
+      "jsimd_ycc_extxbgr_convert_neon",
+      "jsimd_ycc_extxrgb_convert_neon",
+      "jsimd_ycc_rgb565_convert_neon",
+      "jsimd_ycc_rgb_convert_neon",
+      "png_handle_IEND",
+      "png_handle_IHDR",
+      "png_handle_PLTE",
+      "png_handle_bKGD",
+      "png_handle_cHRM",
+      "png_handle_eXIf",
+      "png_handle_gAMA",
+      "png_handle_hIST",
+      "png_handle_iCCP",
+      "png_handle_iTXt",
+      "png_handle_oFFs",
+      "png_handle_pCAL",
+      "png_handle_pHYs",
+      "png_handle_sBIT",
+      "png_handle_sCAL",
+      "png_handle_sPLT",
+      "png_handle_sRGB",
+      "png_handle_tEXt",
+      "png_handle_tIME",
+      "png_handle_tRNS",
+      "png_handle_zTXt",
+      "tab8_22"
+    ],
+    "present_only_in_current_static_archives": [
+      "JxlDecoderExtraChannelBufferSize",
+      "JxlDecoderFlushImage",
+      "JxlDecoderGetBoxSizeContents",
+      "JxlDecoderGetBoxSizeRaw",
+      "JxlDecoderGetBoxType",
+      "JxlDecoderGetColorAsEncodedProfile",
+      "JxlDecoderGetExtraChannelBlendInfo",
+      "JxlDecoderGetExtraChannelInfo",
+      "JxlDecoderGetExtraChannelName",
+      "JxlDecoderGetFrameHeader",
+      "JxlDecoderGetFrameName",
+      "JxlDecoderGetIntendedDownsamplingRatio",
+      "JxlDecoderPreviewOutBufferSize",
+      "JxlDecoderReleaseBoxBuffer",
+      "JxlDecoderReleaseInput",
+      "JxlDecoderReleaseJPEGBuffer",
+      "JxlDecoderRewind",
+      "JxlDecoderSetBoxBuffer",
+      "JxlDecoderSetCms",
+      "JxlDecoderSetCoalescing",
+      "JxlDecoderSetDecompressBoxes",
+      "JxlDecoderSetDesiredIntensityTarget",
+      "JxlDecoderSetExtraChannelBuffer",
+      "JxlDecoderSetImageOutBitDepth",
+      "JxlDecoderSetImageOutCallback",
+      "JxlDecoderSetJPEGBuffer",
+      "JxlDecoderSetKeepOrientation",
+      "JxlDecoderSetMultithreadedImageOutCallback",
+      "JxlDecoderSetOutputColorProfile",
+      "JxlDecoderSetPreferredColorProfile",
+      "JxlDecoderSetPreviewOutBuffer",
+      "JxlDecoderSetProgressiveDetail",
+      "JxlDecoderSetRenderSpotcolors",
+      "JxlDecoderSetUnpremultiplyAlpha",
+      "JxlDecoderSizeHintBasicInfo",
+      "JxlDecoderSkipCurrentFrame",
+      "JxlDecoderSkipFrames",
+      "JxlDecoderVersion",
+      "JxlSignatureCheck",
+      "_Z13copy_subimagePhiPKhiii",
+      "_Z13fwd_transformP22acceleration_functionsPsiiiPKsi",
+      "_Z13inv_transformP22acceleration_functionsPhiPsii",
+      "_Z14advanceCtbAddrP14thread_context",
+      "_Z14part_mode_name8PartMode",
+      "_Z15cross_comp_predPK14thread_contextPii",
+      "_Z15isReferenceNALUh",
+      "_Z16debug_show_imagePK11de265_imagei",
+      "_Z16derive_edgeFlagsP11de265_image",
+      "_Z16setCtbAddrFromTSP14thread_context",
+      "_Z18quant_coefficientsPsPKsiib",
+      "_Z18write_scaling_listR13CABAC_encoderPK17seq_parameter_setP17scaling_list_datab",
+      "_Z19check_CTB_availablePK11de265_imageiiii",
+      "_Z19edge_filtering_lumaP11de265_imagebiiii",
+      "_Z20dequant_coefficientsPsPKsii",
+      "_Z20find_intra_pred_mode13IntraPredModePS_",
+      "_Z20map_chroma_pred_modeii",
+      "_Z21edge_filtering_chromaP11de265_imagebiiii",
+      "_Z21get_video_format_name11VideoFormat",
+      "_Z22debug_set_image_outputPFvPK11de265_imageiE",
+      "_Z23decode_intra_predictionIhEvP11de265_imageii13IntraPredModePT_ii",
+      "_Z23decode_intra_predictionItEvP11de265_imageii13IntraPredModePT_ii",
+      "_Z23edge_filtering_luma_CTBP11de265_imagebii",
+      "_Z23get_intra_scan_idx_lumai13IntraPredMode",
+      "_Z23initialize_CABAC_modelsP14thread_context",
+      "_Z24get_merge_candidate_listP12base_contextPK20slice_segment_headerP11de265_imageiiiiiiiiP8PBMotion",
+      "_Z25edge_filtering_chroma_CTBP11de265_imagebii",
+      "_Z25get_intra_scan_idx_chromai13IntraPredMode",
+      "_Z25read_prediction_unit_SKIPP14thread_contextiiii",
+      "_Z27derive_boundaryStrength_CTBP11de265_imagebii",
+      "_Z27dump_short_term_ref_pic_setPK11ref_pic_setP7__sFILE",
+      "_Z27fillIntraPredModeCandidatesP13IntraPredModeS_S_",
+      "_Z27transform_bypass_8_fallbackPhPKsil",
+      "_Z28apply_sample_adaptive_offsetP11de265_image",
+      "_Z28transform_bypass_16_fallbackPtPKsili",
+      "_Z29derive_luma_motion_merge_modeP12base_contextPK20slice_segment_headerP11de265_imageiiiiiiiiiP8PBMotion",
+      "_Z29luma_motion_vector_predictionP12base_contextPK20slice_segment_headerP11de265_imageRK14PBMotionCodingiiiiiiiiii",
+      "_Z30lumaPredMode_to_chromaPredMode13IntraPredMode19IntraChromaPredMode",
+      "_Z35transform_bypass_rdpcm_h_8_fallbackPhPKsil",
+      "_Z35transform_bypass_rdpcm_v_8_fallbackPhPKsil",
+      "_Z36derive_zero_motion_vector_candidatesPK20slice_segment_headerP8PBMotionPii",
+      "_Z55alloc_and_init_significant_coeff_ctxIdx_lookupTable_OLDv",
+      "_Z5isCRAh",
+      "_Z5isRAPh",
+      "_Z8printBlkPKcPKhiiRKNSt6__ndk112basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEE",
+      "_Z8printBlkPKcPKiiiRKNSt6__ndk112basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEE",
+      "_Z8printBlkPKcPKsiiRKNSt6__ndk112basic_stringIcNS3_11char_traitsIcEENS3_9allocatorIcEEEE",
+      "_ZN10NAL_Parser14alloc_NAL_unitEi",
+      "_ZN10image_unitC1Ev",
+      "_ZN10image_unitC2Ev",
+      "_ZN10slice_unit24allocate_thread_contextsEi",
+      "_ZN10slice_unitC1EP15decoder_context",
+      "_ZN10slice_unitC2EP15decoder_context",
+      "_ZN11de265_image10copy_imageEPKS_",
+      "_ZN11de265_image13thread_blocksEv",
+      "_ZN11de265_image15thread_unblocksEv",
+      "_ZN11ref_pic_set22compute_derived_valuesEv",
+      "_ZN12base_contextC2Ev",
+      "_ZN12profile_data12set_defaultsE11profile_idcii",
+      "_ZN13CABAC_encoder10init_CABACEv",
+      "_ZN13CABAC_encoder10write_svlcEi",
+      "_ZN13CABAC_encoder10write_uvlcEi",
+      "_ZN13CABAC_encoder11flush_CABACEv",
+      "_ZN13CABAC_encoder15write_CABAC_EGkEii",
+      "_ZN13CABAC_encoder17add_trailing_bitsEv",
+      "_ZN13CABAC_encoder20RDBits_for_CABAC_binEii",
+      "_ZN13CABAC_encoder21write_CABAC_FL_bypassEii",
+      "_ZN13CABAC_encoder21write_CABAC_TU_bypassEii",
+      "_ZN13CABAC_encoder9flush_VLCEv",
+      "_ZN13CABAC_encoder9write_bitEi",
+      "_ZN13CABAC_encoderD0Ev",
+      "_ZN13CABAC_encoderD2Ev",
+      "_ZN13raw_hash_data12prepare_8bitEPKhi",
+      "_ZN13raw_hash_data13prepare_16bitEPKhi",
+      "_ZN13raw_hash_dataD1Ev",
+      "_ZN13raw_hash_dataD2Ev",
+      "_ZN14thread_contextC1Ev",
+      "_ZN14thread_contextC2Ev",
+      "_ZN15decoder_context12read_eos_NALER9bitreader",
+      "_ZN15decoder_context15process_nal_hdrEP10nal_header",
+      "_ZN15decoder_context19init_thread_contextEP14thread_context",
+      "_ZN15decoder_context22remove_images_from_dpbERKNSt6__ndk16vectorIiNS0_9allocatorIiEEEE",
+      "_ZN15decoder_context23compute_framedrop_tableEv",
+      "_ZN15decoder_context29mark_whole_slice_as_processedEP10image_unitP10slice_uniti",
+      "_ZN15decoder_context35run_postprocessing_filters_parallelEP10image_unit",
+      "_ZN15decoder_context37run_postprocessing_filters_sequentialEP11de265_image",
+      "_ZN17pic_parameter_set12set_defaultsE9PresetSet",
+      "_ZN17pic_parameter_set5writeEP11error_queueR13CABAC_encoderPK17seq_parameter_set",
+      "_ZN17seq_parameter_set12set_defaultsE9PresetSet",
+      "_ZN17seq_parameter_set14set_resolutionEii",
+      "_ZN17seq_parameter_set21set_CB_log2size_rangeEii",
+      "_ZN17seq_parameter_set21set_TB_log2size_rangeEii",
+      "_ZN17seq_parameter_set5writeEP11error_queueR13CABAC_encoder",
+      "_ZN19CABAC_encoder_estim10write_bitsEji",
+      "_ZN19CABAC_encoder_estim15write_CABAC_bitEii",
+      "_ZN19CABAC_encoder_estim15write_startcodeEv",
+      "_ZN19CABAC_encoder_estim18write_CABAC_bypassEi",
+      "_ZN19CABAC_encoder_estim20write_CABAC_term_bitEi",
+      "_ZN19CABAC_encoder_estim21write_CABAC_FL_bypassEii",
+      "_ZN19CABAC_encoder_estim5resetEv",
+      "_ZN19CABAC_encoder_estim9skip_bitsEi",
+      "_ZN19CABAC_encoder_estim9write_bitEi",
+      "_ZN19CABAC_encoder_estimD0Ev",
+      "_ZN19context_model_table33decouple_or_alloc_with_empty_dataEv",
+      "_ZN19context_model_table8transferEv",
+      "_ZN19pps_range_extension5resetEv",
+      "_ZN19sps_range_extensionC1Ev",
+      "_ZN19sps_range_extensionC2Ev",
+      "_ZN19video_parameter_set12set_defaultsE11profile_idcii",
+      "_ZN20slice_segment_header12set_defaultsEv",
+      "_ZN20slice_segment_header5writeEP11error_queueR13CABAC_encoderPK17seq_parameter_setPK17pic_parameter_seth",
+      "_ZN23CABAC_encoder_bitstream10init_CABACEv",
+      "_ZN23CABAC_encoder_bitstream10write_bitsEji",
+      "_ZN23CABAC_encoder_bitstream11append_byteEi",
+      "_ZN23CABAC_encoder_bitstream11flush_CABACEv",
+      "_ZN23CABAC_encoder_bitstream15testAndWriteOutEv",
+      "_ZN23CABAC_encoder_bitstream15write_CABAC_bitEii",
+      "_ZN23CABAC_encoder_bitstream15write_startcodeEv",
+      "_ZN23CABAC_encoder_bitstream18write_CABAC_bypassEi",
+      "_ZN23CABAC_encoder_bitstream20write_CABAC_term_bitEi",
+      "_ZN23CABAC_encoder_bitstream21check_size_and_resizeEi",
+      "_ZN23CABAC_encoder_bitstream5resetEv",
+      "_ZN23CABAC_encoder_bitstream9flush_VLCEv",
+      "_ZN23CABAC_encoder_bitstream9skip_bitsEi",
+      "_ZN23CABAC_encoder_bitstream9write_outEv",
+      "_ZN23CABAC_encoder_bitstreamC1Ev",
+      "_ZN23CABAC_encoder_bitstreamC2Ev",
+      "_ZN23CABAC_encoder_bitstreamD0Ev",
+      "_ZN23CABAC_encoder_bitstreamD1Ev",
+      "_ZN23CABAC_encoder_bitstreamD2Ev",
+      "_ZN28CABAC_encoder_estim_constant15write_CABAC_bitEii",
+      "_ZN28CABAC_encoder_estim_constantD0Ev",
+      "_ZN8NAL_unit6resizeEi",
+      "_ZN8NAL_unit8set_dataEPKhi",
+      "_ZNK10nal_header5writeER13CABAC_encoder",
+      "_ZNK11de265_image18debug_is_completedEv",
+      "_ZNK12profile_data5writeER13CABAC_encoder",
+      "_ZNK18profile_tier_level5writeER13CABAC_encoderi",
+      "_ZNK19CABAC_encoder_estim16modifies_contextEv",
+      "_ZNK19CABAC_encoder_estim24number_free_bits_in_byteEv",
+      "_ZNK19CABAC_encoder_estim4sizeEv",
+      "_ZNK19context_model_table10debug_dumpEv",
+      "_ZNK19context_model_tableeqERKS_",
+      "_ZNK19video_parameter_set5writeEP11error_queueR13CABAC_encoder",
+      "_ZNK23CABAC_encoder_bitstream16modifies_contextEv",
+      "_ZNK23CABAC_encoder_bitstream24number_free_bits_in_byteEv",
+      "_ZNK23CABAC_encoder_bitstream4sizeEv",
+      "_ZNK28CABAC_encoder_estim_constant16modifies_contextEv",
+      "_ZTI13CABAC_encoder",
+      "_ZTI19CABAC_encoder_estim",
+      "_ZTI23CABAC_encoder_bitstream",
+      "_ZTI28CABAC_encoder_estim_constant",
+      "_ZTS13CABAC_encoder",
+      "_ZTS19CABAC_encoder_estim",
+      "_ZTS23CABAC_encoder_bitstream",
+      "_ZTS28CABAC_encoder_estim_constant",
+      "_ZTV13CABAC_encoder",
+      "_ZTV19CABAC_encoder_estim",
+      "_ZTV23CABAC_encoder_bitstream",
+      "_ZTV28CABAC_encoder_estim_constant",
+      "_cmsChain2Lab",
+      "_cmsReadProfileSequence",
+      "_cmsSearchTag",
+      "_cmsStageAllocLabPrelin",
+      "heif_context_add_XMP_metadata",
+      "heif_context_add_exif_metadata",
+      "heif_context_add_generic_metadata",
+      "heif_context_assign_thumbnail",
+      "heif_context_encode_thumbnail",
+      "heif_depth_representation_info_free",
+      "heif_get_version",
+      "heif_get_version_number",
+      "heif_get_version_number_maintenance",
+      "heif_get_version_number_major",
+      "heif_get_version_number_minor",
+      "heif_image_handle_free_auxiliary_types",
+      "heif_image_handle_get_auxiliary_image_handle",
+      "heif_image_handle_get_auxiliary_type",
+      "heif_image_handle_get_depth_image_handle",
+      "heif_image_handle_get_depth_image_representation_info",
+      "heif_image_handle_get_list_of_auxiliary_image_IDs",
+      "heif_image_handle_get_list_of_depth_image_IDs",
+      "heif_image_handle_get_list_of_metadata_block_IDs",
+      "heif_image_handle_get_list_of_thumbnail_IDs",
+      "heif_image_handle_get_metadata",
+      "heif_image_handle_get_metadata_content_type",
+      "heif_image_handle_get_metadata_size",
+      "heif_image_handle_get_metadata_type",
+      "heif_image_handle_get_number_of_auxiliary_images",
+      "heif_image_handle_get_number_of_depth_images",
+      "heif_image_handle_get_number_of_metadata_blocks",
+      "heif_image_handle_get_number_of_thumbnails",
+      "heif_image_handle_get_thumbnail",
+      "heif_image_handle_has_depth_image",
+      "heif_register_decoder",
+      "heif_register_decoder_plugin",
+      "heif_register_encoder_plugin",
+      "jsimd_convsamp_neon",
+      "jsimd_encode_mcu_AC_first_prepare_neon",
+      "jsimd_encode_mcu_AC_refine_prepare_neon",
+      "jsimd_extbgr_gray_convert_neon",
+      "jsimd_extbgr_ycc_convert_neon",
+      "jsimd_extbgrx_gray_convert_neon",
+      "jsimd_extbgrx_ycc_convert_neon",
+      "jsimd_extrgb_gray_convert_neon",
+      "jsimd_extrgb_ycc_convert_neon",
+      "jsimd_extrgbx_gray_convert_neon",
+      "jsimd_extrgbx_ycc_convert_neon",
+      "jsimd_extxbgr_gray_convert_neon",
+      "jsimd_extxbgr_ycc_convert_neon",
+      "jsimd_extxrgb_gray_convert_neon",
+      "jsimd_extxrgb_ycc_convert_neon",
+      "jsimd_fdct_ifast_neon",
+      "jsimd_fdct_islow_neon",
+      "jsimd_h2v1_downsample",
+      "jsimd_h2v1_downsample_neon",
+      "jsimd_h2v2_downsample",
+      "jsimd_h2v2_downsample_neon",
+      "jsimd_huff_encode_one_block_neon",
+      "jsimd_quantize_neon",
+      "jsimd_rgb_gray_convert_neon",
+      "jsimd_rgb_ycc_convert_neon"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "fresh_source_application_matches_tested_android_source": {
+    "Context.cpp": true,
+    "Context.h": true,
+    "ExceptionThrowers.cpp": true,
+    "JavaMethodProxy.cpp": true,
+    "JavaObjectProxy.cpp": true,
+    "JsMethodProxy.cpp": true,
+    "JsObjectProxy.cpp": true,
+    "quickjs-jni.cpp": true
+  },
+  "missing_functional_prerequisite_rejected": "Unexpected intermediate QuickJS wrapper source: Context.h",
+  "original_license_headers_preserved": {
+    "Context.cpp": true,
+    "Context.h": true,
+    "ExceptionThrowers.cpp": true,
+    "JavaMethodProxy.cpp": true,
+    "JavaObjectProxy.cpp": true,
+    "JsMethodProxy.cpp": true,
+    "JsObjectProxy.cpp": true,
+    "quickjs-jni.cpp": true
+  },
+  "patch_sha256": "cb1eb5afb2d11144cedc7935569da1ca1a491579a888b2fd30df0877697ac375"
+}

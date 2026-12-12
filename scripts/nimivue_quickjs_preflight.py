@@ -126,23 +126,35 @@ def host_contract(source, original_aar, work, evidence):
         "-o", root / "libquickjs.so")
     test = root / "NimivueQuickJsContract.java"
     test.write_text(JAVA_TEST)
-    run(javac, "-encoding", "UTF-8", "-cp", root / "classes.jar", "-d", root, test)
+    exceptions = root / "NimivueQuickJsExceptions.java"
+    fixture = pathlib.Path(__file__).resolve().parent / "fixtures/quickjs_jni/NimivueQuickJsExceptions.java"
+    exceptions.write_bytes(fixture.read_bytes())
+    run(javac, "-encoding", "UTF-8", "-cp", root / "classes.jar", "-d", root, test, exceptions)
     result = subprocess.run([str(javac.parent / "java"), "-Xcheck:jni", "-Djava.library.path=" + str(root),
                              "-cp", os.pathsep.join((str(root), str(root / "classes.jar"))),
-                             "NimivueQuickJsContract"], capture_output=True, text=True, timeout=60)
+                             "NimivueQuickJsExceptions"], capture_output=True, text=True, timeout=60)
     (evidence / "QUICKJS-HOST-JNI.log").write_text(result.stdout + result.stderr)
     if result.returncode:
         raise ValueError("Original QuickJS Java/JNI contract failed: " + result.stderr[-3000:])
     marker = [x for x in result.stdout.splitlines() if x.startswith("QUICKJS_JNI_CONTRACT_CHECKS=")]
     if len(marker) != 1 or int(marker[0].split("=")[1]) < 50:
         raise ValueError("QuickJS JNI contract did not complete all behavioral assertions")
+    exception_marker = [x for x in result.stdout.splitlines() if x.startswith("QUICKJS_JNI_EXCEPTION_CHECKS=")]
+    if len(exception_marker) != 1 or int(exception_marker[0].split("=")[1]) < 65:
+        raise ValueError("QuickJS JNI exception/lifetime assertions did not complete")
     warnings = sum(x.startswith("WARNING") for x in (result.stdout + result.stderr).splitlines())
     report = {"behavioral_assertions_passed": True, "behavior_checks": int(marker[0].split("=")[1]),
+              "exception_lifetime_checks": int(exception_marker[0].split("=")[1]),
               "check_jni_warning_count": warnings, "jni_diagnostics_clean": warnings == 0,
               "original_aar_sha256": expected,
               "original_java_classes_sha256": hashlib.sha256((root / "classes.jar").read_bytes()).hexdigest(),
               "native_source_sha256": {str(f.relative_to(native)): hashlib.sha256(f.read_bytes()).hexdigest() for f in files},
+              "native_header_sha256": {str(f.relative_to(native)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(native.rglob("*.h"))},
+              "java_contract_sha256": hashlib.sha256(test.read_bytes()).hexdigest(),
+              "exception_contract_sha256": hashlib.sha256(exceptions.read_bytes()).hexdigest(),
               "scope": "Original Java API with actual JNI and updated engine on Linux/JDK; Android ABI, legacy bytecode and device checks remain separate"}
     (evidence / "QUICKJS-HOST-JNI.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    print(marker[0], flush=True)
+    if warnings:
+        raise ValueError("QuickJS JNI diagnostics reported " + str(warnings) + " warning(s)")
+    print(marker[0], exception_marker[0], flush=True)
     return report

@@ -1,0 +1,29 @@
+{
+  "application_order": [
+    "NDK functional include",
+    "UTF-8 and allocation pairing",
+    "JNI exceptions and ownership"
+  ],
+  "intermediate_git_blobs": {
+    "Context.cpp": "915154e582fb2d67c51f5e729a1f60b6f44954dc",
+    "Context.h": "5d1d934bd43c0c6f58344d8b9acd51d6ce9f8f15",
+    "ExceptionThrowers.cpp": "68a34c257aa52a593d6b89e65d913f2bca7034f7",
+    "JavaMethodProxy.cpp": "cbc30f24f0e731fefda6d11840b1ab39797a56e1",
+    "JavaObjectProxy.cpp": "66088a191933e63f6df52417e89767e47ff67d12",
+    "JsMethodProxy.cpp": "2b0fb42fde1345355a7b00e9fcedae7c1fe2e3c6",
+    "JsObjectProxy.cpp": "6382f06a7d2c57e354a1c85e50ffa91ae2a9ab08",
+    "quickjs-jni.cpp": "dbf51b5205559c518a077b115d838fc27abc72c1"
+  },
+  "jni_patch_sha256": "cb1eb5afb2d11144cedc7935569da1ca1a491579a888b2fd30df0877697ac375",
+  "patched_file_sha256": {
+    "Context.cpp": "85010e18fb2df3afe553947f0f158c205e97e4ff129d793559358078a2d78da2",
+    "Context.h": "a953e649d0307445b998c96a3a26f3ee39270b79ae3e16c85da6584ebfc18b82",
+    "ExceptionThrowers.cpp": "79160fe064e79f326be454db7915f1a227e3f90e3266cccd9b02e7d58011ace0",
+    "JavaMethodProxy.cpp": "b9a08a1e3ca616b66c0304287b98fde9e0181ecc11b1d8769b7c0168dcd50fe5",
+    "JavaObjectProxy.cpp": "c463111543066a7ef7ca8a6a61e5125cb0b3fd8c08630f91bc9d2bc9f35203a0",
+    "JsMethodProxy.cpp": "413150c9fa72201c6148048cd4f22969ef81ac3133a310b85daacef36f9a908f",
+    "JsObjectProxy.cpp": "4fd746ab2860e4ea7d8f2a43eed9042d2a2f64472d4363cce66e94c16a611f66",
+    "quickjs-jni.cpp": "29e8325fb028c5d42de26e075779ee2513c473c33ec6571ce3bd05c42001d5d0"
+  },
+  "wrapper_commit": "a738129cc4aa99206c00ae49e9c5b15cb58ad880"
+}

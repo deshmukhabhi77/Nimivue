@@ -1,0 +1,33 @@
+{
+  "artifacts": [
+    {
+      "id": 16625811092,
+      "name": "nimivue-16k-archive-evidence",
+      "sha256": "9f485daf1fd1ff3b93891c2bb53e4ccbcdf051ef1192f095bd904eccd32372d0"
+    },
+    {
+      "id": 16625128359,
+      "name": "nimivue-16k-quickjs-evidence",
+      "sha256": "76ab8a21754e8b2fcc7000c4ee58a39b2f5997dd2c59074cc55f676d37b55e87"
+    },
+    {
+      "id": 16624904925,
+      "name": "nimivue-16k-image-evidence",
+      "sha256": "66cda6d117d8971a99128b40989c84617700c35b7a0991de3a930e6725d83e47"
+    },
+    {
+      "id": 16624768717,
+      "name": "nimivue-16k-sqlite-evidence",
+      "sha256": "1bd65023ef5796c756ecb9784e9a337efdfdd7ec05ddba32286217327d16e110"
+    },
+    {
+      "id": 16625068756,
+      "name": "nimivue-16k-ffmpegkit-evidence",
+      "sha256": "9074b3003fdf96bf4067bf9da4979c2f38b43ce8372a52bb614dee5b31f08237"
+    }
+  ],
+  "conclusion": "failure",
+  "head_sha": "90c65b377afc631a8407e19af90591a335cf302c",
+  "run_id": 48995341603,
+  "run_url": "https://github.com/deshmukhabhi77/Nimivue/actions/runs/48995341603"
+}

@@ -1,0 +1,17 @@
+{
+  "production_submodules": [
+    {
+      "commit": "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d",
+      "path": "third_party/brotli"
+    },
+    {
+      "commit": "457c891775a7397bdb0376bb1031e6e027af1c48",
+      "path": "third_party/highway"
+    },
+    {
+      "commit": "96d9171c94b937a1b5f0293de7309ac16311b722",
+      "path": "third_party/skcms"
+    }
+  ],
+  "scope": "Local configure/build with unchanged production CMake options. Disabled tools/tests and unused dependency submodules are not populated; this does not replace full CI source provenance."
+}

@@ -1,0 +1,42 @@
+{
+  "ndk_revision": "28.2.13676358",
+  "cmake_version": "3.22.1",
+  "objects": [
+    {
+      "source": "java_wrapper.cpp",
+      "machine": "AArch64",
+      "type": "relocatable",
+      "sha256": "ab2eb52fea52666636f0ecf8c9b61c8d951369aa674b6968c73500156b02f2bd"
+    },
+    {
+      "source": "decoder_jpeg.cpp",
+      "machine": "AArch64",
+      "type": "relocatable",
+      "sha256": "3c0236c7ab434683a2cd1c199a415eff8f886eafa06ed438f4e939338888490e"
+    },
+    {
+      "source": "decoder_png.cpp",
+      "machine": "AArch64",
+      "type": "relocatable",
+      "sha256": "937496019cff6c87c3f8e73ee54c734c031b43584aeac3a75b6a1a4502ecc8bb"
+    },
+    {
+      "source": "decoder_webp.cpp",
+      "machine": "AArch64",
+      "type": "relocatable",
+      "sha256": "fc2c4dced0e4dab2cee15abce627b043cd3e58ec29ae2f8276914fb3a2e5d5de"
+    },
+    {
+      "source": "decoder_heif.cpp",
+      "machine": "AArch64",
+      "type": "relocatable",
+      "sha256": "e787073edeffb1e143894d64b0242a1b802b66069e4dcb6f48adbdd47e2e899c"
+    },
+    {
+      "source": "decoder_jxl.cpp",
+      "machine": "AArch64",
+      "type": "relocatable",
+      "sha256": "afde8957253cf9f263589fc59037498849166d2885d723fb1835819c78d8ece2"
+    }
+  ]
+}

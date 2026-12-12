@@ -1,0 +1,13 @@
+{
+  "all_five_jni_exports_retained": true,
+  "all_three_load_segments_aligned_16k": true,
+  "build_modern_image_sha256": "e3a56b62afaf25507592f35ce196ebfc54d68d0f16d3c8f071c1b873aa968f49",
+  "candidate_sha256": "17e3f3b6591892a728b6d07a7e01bb1c24bad6006ee6d1efc42aa392cc3c93eb",
+  "code_commit": "d35e666b48718eef020c009b99316df731870389",
+  "full_android_build_passed": true,
+  "missing_export_count": 965,
+  "no_new_dynamic_dependencies": true,
+  "runtime_decoding_tested": false,
+  "source_advisory_dispositions": "All four original raw findings remain blocked. No source-advisory gate was waived.",
+  "strict_abi_passed": false
+}

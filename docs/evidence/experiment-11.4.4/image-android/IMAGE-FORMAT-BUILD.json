@@ -1,0 +1,16 @@
+{
+  "pinned_static_inputs": {
+    "libdav1d.a": "6b622c0040d70501e4c0f7f23c1498b221ff10728f6f378a73ec1b2d0d95e477",
+    "libde265.a": "19fff8cb73d2f8c06f37d157a5a6c213049178d57866586e5f21b9a1ccaa30d6",
+    "libjpeg.a": "fba63e1be97bd16860db309e20a2bb62bb84ad904321f88854c08f181484e4b8",
+    "libz.a": "6cf33bda73957896e9cd876418c139790c749825fbec6f5119029778eb5e6a7c"
+  },
+  "required_formats": [
+    "JPEG",
+    "PNG",
+    "WebP",
+    "HEIF",
+    "AVIF",
+    "JXL"
+  ]
+}

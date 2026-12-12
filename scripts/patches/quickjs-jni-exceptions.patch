@@ -1,0 +1,1223 @@
+diff --git a/quickjs/common/native/Context.cpp b/quickjs/common/native/Context.cpp
+--- a/quickjs/common/native/Context.cpp
++++ b/quickjs/common/native/Context.cpp
+@@ -24,15 +24,22 @@
+ #include "quickjs/quickjs.h"
+
+ std::string getName(JNIEnv* env, jobject javaClass) {
++  JniLocalFrame frame(env);
++  if (!frame.ready()) return {};
++  if (!javaClass) {
++    throwJavaException(env, "java/lang/NullPointerException", "Missing reflected Java type");
++    return {};
++  }
+   auto classType = env->GetObjectClass(javaClass);
++  if (!classType || env->ExceptionCheck()) return {};
+   const jmethodID method = env->GetMethodID(classType, "getName", "()Ljava/lang/String;");
++  if (!method || env->ExceptionCheck()) return {};
+   auto javaString = static_cast<jstring>(env->CallObjectMethod(javaClass, method));
++  if (env->ExceptionCheck() || !javaString) return {};
+   const auto s = env->GetStringUTFChars(javaString, nullptr);
+-
++  if (!s || env->ExceptionCheck()) return {};
+   std::string str(s);
+   env->ReleaseStringUTFChars(javaString, s);
+-  env->DeleteLocalRef(javaString);
+-  env->DeleteLocalRef(classType);
+   return str;
+ }
+
+@@ -45,6 +52,18 @@
+   }
+ }
+
++// The corresponding JS error owns this reference through a private symbol.
++// Catching an error in JavaScript therefore retains its Java cause until the
++// error is rethrown or collected, without a mutable context-wide side slot.
++void javaExceptionFinalize(JSRuntime* runtime, JSValue value) {
++  auto context = reinterpret_cast<const Context*>(JS_GetRuntimeOpaque(runtime));
++  if (context) {
++    auto cause = static_cast<jthrowable>(JS_GetOpaque(value, context->javaExceptionClassId));
++    auto env = context->getEnv();
++    if (cause && env) env->DeleteGlobalRef(cause);
++  }
++}
++
+ struct JniThreadDetacher {
+   JavaVM& javaVm;
+
+@@ -59,28 +78,77 @@
+ } // anonymous namespace
+
+ Context::Context(JNIEnv* env)
+-    : jniVersion(env->GetVersion()), jsRuntime(JS_NewRuntime()),
+-      jsContext(JS_NewContext(jsRuntime)), jsClassId(0),
+-      booleanClass(static_cast<jclass>(env->NewGlobalRef(env->FindClass("java/lang/Boolean")))),
+-      integerClass(static_cast<jclass>(env->NewGlobalRef(env->FindClass("java/lang/Integer")))),
+-      doubleClass(static_cast<jclass>(env->NewGlobalRef(env->FindClass("java/lang/Double")))),
+-      objectClass(static_cast<jclass>(env->NewGlobalRef(env->FindClass("java/lang/Object")))),
+-      stringClass(static_cast<jclass>(env->NewGlobalRef(env->FindClass("java/lang/String")))),
+-      stringUtf8(static_cast<jstring>(env->NewGlobalRef(env->NewStringUTF("UTF-8")))),
+-      quickJsExceptionClass(static_cast<jclass>(env->NewGlobalRef(
+-          env->FindClass("app/cash/quickjs/QuickJsException")))),
+-      booleanValueOf(env->GetStaticMethodID(booleanClass, "valueOf", "(Z)Ljava/lang/Boolean;")),
+-      booleanGetValue(env->GetMethodID(booleanClass, "booleanValue", "()Z")),
+-      integerValueOf(env->GetStaticMethodID(integerClass, "valueOf", "(I)Ljava/lang/Integer;")),
+-      integerGetValue(env->GetMethodID(integerClass, "intValue", "()I")),
+-      doubleValueOf(env->GetStaticMethodID(doubleClass, "valueOf", "(D)Ljava/lang/Double;")),
+-      doubleGetValue(env->GetMethodID(doubleClass, "doubleValue", "()D")),
+-      stringGetBytes(env->GetMethodID(stringClass, "getBytes", "(Ljava/lang/String;)[B")),
+-      stringConstructor(env->GetMethodID(stringClass, "<init>", "([BLjava/lang/String;)V")),
+-      quickJsExceptionConstructor(env->GetMethodID(quickJsExceptionClass, "<init>",
+-                                                   "(Ljava/lang/String;Ljava/lang/String;)V")) {
+-  env->GetJavaVM(&javaVm);
++    : javaVm(nullptr), jniVersion(env->GetVersion()), jsRuntime(nullptr), jsContext(nullptr),
++      jsClassId(0), javaExceptionClassId(0), javaExceptionKey(JS_ATOM_NULL),
++      booleanClass(nullptr), integerClass(nullptr), doubleClass(nullptr), objectClass(nullptr),
++      stringClass(nullptr), stringUtf8(nullptr), quickJsExceptionClass(nullptr),
++      booleanValueOf(nullptr), booleanGetValue(nullptr), integerValueOf(nullptr),
++      integerGetValue(nullptr), doubleValueOf(nullptr), doubleGetValue(nullptr),
++      stringGetBytes(nullptr), stringConstructor(nullptr), quickJsExceptionConstructor(nullptr) {
++  if (env->GetJavaVM(&javaVm) != JNI_OK) {
++    throwJavaException(env, "java/lang/IllegalStateException", "Cannot obtain Java VM");
++    return;
++  }
++  JniLocalFrame frame(env);
++  if (!frame.ready()) return;
++  jsRuntime = JS_NewRuntime();
++  if (!jsRuntime) return;
+   JS_SetRuntimeOpaque(jsRuntime, this);
++  jsContext = JS_NewContext(jsRuntime);
++  if (!jsContext) return;
++  JSValue key = JS_NewSymbol(jsContext, "QuickJS Java exception", false);
++  if (JS_IsException(key)) {
++    throwJavaException(env, "java/lang/OutOfMemoryError", "Cannot allocate Java exception key");
++    return;
++  }
++  javaExceptionKey = JS_ValueToAtom(jsContext, key);
++  JS_FreeValue(jsContext, key);
++  if (javaExceptionKey == JS_ATOM_NULL) {
++    throwJavaException(env, "java/lang/OutOfMemoryError", "Cannot allocate Java exception key");
++    return;
++  }
++  auto loadClass = [env](const char* name) -> jclass {
++    auto local = env->FindClass(name);
++    if (!local || env->ExceptionCheck()) return nullptr;
++    auto global = static_cast<jclass>(env->NewGlobalRef(local));
++    env->DeleteLocalRef(local);
++    return global;
++  };
++  booleanClass = loadClass("java/lang/Boolean");
++  if (!booleanClass || env->ExceptionCheck()) return;
++  integerClass = loadClass("java/lang/Integer");
++  if (!integerClass || env->ExceptionCheck()) return;
++  doubleClass = loadClass("java/lang/Double");
++  if (!doubleClass || env->ExceptionCheck()) return;
++  objectClass = loadClass("java/lang/Object");
++  if (!objectClass || env->ExceptionCheck()) return;
++  stringClass = loadClass("java/lang/String");
++  if (!stringClass || env->ExceptionCheck()) return;
++  auto utf8 = env->NewStringUTF("UTF-8");
++  if (!utf8 || env->ExceptionCheck()) return;
++  stringUtf8 = static_cast<jstring>(env->NewGlobalRef(utf8));
++  env->DeleteLocalRef(utf8);
++  if (!stringUtf8 || env->ExceptionCheck()) return;
++  quickJsExceptionClass = loadClass("app/cash/quickjs/QuickJsException");
++  if (!quickJsExceptionClass || env->ExceptionCheck()) return;
++  booleanValueOf = env->GetStaticMethodID(booleanClass, "valueOf", "(Z)Ljava/lang/Boolean;");
++  if (!booleanValueOf || env->ExceptionCheck()) return;
++  booleanGetValue = env->GetMethodID(booleanClass, "booleanValue", "()Z");
++  if (!booleanGetValue || env->ExceptionCheck()) return;
++  integerValueOf = env->GetStaticMethodID(integerClass, "valueOf", "(I)Ljava/lang/Integer;");
++  if (!integerValueOf || env->ExceptionCheck()) return;
++  integerGetValue = env->GetMethodID(integerClass, "intValue", "()I");
++  if (!integerGetValue || env->ExceptionCheck()) return;
++  doubleValueOf = env->GetStaticMethodID(doubleClass, "valueOf", "(D)Ljava/lang/Double;");
++  if (!doubleValueOf || env->ExceptionCheck()) return;
++  doubleGetValue = env->GetMethodID(doubleClass, "doubleValue", "()D");
++  if (!doubleGetValue || env->ExceptionCheck()) return;
++  stringGetBytes = env->GetMethodID(stringClass, "getBytes", "(Ljava/lang/String;)[B");
++  if (!stringGetBytes || env->ExceptionCheck()) return;
++  stringConstructor = env->GetMethodID(stringClass, "<init>", "([BLjava/lang/String;)V");
++  if (!stringConstructor || env->ExceptionCheck()) return;
++  quickJsExceptionConstructor = env->GetMethodID(quickJsExceptionClass, "<init>",
++                                                 "(Ljava/lang/String;Ljava/lang/String;)V");
+ }
+
+ Context::~Context() {
+@@ -88,6 +156,7 @@
+     delete proxy;
+   }
+   auto env = getEnv();
++  if (env) {
+   for (auto refs : globalReferences) {
+     env->DeleteGlobalRef(refs.second);
+   }
+@@ -98,12 +167,17 @@
+   env->DeleteGlobalRef(doubleClass);
+   env->DeleteGlobalRef(integerClass);
+   env->DeleteGlobalRef(booleanClass);
+-  JS_FreeContext(jsContext);
+-  JS_FreeRuntime(jsRuntime);
++  }
++  if (jsContext) {
++    JS_FreeAtom(jsContext, javaExceptionKey);
++    JS_FreeContext(jsContext);
++  }
++  if (jsRuntime) JS_FreeRuntime(jsRuntime);
+ }
+
+ jobject Context::execute(JNIEnv* env, jbyteArray byteCode) {
+   const auto buffer = env->GetByteArrayElements(byteCode, nullptr);
++  if (!buffer || env->ExceptionCheck()) return nullptr;
+   const auto bufferLength = env->GetArrayLength(byteCode);
+   const auto flags = JS_READ_OBJ_BYTECODE | JS_READ_OBJ_REFERENCE;
+   auto obj = JS_ReadObject(jsContext, reinterpret_cast<const uint8_t*>(buffer), bufferLength, flags);
+@@ -115,7 +189,8 @@
+   }
+
+   if (JS_ResolveModule(jsContext, obj)) {
+-    throwJsExceptionFmt(env, this, "Failed to resolve JS module");
++    JS_FreeValue(jsContext, obj);
++    throwJsException(env, JS_EXCEPTION);
+     return nullptr;
+   }
+
+@@ -162,97 +237,96 @@
+ }
+
+ JsObjectProxy* Context::getObjectProxy(JNIEnv* env, jstring name, jobjectArray methods) {
++  JniLocalFrame frame(env);
++  if (!frame.ready()) return nullptr;
++  const auto nameStr = toCppString(env, name);
++  if (env->ExceptionCheck()) return nullptr;
+   JSValue global = JS_GetGlobalObject(jsContext);
+-
+-  const char* nameStr = env->GetStringUTFChars(name, 0);
+-
+-  JSValue obj = JS_GetPropertyStr(jsContext, global, nameStr);
+-
+-  JsObjectProxy* jsObjectProxy = nullptr;
++  JSValue obj = JS_GetPropertyStr(jsContext, global, nameStr.c_str());
++  std::unique_ptr<JsObjectProxy> proxy;
+   if (JS_IsObject(obj)) {
+-    jsObjectProxy = new JsObjectProxy(nameStr);
+-    jsize numMethods = env->GetArrayLength(methods);
+-    jmethodID getName = nullptr;
+-    for (int i = 0; i < numMethods && !env->ExceptionCheck(); ++i) {
++    proxy.reset(new JsObjectProxy(nameStr.c_str()));
++    const auto count = env->GetArrayLength(methods);
++    for (jsize i = 0; i < count && !env->ExceptionCheck(); ++i) {
+       jobject method = env->GetObjectArrayElement(methods, i);
+-      if (!getName) {
+-        jclass methodClass = env->GetObjectClass(method);
+-        getName = env->GetMethodID(methodClass, "getName", "()Ljava/lang/String;");
+-      }
+-      jstring methodName = static_cast<jstring>(env->CallObjectMethod(method, getName));
+-      const char* methodNameStr = env->GetStringUTFChars(methodName, 0);
+-
+-      JSValue prop = JS_GetPropertyStr(jsContext, obj, methodNameStr);
+-      if (JS_IsFunction(jsContext, prop)) {
+-        jsObjectProxy->methods.push_back(new JsMethodProxy(this, env, methodNameStr, method));
++      if (env->ExceptionCheck()) break;
++      const auto methodName = getName(env, method);
++      if (env->ExceptionCheck()) { env->DeleteLocalRef(method); break; }
++      JSValue property = JS_GetPropertyStr(jsContext, obj, methodName.c_str());
++      if (JS_IsException(property)) {
++        throwJsException(env, property);
++      } else if (JS_IsFunction(jsContext, property)) {
++        std::unique_ptr<JsMethodProxy> candidate(new JsMethodProxy(this, env, methodName.c_str(), method));
++        if (!env->ExceptionCheck()) proxy->methods.push_back(candidate.release());
+       } else {
+-        const char* msg = JS_IsUndefined(prop)
+-                          ? "JavaScript global %s has no method called %s"
+-                          : "JavaScript property %s.%s not callable";
+-        throwJsExceptionFmt(env, this, msg, nameStr, methodNameStr);
+-      }
+-      JS_FreeValue(jsContext, prop);
+-      env->ReleaseStringUTFChars(methodName, methodNameStr);
+-    }
+-    if (!env->ExceptionCheck()) {
+-      objectProxies.push_back(jsObjectProxy);
+-    } else {
+-      delete jsObjectProxy;
+-      jsObjectProxy = nullptr;
++        const char* message = JS_IsUndefined(property)
++            ? "JavaScript global %s has no method called %s"
++            : "JavaScript property %s.%s not callable";
++        throwJsExceptionFmt(env, this, message, nameStr.c_str(), methodName.c_str());
++      }
++      JS_FreeValue(jsContext, property);
++      env->DeleteLocalRef(method);
+     }
+   } else if (JS_IsException(obj)) {
+     throwJsException(env, obj);
+   } else {
+-    const char* msg = JS_IsUndefined(obj)
+-                      ? "A global JavaScript object called %s was not found"
+-                      : "JavaScript global called %s is not an object";
+-    throwJavaException(env, "java/lang/IllegalArgumentException", msg, nameStr);
+-  }
+-
++    const char* message = JS_IsUndefined(obj)
++        ? "A global JavaScript object called %s was not found"
++        : "JavaScript global called %s is not an object";
++    throwJavaException(env, "java/lang/IllegalArgumentException", message, nameStr.c_str());
++  }
+   JS_FreeValue(jsContext, obj);
+-
+-  env->ReleaseStringUTFChars(name, nameStr);
+   JS_FreeValue(jsContext, global);
+-
+-  return jsObjectProxy;
++  if (env->ExceptionCheck() || !proxy) return nullptr;
++  objectProxies.push_back(proxy.get());
++  return proxy.release();
+ }
+
+ void Context::setObjectProxy(JNIEnv* env, jstring name, jobject object, jobjectArray methods) {
+-  auto global = JS_GetGlobalObject(jsContext);
+-
+-  const char* nameStr = env->GetStringUTFChars(name, 0);
+-
+-  const auto objName = JS_NewAtom(jsContext, nameStr);
+-  if (!JS_HasProperty(jsContext, global, objName)) {
++  const auto nameStr = toCppString(env, name);
++  if (env->ExceptionCheck()) return;
++  JSValue global = JS_GetGlobalObject(jsContext);
++  const JSAtom objName = JS_NewAtom(jsContext, nameStr.c_str());
++  if (objName == JS_ATOM_NULL) {
++    throwJsException(env, JS_EXCEPTION);
++    JS_FreeValue(jsContext, global);
++    return;
++  }
++  const int exists = JS_HasProperty(jsContext, global, objName);
++  if (exists < 0) {
++    throwJsException(env, JS_EXCEPTION);
++  } else if (exists) {
++    throwJavaException(env, "java/lang/IllegalArgumentException",
++                       "A global object called %s already exists", nameStr.c_str());
++  } else {
+     if (jsClassId == 0) {
+       JS_NewClassID(&jsClassId);
+-      JSClassDef classDef;
+-      memset(&classDef, 0, sizeof(JSClassDef));
++      JSClassDef classDef = {};
+       classDef.class_name = "QuickJsAndroidProxy";
+       classDef.finalizer = jsFinalize;
+       if (JS_NewClass(jsRuntime, jsClassId, &classDef)) {
+         jsClassId = 0;
+-        throwJavaException(env, "java/lang/NullPointerException",
+-                           "Failed to allocate JavaScript proxy class");
+-      }
+-    }
+-    if (jsClassId != 0) {
+-      auto proxy = JS_NewObjectClass(jsContext, jsClassId);
+-      if (JS_IsException(proxy) || JS_SetProperty(jsContext, global, objName, proxy) <= 0) {
++        throwJavaException(env, "java/lang/OutOfMemoryError", "Cannot allocate JavaScript proxy class");
++      }
++    }
++    if (!env->ExceptionCheck()) {
++      JSValue proxy = JS_NewObjectClass(jsContext, jsClassId);
++      if (JS_IsException(proxy)) {
+         throwJsException(env, proxy);
+       } else {
+-        std::unique_ptr<JavaObjectProxy> javaObject(new JavaObjectProxy(this, env, nameStr, object, methods, proxy));
++        std::unique_ptr<JavaObjectProxy> javaObject(new JavaObjectProxy(this, env, nameStr.c_str(), object, methods, proxy));
+         if (!env->ExceptionCheck()) {
+           JS_SetOpaque(proxy, javaObject.release());
+-        }
+-      }
+-    }
+-  } else {
+-    throwJavaException(env, "java/lang/IllegalArgumentException",
+-                       "A global object called %s already exists", nameStr);
++          // SetProperty consumes its argument. Keep our reference until cleanup.
++          if (JS_SetProperty(jsContext, global, objName, JS_DupValue(jsContext, proxy)) < 0) {
++            throwJsException(env, JS_EXCEPTION);
++          }
++        }
++        JS_FreeValue(jsContext, proxy);
++      }
++    }
+   }
+   JS_FreeAtom(jsContext, objName);
+-  env->ReleaseStringUTFChars(name, nameStr);
+   JS_FreeValue(jsContext, global);
+ }
+
+@@ -307,6 +381,7 @@
+           if (!env->ExceptionCheck()) {
+             env->SetObjectArrayElement(static_cast<jobjectArray>(result), i, javaElement);
+           }
++          env->DeleteLocalRef(javaElement);
+           JS_FreeValue(jsContext, element);
+         }
+         break;
+@@ -340,75 +415,124 @@
+
+ Context::JavaToJavaScript
+ Context::getJavaToJsConverter(JNIEnv* env, jclass type, bool boxed) {
++  JniLocalFrame frame(env);
++  if (!frame.ready()) return {};
+   const auto typeName = getName(env, type);
++  if (env->ExceptionCheck()) return {};
+   if (!typeName.empty() && typeName[0] == '[') {
+     // type is an array.
+-    const jmethodID method = env->GetMethodID(env->GetObjectClass(type),
+-                                              "getComponentType",
+-                                              "()Ljava/lang/Class;");
++    auto typeClass = env->GetObjectClass(type);
++    if (!typeClass || env->ExceptionCheck()) return {};
++    const jmethodID method = env->GetMethodID(typeClass, "getComponentType", "()Ljava/lang/Class;");
++    if (!method || env->ExceptionCheck()) return {};
+     auto elementType = static_cast<jclass>(env->CallObjectMethod(type, method));
++    if (env->ExceptionCheck() || !elementType) return {};
+     const auto elementTypeName = getName(env, elementType);
++    if (env->ExceptionCheck()) return {};
+     if (elementTypeName == "double") {
+       return [](Context* c, JNIEnv* env, jvalue v) {
+         if (!v.l) return JS_NULL;
+         JSValue result = JS_NewArray(c->jsContext);
++        if (JS_IsException(result)) return result;
+         auto elements = env->GetDoubleArrayElements(static_cast<jdoubleArray>(v.l), nullptr);
++        if (!elements || env->ExceptionCheck()) {
++          JS_FreeValue(c->jsContext, result);
++          return c->throwJavaExceptionFromJs(env);
++        }
+         const auto length = env->GetArrayLength(static_cast<jarray>(v.l));
+-        for (jsize i = 0; i < length && !env->ExceptionCheck(); i++) {
+-          JS_SetPropertyUint32(c->jsContext, result, i, JS_NewFloat64(c->jsContext, elements[i]));
++        bool failed = false;
++        for (jsize i = 0; i < length; ++i) {
++          if (JS_SetPropertyUint32(c->jsContext, result, i, JS_NewFloat64(c->jsContext, elements[i])) < 0) {
++            failed = true;
++            break;
++          }
+         }
+         env->ReleaseDoubleArrayElements(static_cast<jdoubleArray>(v.l), elements, JNI_ABORT);
+         if (env->ExceptionCheck()) {
+-          c->throwJavaExceptionFromJs(env);
+-        }
++          JS_FreeValue(c->jsContext, result);
++          return c->throwJavaExceptionFromJs(env);
++        }
++        if (failed) { JS_FreeValue(c->jsContext, result); return JS_EXCEPTION; }
+         return result;
+       };
+     } else if (elementTypeName == "int") {
+       return [](Context* c, JNIEnv* env, jvalue v) {
+         if (!v.l) return JS_NULL;
+         JSValue result = JS_NewArray(c->jsContext);
+-        auto elements = env->GetIntArrayElements(static_cast<jintArray >(v.l), nullptr);
++        if (JS_IsException(result)) return result;
++        auto elements = env->GetIntArrayElements(static_cast<jintArray>(v.l), nullptr);
++        if (!elements || env->ExceptionCheck()) {
++          JS_FreeValue(c->jsContext, result);
++          return c->throwJavaExceptionFromJs(env);
++        }
+         const auto length = env->GetArrayLength(static_cast<jarray>(v.l));
+-        for (jsize i = 0; i < length && !env->ExceptionCheck(); i++) {
+-          JS_SetPropertyUint32(c->jsContext, result, i, JS_NewInt32(c->jsContext, elements[i]));
++        bool failed = false;
++        for (jsize i = 0; i < length; ++i) {
++          if (JS_SetPropertyUint32(c->jsContext, result, i, JS_NewInt32(c->jsContext, elements[i])) < 0) {
++            failed = true;
++            break;
++          }
+         }
+         env->ReleaseIntArrayElements(static_cast<jintArray>(v.l), elements, JNI_ABORT);
+         if (env->ExceptionCheck()) {
+-          c->throwJavaExceptionFromJs(env);
+-        }
++          JS_FreeValue(c->jsContext, result);
++          return c->throwJavaExceptionFromJs(env);
++        }
++        if (failed) { JS_FreeValue(c->jsContext, result); return JS_EXCEPTION; }
+         return result;
+       };
+     } else if (elementTypeName == "boolean") {
+       return [](Context* c, JNIEnv* env, jvalue v) {
+         if (!v.l) return JS_NULL;
+         JSValue result = JS_NewArray(c->jsContext);
++        if (JS_IsException(result)) return result;
+         auto elements = env->GetBooleanArrayElements(static_cast<jbooleanArray>(v.l), nullptr);
++        if (!elements || env->ExceptionCheck()) {
++          JS_FreeValue(c->jsContext, result);
++          return c->throwJavaExceptionFromJs(env);
++        }
+         const auto length = env->GetArrayLength(static_cast<jarray>(v.l));
+-        for (jsize i = 0; i < length && !env->ExceptionCheck(); i++) {
+-          JS_SetPropertyUint32(c->jsContext, result, i, JS_NewBool(c->jsContext, elements[i]));
++        bool failed = false;
++        for (jsize i = 0; i < length; ++i) {
++          if (JS_SetPropertyUint32(c->jsContext, result, i, JS_NewBool(c->jsContext, elements[i])) < 0) {
++            failed = true;
++            break;
++          }
+         }
+         env->ReleaseBooleanArrayElements(static_cast<jbooleanArray>(v.l), elements, JNI_ABORT);
+         if (env->ExceptionCheck()) {
+-          c->throwJavaExceptionFromJs(env);
+-        }
++          JS_FreeValue(c->jsContext, result);
++          return c->throwJavaExceptionFromJs(env);
++        }
++        if (failed) { JS_FreeValue(c->jsContext, result); return JS_EXCEPTION; }
+         return result;
+       };
+     } else {
+       auto converter = getJavaToJsConverter(env, elementType, true);
++      if (env->ExceptionCheck() || !converter) return {};
+       return [converter](Context* c, JNIEnv* env, jvalue v) {
+         if (!v.l) return JS_NULL;
+         JSValue result = JS_NewArray(c->jsContext);
+-        jvalue element;
++        if (JS_IsException(result)) return result;
+         const auto length = env->GetArrayLength(static_cast<jarray>(v.l));
+-        for (jsize i = 0; i < length && !env->ExceptionCheck(); i++) {
+-          element.l = env->GetObjectArrayElement(static_cast<jobjectArray >(v.l), i);
+-          if (!env->ExceptionCheck()) {
+-            JS_SetPropertyUint32(c->jsContext, result, i, converter(c, env, element));
++        for (jsize i = 0; i < length; ++i) {
++          jvalue element = {};
++          element.l = env->GetObjectArrayElement(static_cast<jobjectArray>(v.l), i);
++          if (env->ExceptionCheck()) {
++            JS_FreeValue(c->jsContext, result);
++            return c->throwJavaExceptionFromJs(env);
+           }
++          JSValue converted = converter(c, env, element);
+           env->DeleteLocalRef(element.l);
+-        }
+-        if (env->ExceptionCheck()) {
+-          c->throwJavaExceptionFromJs(env);
++          if (env->ExceptionCheck() || JS_IsException(converted)) {
++            JS_FreeValue(c->jsContext, converted);
++            JS_FreeValue(c->jsContext, result);
++            return env->ExceptionCheck() ? c->throwJavaExceptionFromJs(env) : JS_EXCEPTION;
++          }
++          if (JS_SetPropertyUint32(c->jsContext, result, i, converted) < 0) {
++            JS_FreeValue(c->jsContext, result);
++            return JS_EXCEPTION;
++          }
+         }
+         return result;
+       };
+@@ -425,21 +549,24 @@
+     };
+   } else if (typeName == "java.lang.Double" || (typeName == "double" && boxed)) {
+     return [](Context* c, JNIEnv* env, jvalue v) {
+-      return v.l != nullptr
+-             ? JS_NewFloat64(c->jsContext, env->CallDoubleMethod(v.l, c->doubleGetValue))
+-             : JS_NULL;
++      if (!v.l) return JS_NULL;
++      jdouble value = env->CallDoubleMethod(v.l, c->doubleGetValue);
++      if (env->ExceptionCheck()) return c->throwJavaExceptionFromJs(env);
++      return JS_NewFloat64(c->jsContext, value);
+     };
+   } else if (typeName == "java.lang.Integer" || (typeName == "int" && boxed)) {
+     return [](Context* c, JNIEnv* env, jvalue v) {
+-      return v.l != nullptr
+-             ? JS_NewInt32(c->jsContext, env->CallIntMethod(v.l, c->integerGetValue))
+-             : JS_NULL;
++      if (!v.l) return JS_NULL;
++      jint value = env->CallIntMethod(v.l, c->integerGetValue);
++      if (env->ExceptionCheck()) return c->throwJavaExceptionFromJs(env);
++      return JS_NewInt32(c->jsContext, value);
+     };
+   } else if (typeName == "java.lang.Boolean" || (typeName == "boolean" && boxed)) {
+     return [](Context* c, JNIEnv* env, jvalue v) {
+-      return v.l != nullptr
+-             ? JS_NewBool(c->jsContext, env->CallBooleanMethod(v.l, c->booleanGetValue))
+-             : JS_NULL;
++      if (!v.l) return JS_NULL;
++      jboolean value = env->CallBooleanMethod(v.l, c->booleanGetValue);
++      if (env->ExceptionCheck()) return c->throwJavaExceptionFromJs(env);
++      return JS_NewBool(c->jsContext, value);
+     };
+   } else if (typeName == "double") {
+     return [](Context* c, JNIEnv* env, jvalue v) {
+@@ -456,7 +583,12 @@
+   } else if (typeName == "java.lang.Object") {
+     return [](Context* c, JNIEnv* env, jvalue v) {
+       if (!v.l) return JS_NULL;
+-      return c->getJavaToJsConverter(env, env->GetObjectClass(v.l), true)(c, env, v);
++      auto type = env->GetObjectClass(v.l);
++      if (!type || env->ExceptionCheck()) return c->throwJavaExceptionFromJs(env);
++      auto converter = c->getJavaToJsConverter(env, type, true);
++      env->DeleteLocalRef(type);
++      if (env->ExceptionCheck()) return c->throwJavaExceptionFromJs(env);
++      return converter(c, env, v);
+     };
+   } else if (typeName == "void") {
+     return [](Context*, JNIEnv* env, jvalue) {
+@@ -474,14 +606,20 @@
+
+ Context::JavaScriptToJava
+ Context::getJsToJavaConverter(JNIEnv* env, jclass type, bool boxed) {
++  JniLocalFrame frame(env);
++  if (!frame.ready()) return {};
+   const auto typeName = getName(env, type);
++  if (env->ExceptionCheck()) return {};
+   if (!typeName.empty() && typeName[0] == '[') {
+     // type is an array.
+-    const jmethodID method = env->GetMethodID(env->GetObjectClass(type),
+-                                              "getComponentType",
+-                                              "()Ljava/lang/Class;");
++    auto typeClass = env->GetObjectClass(type);
++    if (!typeClass || env->ExceptionCheck()) return {};
++    const jmethodID method = env->GetMethodID(typeClass, "getComponentType", "()Ljava/lang/Class;");
++    if (!method || env->ExceptionCheck()) return {};
+     auto elementType = static_cast<jclass>(env->CallObjectMethod(type, method));
++    if (env->ExceptionCheck() || !elementType) return {};
+     const auto elementTypeName = getName(env, elementType);
++    if (env->ExceptionCheck()) return {};
+     if (elementTypeName == "double") {
+       return [](Context* c, JNIEnv* env, const JSValueConst& v) {
+         jvalue result;
+@@ -493,7 +631,7 @@
+         } else {
+           int length = 0;
+           auto jsLength = JS_GetPropertyStr(c->jsContext, v, "length");
+-          if (JS_ToInt32(c->jsContext, &length, jsLength)) {
++          if (JS_IsException(jsLength) || JS_ToInt32(c->jsContext, &length, jsLength)) {
+             result.l = nullptr;
+             c->throwJsException(env, jsLength);
+           } else {
+@@ -501,7 +639,9 @@
+             for (int i = 0; i < length && !env->ExceptionCheck(); i++) {
+               double element;
+               auto jsElement = JS_GetPropertyUint32(c->jsContext, v, i);
+-              if (!JS_IsNumber(jsElement)) {
++              if (JS_IsException(jsElement)) {
++                c->throwJsException(env, jsElement);
++              } else if (!JS_IsNumber(jsElement)) {
+                 const auto str = JS_ToCString(c->jsContext, jsElement);
+                 throwJavaException(env, "java/lang/IllegalArgumentException",
+                                    "Cannot convert value %s to double", str);
+@@ -529,7 +669,7 @@
+         } else {
+           int length = 0;
+           auto jsLength = JS_GetPropertyStr(c->jsContext, v, "length");
+-          if (JS_ToInt32(c->jsContext, &length, jsLength)) {
++          if (JS_IsException(jsLength) || JS_ToInt32(c->jsContext, &length, jsLength)) {
+             result.l = nullptr;
+             c->throwJsException(env, jsLength);
+           } else {
+@@ -537,7 +677,9 @@
+             for (int i = 0; i < length && !env->ExceptionCheck(); i++) {
+               int element;
+               auto jsElement = JS_GetPropertyUint32(c->jsContext, v, i);
+-              if (JS_VALUE_GET_TAG(jsElement) != JS_TAG_INT) {
++              if (JS_IsException(jsElement)) {
++                c->throwJsException(env, jsElement);
++              } else if (JS_VALUE_GET_TAG(jsElement) != JS_TAG_INT) {
+                 const auto str = JS_ToCString(c->jsContext, jsElement);
+                 throwJavaException(env, "java/lang/IllegalArgumentException",
+                                    "Cannot convert value %s to int", str);
+@@ -565,14 +707,16 @@
+         } else {
+           int length = 0;
+           auto jsLength = JS_GetPropertyStr(c->jsContext, v, "length");
+-          if (JS_ToInt32(c->jsContext, &length, jsLength)) {
++          if (JS_IsException(jsLength) || JS_ToInt32(c->jsContext, &length, jsLength)) {
+             result.l = nullptr;
+             c->throwJsException(env, jsLength);
+           } else {
+             result.l = env->NewBooleanArray(length);
+             for (int i = 0; i < length && !env->ExceptionCheck(); i++) {
+               auto jsElement = JS_GetPropertyUint32(c->jsContext, v, i);
+-              if (!JS_IsBool(jsElement)) {
++              if (JS_IsException(jsElement)) {
++                c->throwJsException(env, jsElement);
++              } else if (!JS_IsBool(jsElement)) {
+                 const auto str = JS_ToCString(c->jsContext, jsElement);
+                 throwJavaException(env, "java/lang/IllegalArgumentException",
+                                    "Cannot convert value %s to boolean", str);
+@@ -595,7 +739,9 @@
+       };
+     } else {
+       auto converter = getJsToJavaConverter(env, elementType, true);
++      if (env->ExceptionCheck() || !converter) return {};
+       auto elementTypeGlobalRef = getGlobalRef(env, elementType);
++      if (env->ExceptionCheck() || !elementTypeGlobalRef) return {};
+       return [converter, elementTypeGlobalRef](Context* c, JNIEnv* env,
+                                                const JSValueConst& v) {
+         jvalue result;
+@@ -607,7 +753,7 @@
+         } else {
+           int length = 0;
+           auto jsLength = JS_GetPropertyStr(c->jsContext, v, "length");
+-          if (JS_ToInt32(c->jsContext, &length, jsLength)) {
++          if (JS_IsException(jsLength) || JS_ToInt32(c->jsContext, &length, jsLength)) {
+             result.l = nullptr;
+             c->throwJsException(env, jsLength);
+           } else {
+@@ -616,8 +762,11 @@
+               auto jsElement = JS_GetPropertyUint32(c->jsContext, v, i);
+               jvalue element = converter(c, env, jsElement);
+               JS_FreeValue(c->jsContext, jsElement);
++              if (!env->ExceptionCheck()) {
++                env->SetObjectArrayElement(static_cast<jobjectArray>(result.l), i, element.l);
++              }
++              env->DeleteLocalRef(element.l);
+               if (env->ExceptionCheck()) break;
+-              env->SetObjectArrayElement(static_cast<jobjectArray>(result.l), i, element.l);
+             }
+           }
+           JS_FreeValue(c->jsContext, jsLength);
+@@ -788,57 +937,103 @@
+
+ void Context::throwJsException(JNIEnv* env, const JSValue& value) const {
+   JSValue exceptionValue = JS_GetException(jsContext);
+-
+-  JSValue messageValue = JS_GetPropertyStr(jsContext, exceptionValue, "message");
+-  JSValue stackValue = JS_GetPropertyStr(jsContext, exceptionValue, "stack");
+-
+-  // If the JS does a `throw 2;`, there won't be a message property.
+-  jstring message = toJavaString(env,
+-                                 JS_IsUndefined(messageValue) ? exceptionValue : messageValue);
++  JSValue messageValue = JS_UNDEFINED;
++  JSValue stackValue = JS_UNDEFINED;
++  JSValue token = JS_UNDEFINED;
++  JniLocalFrame frame(env);
++  auto propagate = [&]() {
++    if (!frame.ready()) return;
++    token = JS_IsObject(exceptionValue)
++        ? JS_GetProperty(jsContext, exceptionValue, javaExceptionKey) : JS_UNDEFINED;
++    if (JS_IsException(token)) {
++      JS_FreeValue(jsContext, JS_GetException(jsContext));
++      throwJsExceptionFmt(env, this, "Cannot read JavaScript exception cause");
++      return;
++    }
++    auto cause = javaExceptionClassId
++        ? static_cast<jthrowable>(JS_GetOpaque(token, javaExceptionClassId)) : nullptr;
++    jobject exception = cause ? env->NewLocalRef(cause) : nullptr;
++    if (env->ExceptionCheck()) return;
++    stackValue = JS_IsObject(exceptionValue)
++        ? JS_GetPropertyStr(jsContext, exceptionValue, "stack") : JS_UNDEFINED;
++    if (JS_IsException(stackValue)) {
++      JS_FreeValue(jsContext, JS_GetException(jsContext));
++      throwJsExceptionFmt(env, this, "Cannot read JavaScript exception stack");
++      return;
++    }
++    jstring stack = toJavaString(env, stackValue);
++    if (env->ExceptionCheck()) return;
++    if (cause) {
++      const jmethodID addStack = env->GetStaticMethodID(quickJsExceptionClass,
++          "addJavaScriptStack", "(Ljava/lang/Throwable;Ljava/lang/String;)V");
++      if (!addStack || env->ExceptionCheck()) return;
++      env->CallStaticVoidMethod(quickJsExceptionClass, addStack, exception, stack);
++      if (env->ExceptionCheck()) return;
++    } else {
++      messageValue = JS_IsObject(exceptionValue)
++          ? JS_GetPropertyStr(jsContext, exceptionValue, "message") : JS_UNDEFINED;
++      if (JS_IsException(messageValue)) {
++        JS_FreeValue(jsContext, JS_GetException(jsContext));
++        throwJsExceptionFmt(env, this, "Cannot read JavaScript exception message");
++        return;
++      }
++      jstring message = toJavaString(env,
++          JS_IsUndefined(messageValue) ? exceptionValue : messageValue);
++      if (env->ExceptionCheck()) return;
++      exception = env->NewObject(quickJsExceptionClass, quickJsExceptionConstructor, message, stack);
++      if (env->ExceptionCheck() || !exception) return;
++    }
++    env->Throw(static_cast<jthrowable>(exception));
++  };
++  propagate();
++  JS_FreeValue(jsContext, token);
+   JS_FreeValue(jsContext, messageValue);
+-
+-  jstring stack = toJavaString(env, stackValue);
+   JS_FreeValue(jsContext, stackValue);
+   JS_FreeValue(jsContext, exceptionValue);
+-
+-  jthrowable cause = static_cast<jthrowable>(JS_GetContextOpaque(jsContext));
+-  JS_SetContextOpaque(jsContext, nullptr);
+-
+-  jobject exception;
+-  if (cause) {
+-    exception = env->NewLocalRef(cause);
++}
++
++JSValue Context::throwJavaExceptionFromJs(JNIEnv* env) const {
++  auto exception = env->ExceptionOccurred();
++  if (!exception) return JS_ThrowInternalError(jsContext, "Missing Java exception");
++  env->ExceptionClear();
++  auto cause = static_cast<jthrowable>(env->NewGlobalRef(exception));
++  env->DeleteLocalRef(exception);
++  if (!cause || env->ExceptionCheck()) return JS_ThrowOutOfMemory(jsContext);
++  // Registration is per runtime, just like the ordinary Java object proxy.
++  auto context = const_cast<Context*>(this);
++  if (context->javaExceptionClassId == 0) {
++    JS_NewClassID(&context->javaExceptionClassId);
++    JSClassDef classDef = {};
++    classDef.class_name = "QuickJsJavaException";
++    classDef.finalizer = javaExceptionFinalize;
++    if (JS_NewClass(jsRuntime, context->javaExceptionClassId, &classDef)) {
++      context->javaExceptionClassId = 0;
++      env->DeleteGlobalRef(cause);
++      return JS_ThrowOutOfMemory(jsContext);
++    }
++  }
++  JSValue token = JS_NewObjectClass(jsContext, javaExceptionClassId);
++  if (JS_IsException(token)) {
+     env->DeleteGlobalRef(cause);
+-
+-    // add the JavaScript stack to this exception.
+-    const jmethodID addJavaScriptStack =
+-        env->GetStaticMethodID(quickJsExceptionClass,
+-                               "addJavaScriptStack",
+-                               "(Ljava/lang/Throwable;Ljava/lang/String;)V");
+-    env->CallStaticVoidMethod(quickJsExceptionClass, addJavaScriptStack, exception,
+-                              stack);
+-  } else {
+-    exception = env->NewObject(quickJsExceptionClass,
+-                               quickJsExceptionConstructor,
+-                               message,
+-                               stack);
+-  }
+-
+-  env->DeleteLocalRef(stack);
+-  env->DeleteLocalRef(message);
+-
+-  env->Throw(static_cast<jthrowable>(exception));
+-}
+-
+-JSValue Context::throwJavaExceptionFromJs(JNIEnv* env) const {
+-  assert(env->ExceptionCheck()); // There must be something to throw.
+-  assert(JS_GetContextOpaque(jsContext) == nullptr); // There can't be a pending thrown exception.
+-  auto exception = env->ExceptionOccurred();
+-  env->ExceptionClear();
+-  JS_SetContextOpaque(jsContext, env->NewGlobalRef(exception));
+-  return JS_ThrowInternalError(jsContext, "Java Exception");
++    return token;
++  }
++  JS_SetOpaque(token, cause);
++  JS_ThrowInternalError(jsContext, "Java Exception");
++  JSValue error = JS_GetException(jsContext);
++  if (!JS_IsObject(error)) {
++    JS_FreeValue(jsContext, token);
++    return JS_Throw(jsContext, error);
++  }
++  // DefinePropertyValue consumes token, including on failure.
++  if (JS_DefinePropertyValue(jsContext, error, javaExceptionKey, token, 0) < 0) {
++    JS_FreeValue(jsContext, error);
++    return JS_EXCEPTION;
++  }
++  return JS_Throw(jsContext, error);
+ }
+
+ JNIEnv* Context::getEnv() const {
++  if (!javaVm) return nullptr;
+   JNIEnv* env = nullptr;
+   javaVm->GetEnv(reinterpret_cast<void**>(&env), jniVersion);
+   if (env) {
+@@ -871,13 +1066,16 @@
+ }
+
+ jclass Context::getGlobalRef(JNIEnv* env, jclass clazz) {
++  if (env->ExceptionCheck()) return nullptr;
+   auto name = getName(env, clazz);
++  if (env->ExceptionCheck()) return nullptr;
+   auto i = globalReferences.find(name);
+   if (i != globalReferences.end()) {
+     return i->second;
+   }
+
+   auto globalRef = static_cast<jclass>(env->NewGlobalRef(clazz));
++  if (!globalRef || env->ExceptionCheck()) return nullptr;
+   globalReferences[name] = globalRef;
+   return globalRef;
+ }
+@@ -910,7 +1108,9 @@
+   size_t utf8Length = 0;
+   const char* string = JS_ToCStringLen(jsContext, &utf8Length, value);
+   if (!string) {
+-    throwJavaException(env, "java/lang/OutOfMemoryError", "QuickJS string conversion failed");
++    JSValue failure = JS_GetException(jsContext);
++    JS_FreeValue(jsContext, failure);
++    throwJsExceptionFmt(env, this, "JavaScript string conversion failed");
+     return nullptr;
+   }
+   if (utf8Length > static_cast<size_t>(INT32_MAX)) {
+diff --git a/quickjs/common/native/Context.h b/quickjs/common/native/Context.h
+--- a/quickjs/common/native/Context.h
++++ b/quickjs/common/native/Context.h
+@@ -26,6 +26,20 @@
+ class JSRuntime;
+ class JSContext;
+ class JsObjectProxy;
++
++// A local frame owns temporary JNI references on every early-return path.
++class JniLocalFrame {
++public:
++  explicit JniLocalFrame(JNIEnv* env, jint capacity = 16)
++      : env(env), pushed(!env->ExceptionCheck() && env->PushLocalFrame(capacity) == JNI_OK) {}
++  ~JniLocalFrame() { if (pushed) env->PopLocalFrame(nullptr); }
++  bool ready() const { return pushed; }
++  JniLocalFrame(const JniLocalFrame&) = delete;
++  JniLocalFrame& operator=(const JniLocalFrame&) = delete;
++private:
++  JNIEnv* env;
++  bool pushed;
++};
+
+ class Context {
+ public:
+@@ -60,6 +74,8 @@
+   JSRuntime *jsRuntime;
+   JSContext *jsContext;
+   JSClassID jsClassId;
++  JSClassID javaExceptionClassId;
++  JSAtom javaExceptionKey;
+   jclass booleanClass;
+   jclass integerClass;
+   jclass doubleClass;
+diff --git a/quickjs/common/native/JavaMethodProxy.cpp b/quickjs/common/native/JavaMethodProxy.cpp
+--- a/quickjs/common/native/JavaMethodProxy.cpp
++++ b/quickjs/common/native/JavaMethodProxy.cpp
+@@ -20,20 +20,29 @@
+ #include "ExceptionThrowers.h"
+
+ JavaMethodProxy::JavaMethodProxy(Context* context, JNIEnv* env, jobject method)
+-    : name(getName(env, method)) {
++    : name(getName(env, method)), isVarArgs(false) {
++  JniLocalFrame frame(env);
++  if (!frame.ready()) return;
+   auto methodId = env->FromReflectedMethod(method);
++  if (!methodId || env->ExceptionCheck()) return;
+   jclass methodClass = env->GetObjectClass(method);
++  if (!methodClass || env->ExceptionCheck()) return;
+
+   const jmethodID isVarArgsMethod = env->GetMethodID(methodClass, "isVarArgs", "()Z");
++  if (!isVarArgsMethod || env->ExceptionCheck()) return;
+   isVarArgs = env->CallBooleanMethod(method, isVarArgsMethod);
++  if (env->ExceptionCheck()) return;
+
+   const jmethodID getParameterTypes = env->GetMethodID(methodClass, "getParameterTypes",
+                                                        "()[Ljava/lang/Class;");
++  if (!getParameterTypes || env->ExceptionCheck()) return;
+   jobjectArray parameterTypes =
+       static_cast<jobjectArray>(env->CallObjectMethod(method, getParameterTypes));
++  if (env->ExceptionCheck() || !parameterTypes) return;
+   const jsize numArgs = env->GetArrayLength(parameterTypes);
+   for (jsize i = 0; i < numArgs && !env->ExceptionCheck(); ++i) {
+     auto parameterType = env->GetObjectArrayElement(parameterTypes, i);
++    if (env->ExceptionCheck()) return;
+     argumentLoaders.push_back(
+         context->getJsToJavaConverter(env, static_cast<jclass>(parameterType), false));
+     env->DeleteLocalRef(parameterType);
+@@ -42,12 +51,15 @@
+   if (!env->ExceptionCheck()) {
+     const jmethodID getReturnType =
+         env->GetMethodID(methodClass, "getReturnType", "()Ljava/lang/Class;");
++    if (!getReturnType || env->ExceptionCheck()) return;
+     auto returnTypeObject = env->CallObjectMethod(method, getReturnType);
++    if (env->ExceptionCheck() || !returnTypeObject) return;
+     auto resultLoader =
+         context->getJavaToJsConverter(env, static_cast<jclass>(returnTypeObject), false);
+
+     if (!env->ExceptionCheck()) {
+       auto returnTypeName = getName(env, returnTypeObject);
++      if (env->ExceptionCheck()) return;
+       if (returnTypeName == "void") {
+         javaCaller = [methodId, resultLoader](Context* context, JNIEnv* env, jobject javaThis,
+                                               const jvalue* args) {
+@@ -125,13 +137,14 @@
+
+ JSValue
+ JavaMethodProxy::invoke(Context* context, jobject javaThis, int argc, JSValueConst* argv) const {
++  if (!javaCaller) return JS_ThrowInternalError(context->jsContext, "Incomplete Java method proxy");
+   const auto minArgs = isVarArgs ? argumentLoaders.size() - 1 : argumentLoaders.size();
+   if (minArgs > argc || (!isVarArgs && minArgs < argc)) {
+     return JS_ThrowRangeError(context->jsContext, "Wrong number of arguments");
+   }
+
+   auto env = context->getEnv();
+-  env->PushLocalFrame(argc + 1);
++  if (env->PushLocalFrame(argc + 1) != JNI_OK) return context->throwJavaExceptionFromJs(env);
+   jvalue args[argumentLoaders.size()];
+   for (int i = 0; i < minArgs; i++) {
+     args[i] = argumentLoaders[i](context, env, argv[i]);
+diff --git a/quickjs/common/native/JavaObjectProxy.cpp b/quickjs/common/native/JavaObjectProxy.cpp
+--- a/quickjs/common/native/JavaObjectProxy.cpp
++++ b/quickjs/common/native/JavaObjectProxy.cpp
+@@ -21,7 +21,11 @@
+
+ JavaObjectProxy::JavaObjectProxy(Context* c, JNIEnv* env, const char* name, jobject object,
+                                  jobjectArray methods, JSValueConst proxy)
+-    : context(c), name(name), javaThis(env->NewGlobalRef(object)) {
++    : context(c), name(name), javaThis(nullptr) {
++  JniLocalFrame frame(env);
++  if (!frame.ready()) return;
++  javaThis = env->NewGlobalRef(object);
++  if (!javaThis || env->ExceptionCheck()) return;
+   const auto numMethods = env->GetArrayLength(methods);
+   functions.resize(numMethods);
+   auto f = functions.data();
+@@ -31,19 +35,29 @@
+       break;
+     }
+     proxies.emplace_back(context, env, method);
++    if (env->ExceptionCheck()) { env->DeleteLocalRef(method); break; }
+     const auto& proxyMethod = proxies.back();
+-    f[i] = JS_CFUNC_MAGIC_DEF(strdup(proxyMethod.name.c_str()), static_cast<uint8_t>(proxyMethod.numArgs()),
++    char* functionName = strdup(proxyMethod.name.c_str());
++    if (!functionName) {
++      env->DeleteLocalRef(method);
++      throwJavaException(env, "java/lang/OutOfMemoryError", "Cannot allocate Java method name");
++      break;
++    }
++    f[i] = JS_CFUNC_MAGIC_DEF(functionName, static_cast<uint8_t>(proxyMethod.numArgs()),
+                               Context::jsCall, static_cast<short>(i));
+     env->DeleteLocalRef(method);
+   }
+
+   if (!env->ExceptionCheck()) {
+-    JS_SetPropertyFunctionList(context->jsContext, proxy, functions.data(), functions.size());
++    if (JS_SetPropertyFunctionList(context->jsContext, proxy, functions.data(), functions.size()) < 0) {
++      context->throwJsException(env, JS_EXCEPTION);
++    }
+   }
+ }
+
+ JavaObjectProxy::~JavaObjectProxy() {
+-  context->getEnv()->DeleteGlobalRef(javaThis);
++  auto env = context->getEnv();
++  if (env && javaThis) env->DeleteGlobalRef(javaThis);
+   for (auto& f : functions) {
+     std::free(const_cast<char*>(f.name));
+   }
+@@ -51,7 +65,7 @@
+
+ JSValue
+ JavaObjectProxy::call(int magic, int argc, JSValueConst* argv) const {
+-  if (magic < proxies.size()) {
++  if (magic >= 0 && static_cast<size_t>(magic) < proxies.size()) {
+     return proxies[magic].invoke(context, javaThis, argc, argv);
+   } else {
+     return JS_ThrowInternalError(context->jsContext, "Function not found");
+diff --git a/quickjs/common/native/JsMethodProxy.cpp b/quickjs/common/native/JsMethodProxy.cpp
+--- a/quickjs/common/native/JsMethodProxy.cpp
++++ b/quickjs/common/native/JsMethodProxy.cpp
+@@ -19,25 +19,35 @@
+ #include "Context.h"
+
+ JsMethodProxy::JsMethodProxy(Context* context, JNIEnv* env, const char* name, jobject method)
+-    : name(name), methodId(env->FromReflectedMethod(method)) {
++    : name(name), methodId(env->ExceptionCheck() ? nullptr : env->FromReflectedMethod(method)), isVarArgs(false) {
++  JniLocalFrame frame(env);
++  if (!frame.ready() || !methodId) return;
+   const jclass methodClass = env->GetObjectClass(method);
++  if (!methodClass || env->ExceptionCheck()) return;
+
+   const jmethodID getReturnType =
+       env->GetMethodID(methodClass, "getReturnType", "()Ljava/lang/Class;");
++  if (!getReturnType || env->ExceptionCheck()) return;
+   const auto returnedClass = static_cast<jclass>(env->CallObjectMethod(method, getReturnType));
++  if (env->ExceptionCheck() || !returnedClass) return;
+   resultLoader = context->getJsToJavaConverter(env, returnedClass, true);
+   env->DeleteLocalRef(returnedClass);
+   if (!env->ExceptionCheck()) {
+     const jmethodID isVarArgsMethod = env->GetMethodID(methodClass, "isVarArgs", "()Z");
++    if (!isVarArgsMethod || env->ExceptionCheck()) return;
+     isVarArgs = env->CallBooleanMethod(method, isVarArgsMethod);
++    if (env->ExceptionCheck()) return;
+
+     const jmethodID getParameterTypes =
+         env->GetMethodID(methodClass, "getParameterTypes", "()[Ljava/lang/Class;");
++    if (!getParameterTypes || env->ExceptionCheck()) return;
+     jobjectArray parameterTypes =
+         static_cast<jobjectArray>(env->CallObjectMethod(method, getParameterTypes));
++    if (env->ExceptionCheck() || !parameterTypes) return;
+     const jsize numArgs = env->GetArrayLength(parameterTypes);
+     for (jsize i = 0; i < numArgs && !env->ExceptionCheck(); ++i) {
+       auto parameterType = env->GetObjectArrayElement(parameterTypes, i);
++      if (env->ExceptionCheck()) return;
+       argumentLoaders.push_back(
+           context->getJavaToJsConverter(env, static_cast<jclass>(parameterType), true));
+       env->DeleteLocalRef(parameterType);
+@@ -48,44 +58,48 @@
+ }
+
+ jobject JsMethodProxy::call(Context* context, JNIEnv* env, JSValue thisPointer, jobjectArray args) const {
++  if (env->ExceptionCheck()) return nullptr;
+   const auto totalArgs = std::min<int>(argumentLoaders.size(), args ? env->GetArrayLength(args) : 0);
+   std::vector<JSValue> arguments;
+-  int numArgs;
+-  jvalue arg;
+-  for (numArgs = 0; numArgs < totalArgs && !env->ExceptionCheck(); numArgs++) {
+-    arg.l = env->GetObjectArrayElement(args, numArgs);
+-    if (!isVarArgs || numArgs < totalArgs - 1) {
+-      arguments.push_back(argumentLoaders[numArgs](context, env, arg));
++  for (int index = 0; index < totalArgs && !env->ExceptionCheck(); ++index) {
++    jvalue argument = {};
++    argument.l = env->GetObjectArrayElement(args, index);
++    if (env->ExceptionCheck()) break;
++    JSValue converted = argumentLoaders[index](context, env, argument);
++    env->DeleteLocalRef(argument.l);
++    if (env->ExceptionCheck()) { JS_FreeValue(context->jsContext, converted); break; }
++    if (JS_IsException(converted)) {
++      context->throwJsException(env, converted);
++      break;
++    }
++    if (isVarArgs && index == totalArgs - 1 && JS_IsArray(context->jsContext, converted)) {
++      JSValue length = JS_GetPropertyStr(context->jsContext, converted, "length");
++      int count = 0;
++      if (JS_ToInt32(context->jsContext, &count, length)) {
++        context->throwJsException(env, JS_EXCEPTION);
++      } else {
++        for (int i = 0; i < count; ++i) {
++          JSValue value = JS_GetPropertyUint32(context->jsContext, converted, i);
++          if (JS_IsException(value)) { context->throwJsException(env, value); break; }
++          arguments.push_back(value);
++        }
++      }
++      JS_FreeValue(context->jsContext, length);
++      JS_FreeValue(context->jsContext, converted);
+     } else {
+-      auto varArgs = argumentLoaders[numArgs](context, env, arg);
+-      if (JS_IsArray(context->jsContext, varArgs)) {
+-        auto len = JS_GetPropertyStr(context->jsContext, varArgs, "length");
+-        for (int i = 0, e = JS_VALUE_GET_INT(len); i < e; i++) {
+-          arguments.push_back(JS_GetPropertyUint32(context->jsContext, varArgs, i));
+-        }
+-        JS_FreeValue(context->jsContext, len);
+-        JS_FreeValue(context->jsContext, varArgs);
+-      } else {
+-        arguments.push_back(varArgs);
+-      }
++      arguments.push_back(converted);
+     }
+-    env->DeleteLocalRef(arg.l);
+   }
+-
+-  jobject result;
++  jobject result = nullptr;
+   if (!env->ExceptionCheck()) {
+-    auto property = JS_NewAtom(context->jsContext, name.c_str());
+-    JSValue callResult = JS_Invoke(context->jsContext, thisPointer, property, arguments.size(),
+-                                   arguments.data());
++    const auto property = JS_NewAtom(context->jsContext, name.c_str());
++    JSValue value = property == JS_ATOM_NULL ? JS_EXCEPTION
++        : JS_Invoke(context->jsContext, thisPointer, property, arguments.size(), arguments.data());
+     JS_FreeAtom(context->jsContext, property);
+-    result = resultLoader(context, env, callResult).l;
+-    JS_FreeValue(context->jsContext, callResult);
+-  } else {
+-    result = nullptr;
++    if (JS_IsException(value)) context->throwJsException(env, value);
++    else result = resultLoader(context, env, value).l;
++    JS_FreeValue(context->jsContext, value);
+   }
+-  for (JSValue argument : arguments) {
+-    JS_FreeValue(context->jsContext, argument);
+-  }
+-
++  for (JSValue argument : arguments) JS_FreeValue(context->jsContext, argument);
+   return result;
+ }
+diff --git a/quickjs/common/native/JsObjectProxy.cpp b/quickjs/common/native/JsObjectProxy.cpp
+--- a/quickjs/common/native/JsObjectProxy.cpp
++++ b/quickjs/common/native/JsObjectProxy.cpp
+@@ -30,28 +30,25 @@
+ }
+
+ jobject JsObjectProxy::call(Context *context, JNIEnv* env, jobject method, jobjectArray args) const {
++  if (env->ExceptionCheck()) return nullptr;
++  const jmethodID methodId = env->FromReflectedMethod(method);
++  if (!methodId || env->ExceptionCheck()) return nullptr;
+   JSValue global = JS_GetGlobalObject(context->jsContext);
+   JSValue thisPointer = JS_GetPropertyStr(context->jsContext, global, name.c_str());
+-
+-  const JsMethodProxy *methodProxy = nullptr;
+-  for (auto m : methods) {
+-    if (env->FromReflectedMethod(method) == m->methodId) {
+-      methodProxy = m;
+-      break;
+-    }
++  jobject result = nullptr;
++  const JsMethodProxy* methodProxy = nullptr;
++  for (auto candidate : methods) {
++    if (methodId == candidate->methodId) { methodProxy = candidate; break; }
+   }
+-
+-  jobject result;
+-  if (methodProxy) {
++  if (JS_IsException(thisPointer)) {
++    context->throwJsException(env, thisPointer);
++  } else if (methodProxy) {
+     result = methodProxy->call(context, env, thisPointer, args);
+   } else {
+-    const jclass methodClass = env->GetObjectClass(method);
+-    const jmethodID getName = env->GetMethodID(methodClass, "getName", "()Ljava/lang/String;");
+-    jstring methodName = static_cast<jstring>(env->CallObjectMethod(method, getName));
+-    const char *methodNameStr = env->GetStringUTFChars(methodName, 0);
+-    throwJsExceptionFmt(env, context, "Could not find method %s.%s", name.c_str(), methodNameStr);
+-    env->ReleaseStringUTFChars(methodName, methodNameStr);
+-    result = nullptr;
++    const auto methodName = getName(env, method);
++    if (!env->ExceptionCheck()) {
++      throwJsExceptionFmt(env, context, "Could not find method %s.%s", name.c_str(), methodName.c_str());
++    }
+   }
+   JS_FreeValue(context->jsContext, thisPointer);
+   JS_FreeValue(context->jsContext, global);
+diff --git a/quickjs/common/native/ExceptionThrowers.cpp b/quickjs/common/native/ExceptionThrowers.cpp
+--- a/quickjs/common/native/ExceptionThrowers.cpp
++++ b/quickjs/common/native/ExceptionThrowers.cpp
+@@ -17,24 +17,33 @@
+ #include "Context.h"
+
+ void throwJavaException(JNIEnv *env, const char *exceptionClass, const char *fmt, ...) {
++  if (env->ExceptionCheck()) return;
+   char msg[512];
+   va_list args;
+   va_start (args, fmt);
+   vsnprintf(msg, sizeof(msg), fmt, args);
+   va_end (args);
+-  env->ThrowNew(env->FindClass(exceptionClass), msg);
++  jclass type = env->FindClass(exceptionClass);
++  if (!type || env->ExceptionCheck()) return;
++  env->ThrowNew(type, msg);
++  env->DeleteLocalRef(type);
+ }
+
+ void throwJsExceptionFmt(JNIEnv *env, const Context *context, const char *fmt, ...) {
++  JniLocalFrame frame(env);
++  if (!frame.ready()) return;
+   char msg[512];
+   va_list args;
+   va_start (args, fmt);
+   vsnprintf(msg, sizeof(msg), fmt, args);
+   va_end (args);
++  jstring message = env->NewStringUTF(msg);
++  if (!message || env->ExceptionCheck()) return;
+   jobject exception = env->NewObject(context->quickJsExceptionClass,
+                                      context->quickJsExceptionConstructor,
+-                                     env->NewStringUTF(msg),
++                                     message,
+                                      NULL);
++  if (!exception || env->ExceptionCheck()) return;
+   env->Throw(static_cast<jthrowable>(exception));
+ }
+
+diff --git a/quickjs/common/native/quickjs-jni.cpp b/quickjs/common/native/quickjs-jni.cpp
+--- a/quickjs/common/native/quickjs-jni.cpp
++++ b/quickjs/common/native/quickjs-jni.cpp
+@@ -22,9 +22,12 @@
+ extern "C" JNIEXPORT jlong JNICALL
+ Java_app_cash_quickjs_QuickJs_createContext(JNIEnv* env, jclass type) {
+   Context* c = new(std::nothrow) Context(env);
+-  if (!c || !c->jsContext || !c->jsRuntime) {
++  if (!c || !c->jsContext || !c->jsRuntime || env->ExceptionCheck()) {
+     delete c;
+     c = nullptr;
++    if (!env->ExceptionCheck()) {
++      throwJavaException(env, "java/lang/OutOfMemoryError", "Cannot allocate QuickJS context");
++    }
+   }
+   return reinterpret_cast<jlong>(c);
+ }

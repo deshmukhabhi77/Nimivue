@@ -1,0 +1,133 @@
+{
+  "production_approved": false,
+  "scope": "Commit-based OSV discovery; static/transitive licenses, archive-only versions, source recovery and runtime review remain open.",
+  "sources": [
+    {
+      "advisories": [],
+      "commit": "41c059e5405c1d982c937767707270ee96c32614",
+      "name": "image",
+      "url": "https://github.com/tachiyomiorg/image-decoder.git"
+    },
+    {
+      "advisories": [],
+      "commit": "7717fce0d85447ef3b2df0cca2e99207c15eeecd",
+      "name": "lcms2",
+      "url": "https://github.com/mm2/Little-CMS.git"
+    },
+    {
+      "advisories": [
+        "OSV-2020-2308",
+        "OSV-2023-1129"
+      ],
+      "commit": "12a259a5882dd99d45ec5fc77e296a3b620d1e2e",
+      "name": "libheif",
+      "url": "https://github.com/strukturag/libheif.git"
+    },
+    {
+      "advisories": [],
+      "commit": "7b4993786d856cbccabfc0ed2f923ba000e326cc",
+      "name": "libjpeg-turbo",
+      "url": "https://github.com/libjpeg-turbo/libjpeg-turbo.git"
+    },
+    {
+      "advisories": [
+        "OSV-2022-608",
+        "OSV-2022-725"
+      ],
+      "commit": "5a7da83447212fe4900fc29ce97430b881caa67e",
+      "name": "libjxl",
+      "url": "https://github.com/libjxl/libjxl.git"
+    },
+    {
+      "advisories": [],
+      "commit": "73695d303670c90e4d506ea89d9901b081385089",
+      "name": "libjxl/testdata",
+      "url": "https://github.com/libjxl/testdata"
+    },
+    {
+      "advisories": [],
+      "commit": "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d",
+      "name": "libjxl/third_party/brotli",
+      "url": "https://github.com/google/brotli"
+    },
+    {
+      "advisories": [],
+      "commit": "6910c9d9165801d8827d628cb72eb7ea9dd538c5",
+      "name": "libjxl/third_party/googletest",
+      "url": "https://github.com/google/googletest"
+    },
+    {
+      "advisories": [],
+      "commit": "457c891775a7397bdb0376bb1031e6e027af1c48",
+      "name": "libjxl/third_party/highway",
+      "url": "https://github.com/google/highway"
+    },
+    {
+      "advisories": [],
+      "commit": "7717fce0d85447ef3b2df0cca2e99207c15eeecd",
+      "name": "libjxl/third_party/lcms",
+      "url": "https://github.com/mm2/Little-CMS.git"
+    },
+    {
+      "advisories": [],
+      "commit": "8ecba3647edb6dd940463fedf38ca33a8e2a73d1",
+      "name": "libjxl/third_party/libjpeg-turbo",
+      "url": "https://github.com/libjpeg-turbo/libjpeg-turbo.git"
+    },
+    {
+      "advisories": [],
+      "commit": "cd952f49f95bb27154ae77dbb103032d95f6e580",
+      "name": "libjxl/third_party/libpng",
+      "url": "https://github.com/pnggroup/libpng.git"
+    },
+    {
+      "advisories": [],
+      "commit": "dd4d9857c58a25713711a46d37385ad23ca2177e",
+      "name": "libjxl/third_party/sjpeg",
+      "url": "https://github.com/webmproject/sjpeg.git"
+    },
+    {
+      "advisories": [],
+      "commit": "96d9171c94b937a1b5f0293de7309ac16311b722",
+      "name": "libjxl/third_party/skcms",
+      "url": "https://github.com/google/skcms"
+    },
+    {
+      "advisories": [],
+      "commit": "99623ef7097352da7993ba614161fd6a311e046e",
+      "name": "libjxl/third_party/zlib",
+      "url": "https://github.com/madler/zlib.git"
+    },
+    {
+      "advisories": [],
+      "commit": "cd952f49f95bb27154ae77dbb103032d95f6e580",
+      "name": "libpng",
+      "url": "https://github.com/pnggroup/libpng.git"
+    },
+    {
+      "advisories": [],
+      "commit": "4fa21912338357f89e4fd51cf2368325b59e9bd9",
+      "name": "libwebp",
+      "url": "https://github.com/webmproject/libwebp.git"
+    },
+    {
+      "advisories": [],
+      "commit": "ba62bf4cfb3242f3bf0a45617ff09e35236e4d82",
+      "name": "libde265",
+      "url": "https://github.com/strukturag/libde265.git"
+    },
+    {
+      "advisories": [],
+      "commit": "6c7bee685677fd997a431302be4fea8ea4017606",
+      "name": "dav1d",
+      "url": "https://github.com/videolan/dav1d.git"
+    },
+    {
+      "advisories": [],
+      "commit": "99623ef7097352da7993ba614161fd6a311e046e",
+      "name": "zlib",
+      "url": "https://github.com/madler/zlib.git"
+    }
+  ],
+  "status": "completed_review_required"
+}

@@ -1,0 +1,15 @@
+{
+  "abi": "arm64-v8a",
+  "compiled_sources": [
+    "java_wrapper.cpp",
+    "decoder_jpeg.cpp",
+    "decoder_png.cpp",
+    "decoder_webp.cpp",
+    "decoder_heif.cpp",
+    "decoder_jxl.cpp"
+  ],
+  "libheif_commit": "12a259a5882dd99d45ec5fc77e296a3b620d1e2e",
+  "libjxl_commit": "5a7da83447212fe4900fc29ce97430b881caa67e",
+  "source_commit": "41c059e5405c1d982c937767707270ee96c32614",
+  "status": "passed"
+}

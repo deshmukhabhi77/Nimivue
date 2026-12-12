@@ -1,0 +1,86 @@
+{
+  "arm64": true,
+  "binary_sha256": "9e8096c71604266445a5135b0b88d97111888e17fa41b438f9b23c4b7fb56a2b",
+  "candidate_dynamic": {
+    "needed": [
+      "libc.so",
+      "libdl.so",
+      "libm.so"
+    ],
+    "soname": [
+      "libquickjs.so"
+    ]
+  },
+  "candidate_exports": 412,
+  "elf": [
+    {
+      "alignment": 16384,
+      "filesz": 1401616,
+      "flags": 5,
+      "index": 1,
+      "memsz": 1401616,
+      "offset": 0,
+      "passed": true,
+      "vaddr": 0
+    },
+    {
+      "alignment": 16384,
+      "filesz": 46312,
+      "flags": 6,
+      "index": 2,
+      "memsz": 56560,
+      "offset": 1401616,
+      "passed": true,
+      "vaddr": 1418000
+    },
+    {
+      "alignment": 16384,
+      "filesz": 240,
+      "flags": 6,
+      "index": 3,
+      "memsz": 3216,
+      "offset": 1447928,
+      "passed": true,
+      "vaddr": 1480696
+    }
+  ],
+  "missing_exports": [],
+  "native_wrapper_sha256": {
+    "Context.cpp": "85010e18fb2df3afe553947f0f158c205e97e4ff129d793559358078a2d78da2",
+    "Context.h": "a953e649d0307445b998c96a3a26f3ee39270b79ae3e16c85da6584ebfc18b82",
+    "ExceptionThrowers.cpp": "79160fe064e79f326be454db7915f1a227e3f90e3266cccd9b02e7d58011ace0",
+    "ExceptionThrowers.h": "530da3baf0c74a03169fab346c33813e6bd2273dc0d0a81c04de61b90a87f611",
+    "JavaMethodProxy.cpp": "b9a08a1e3ca616b66c0304287b98fde9e0181ecc11b1d8769b7c0168dcd50fe5",
+    "JavaMethodProxy.h": "d9e0bb544ac93b3d39bc32f503b6ab63f2fc0d904a2f3181433115c3b4d004dc",
+    "JavaObjectProxy.cpp": "c463111543066a7ef7ca8a6a61e5125cb0b3fd8c08630f91bc9d2bc9f35203a0",
+    "JavaObjectProxy.h": "1ae35b29fd1a19335b9fab369c2ee789b5f3e182bc57cd3eea3a28d19be3f82e",
+    "JsMethodProxy.cpp": "413150c9fa72201c6148048cd4f22969ef81ac3133a310b85daacef36f9a908f",
+    "JsMethodProxy.h": "8e585986599d244789278d38efaa4a4ab839a8284996a44603231d809d501620",
+    "JsObjectProxy.cpp": "4fd746ab2860e4ea7d8f2a43eed9042d2a2f64472d4363cce66e94c16a611f66",
+    "JsObjectProxy.h": "bb6695fe3bf27e7e11884622f9969edcaf7daa35c39b6b3cc21c3a54ebcfd158",
+    "quickjs-jni.cpp": "29e8325fb028c5d42de26e075779ee2513c473c33ec6571ce3bd05c42001d5d0"
+  },
+  "new_needed": [],
+  "original_dynamic": {
+    "needed": [
+      "libc.so",
+      "libdl.so",
+      "libm.so"
+    ],
+    "soname": [
+      "libquickjs.so"
+    ]
+  },
+  "original_exports": 393,
+  "passed": true,
+  "runtime_boundaries": {
+    "__bss_end__": 1483912,
+    "__bss_start": 1480944,
+    "__bss_start__": 1480944,
+    "__end__": 1483912,
+    "_bss_end__": 1483912,
+    "_edata": 1480936,
+    "_end": 1483912
+  },
+  "scope": "Exact NDK28.2 ARM64 build with reviewed current runtime. Static original export and alignment checks; legacy bytecode and Android device validation remain separate."
+}

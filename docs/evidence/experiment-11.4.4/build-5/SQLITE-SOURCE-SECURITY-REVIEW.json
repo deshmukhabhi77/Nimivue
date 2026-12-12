@@ -1,0 +1,13 @@
+{
+  "production_approved": false,
+  "scope": "Commit-based OSV discovery; static/transitive licenses, archive-only versions, source recovery and runtime review remain open.",
+  "sources": [
+    {
+      "advisories": [],
+      "commit": "12e9161c9c6a989922981d0ea4defd9ca1defb30",
+      "name": "sqlite",
+      "url": "https://github.com/requery/sqlite-android.git"
+    }
+  ],
+  "status": "completed_review_required"
+}

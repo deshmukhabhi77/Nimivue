@@ -1,0 +1,181 @@
+-- The C compiler identification is Clang 19.0.1
+-- The CXX compiler identification is Clang 19.0.1
+-- The ASM compiler identification is Clang with GNU-like command-line
+-- Found assembler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for gmtime_r
+-- Looking for gmtime_r - found
+-- Performing Test LCMS2_HAVE_GMTIME_S
+-- Performing Test LCMS2_HAVE_GMTIME_S - Failed
+-- Performing Test LCMS2_HAVE_FUNC_ATTRIBUTE_VISIBILITY
+-- Performing Test LCMS2_HAVE_FUNC_ATTRIBUTE_VISIBILITY - Success
+-- Performing Test LCMS2_HAVE_FLAG_FVISIBILITY_HIDDEN
+-- Performing Test LCMS2_HAVE_FLAG_FVISIBILITY_HIDDEN - Success
+-- Performing Test LCMS2_COMPILER_SUPPORTS_SSE2
+-- Performing Test LCMS2_COMPILER_SUPPORTS_SSE2 - Failed
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - not found
+-- Check if compiler accepts -pthread
+-- Check if compiler accepts -pthread - yes
+-- Found Threads: TRUE  
+-- Building for target architecture: aarch64
+-- Found ZLIB: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libz.a (found version "1.4.#define ZLIB_VERSION "1.4"") 
+-- Looking for pow in m
+-- Looking for pow in m - found
+-- Using standard libconf header: /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libpng/scripts/pnglibconf.h.prebuilt
+-- Performing Test HAVE_BUILTIN_BSWAP16
+-- Performing Test HAVE_BUILTIN_BSWAP16 - Success
+-- Performing Test HAVE_BUILTIN_BSWAP32
+-- Performing Test HAVE_BUILTIN_BSWAP32 - Success
+-- Performing Test HAVE_BUILTIN_BSWAP64
+-- Performing Test HAVE_BUILTIN_BSWAP64 - Success
+-- Could NOT find OpenGL (missing: OPENGL_opengl_LIBRARY OPENGL_glx_LIBRARY OPENGL_INCLUDE_DIR) 
+-- Performing Test HAVE_MATH_LIBRARY
+-- Performing Test HAVE_MATH_LIBRARY - Success
+-- Looking for include file GLUT/glut.h
+-- Looking for include file GLUT/glut.h - not found
+-- Looking for include file GL/glut.h
+-- Looking for include file GL/glut.h - not found
+-- Looking for include file OpenGL/glut.h
+-- Looking for include file OpenGL/glut.h - not found
+-- Looking for include file shlwapi.h
+-- Looking for include file shlwapi.h - not found
+-- Looking for include file unistd.h
+-- Looking for include file unistd.h - found
+-- Looking for include file wincodec.h
+-- Looking for include file wincodec.h - not found
+-- Looking for include file windows.h
+-- Looking for include file windows.h - not found
+-- Performing Test WEBP_HAVE_FLAG_AVX2
+-- Performing Test WEBP_HAVE_FLAG_AVX2 - Failed
+-- Performing Test WEBP_HAVE_FLAG_AVX2
+-- Performing Test WEBP_HAVE_FLAG_AVX2 - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Performing Test WEBP_HAVE_FLAG_SSE41
+-- Performing Test WEBP_HAVE_FLAG_SSE41 - Failed
+-- Performing Test WEBP_HAVE_FLAG_SSE41
+-- Performing Test WEBP_HAVE_FLAG_SSE41 - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Performing Test WEBP_HAVE_FLAG_SSE2
+-- Performing Test WEBP_HAVE_FLAG_SSE2 - Failed
+-- Performing Test WEBP_HAVE_FLAG_SSE2
+-- Performing Test WEBP_HAVE_FLAG_SSE2 - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Performing Test WEBP_HAVE_FLAG_MIPS32
+-- Performing Test WEBP_HAVE_FLAG_MIPS32 - Failed
+-- Performing Test WEBP_HAVE_FLAG_MIPS32
+-- Performing Test WEBP_HAVE_FLAG_MIPS32 - Failed
+-- Performing Test WEBP_HAVE_FLAG_MIPS_DSP_R2
+-- Performing Test WEBP_HAVE_FLAG_MIPS_DSP_R2 - Failed
+-- Performing Test WEBP_HAVE_FLAG_MIPS_DSP_R2
+-- Performing Test WEBP_HAVE_FLAG_MIPS_DSP_R2 - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Performing Test WEBP_HAVE_FLAG_NEON
+-- Performing Test WEBP_HAVE_FLAG_NEON - Success
+-- Performing Test WEBP_HAVE_FLAG_MSA
+-- Performing Test WEBP_HAVE_FLAG_MSA - Failed
+-- Performing Test WEBP_HAVE_FLAG_MSA
+-- Performing Test WEBP_HAVE_FLAG_MSA - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Looking for C++ include bit
+-- Looking for C++ include bit - found
+-- Performing Test has_potentially_evaluated_expression
+-- Performing Test has_potentially_evaluated_expression - Success
+-- Found LIBDE265 
+-- Found LIBDE265: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include (found version "1.1.3") 
+-- Found DAV1D 
+-- Found DAV1D: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include  
+-- Looking for _LIBCPP_VERSION
+-- Looking for _LIBCPP_VERSION - found
+-- Configuring incomplete, errors occurred!
+See also "/workspace/scratch/4e6d0029e116/image-android-ndk28/baseline-scope-build/CMakeFiles/CMakeOutput.log".
+See also "/workspace/scratch/4e6d0029e116/image-android-ndk28/baseline-scope-build/CMakeFiles/CMakeError.log".
+
+=== Summary of compiled codecs ===
+libde265 HEVC decoder                 : + built-in
+FFMPEG HEVC decoder (HW acc)          : - disabled
+WebCodecs HEVC decoder (experimental) : - disabled
+x265 HEVC encoder                     : - disabled
+Kvazaar HEVC encoder                  : - disabled
+AOM AV1 decoder                       : - disabled
+AOM AV1 encoder                       : - disabled
+Dav1d AV1 decoder                     : + built-in
+SVT AV1 encoder                       : - disabled
+Rav1e AV1 encoder                     : - disabled
+JPEG decoder                          : - disabled
+JPEG encoder                          : - disabled
+x264 AVC encoder                      : - disabled
+OpenH264 decoder                      : - disabled
+OpenJPEG J2K decoder                  : - disabled
+OpenJPEG J2K encoder                  : - disabled
+OpenJPH HT-J2K encoder                : - disabled
+uvg266 VVC encoder                    : - disabled
+vvenc VVC encoder                     : - disabled
+vvdec VVC decoder                     : - disabled
+
+=== Supported formats ===
+format        decoding   encoding
+AVC             NO         NO 
+AVIF            YES        NO 
+HEIC            YES        NO 
+JPEG            NO         NO 
+JPEG2000        NO         NO 
+JPEG2000-HT     NO         NO 
+Uncompressed    NO         NO 
+VVC             NO         NO 
+
+libsharpyuv: disabled
+Not compiling 'x265' backend
+Compiling 'libde265' as built-in backend
+Compiling 'dav1d' as built-in backend
+Not compiling 'aomdec' backend
+Not compiling 'aomenc' backend
+Not compiling 'svtenc' backend
+Not compiling 'rav1e' backend
+Not compiling 'jpegdec' backend
+Not compiling 'jpegenc' backend
+Not compiling 'j2kdec' backend
+Not compiling 'j2kenc' backend
+Not compiling 'kvazaar' backend
+Not compiling 'ffmpegdec' backend
+Not compiling 'jphenc' backend
+Not compiling 'uvg266' backend
+Not compiling 'vvdec' backend
+Not compiling 'vvenc' backend
+Not compiling 'x264' backend
+Not compiling 'openh264dec' backend
+Not compiling 'libsharpyuv'
+CMake Error at libheif/CMakeLists.txt:39 (message):
+  Pinned libheif public header missing: build/libheif/heif_version.h
+
+  FetchContent source directory:
+  /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libheif
+
+  FetchContent binary directory: build
+
+  Decoder libheif binary directory:
+  /workspace/scratch/4e6d0029e116/image-android-ndk28/baseline-scope-build/libheif
+
+
+
+BASELINE_RELATIVE_PATH_FAILURE_CONFIRMED

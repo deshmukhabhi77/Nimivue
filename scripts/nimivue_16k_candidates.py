@@ -322,8 +322,8 @@ target_link_libraries(imagedecoder nimivue_jpeg)
     heif_recipe = '''FetchContent_Declare(libheif
   GIT_REPOSITORY https://github.com/strukturag/libheif.git
   GIT_TAG 12a259a5882dd99d45ec5fc77e296a3b620d1e2e
-  BINARY_DIR build
-  SUBBUILD_DIR subbuild
+  BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/build"
+  SUBBUILD_DIR "${CMAKE_CURRENT_BINARY_DIR}/subbuild"
 )
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(WITH_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -345,15 +345,25 @@ FetchContent_MakeAvailable(libheif)
 if(NOT TARGET heif)
   message(FATAL_ERROR "Missing static libheif")
 endif()
+# CMake 3.22 leaves an explicit relative BINARY_DIR unchanged when a
+# FETCHCONTENT_SOURCE_DIR override is used. The declaration above must use
+# absolute paths so its exported binary directory names the configured tree.
 # libheif 1.23.7 keeps its public source headers in libheif/api, but its
 # build-interface target still advertises include/ paths. Its version header
 # is generated below the libheif binary directory. Export both real trees to
 # consumers; keep the complete split public API and the upstream C++ wrapper.
-if(NOT EXISTS "${libheif_SOURCE_DIR}/libheif/api/libheif/heif.h" OR
-   NOT EXISTS "${libheif_SOURCE_DIR}/libheif/api/libheif/heif_cxx.h" OR
-   NOT EXISTS "${libheif_BINARY_DIR}/libheif/heif_version.h")
-  message(FATAL_ERROR "Pinned libheif public header layout changed")
-endif()
+foreach(nimivue_heif_header IN ITEMS
+    "${libheif_SOURCE_DIR}/libheif/api/libheif/heif.h"
+    "${libheif_SOURCE_DIR}/libheif/api/libheif/heif_cxx.h"
+    "${libheif_BINARY_DIR}/libheif/heif_version.h")
+  if(NOT EXISTS "${nimivue_heif_header}")
+    message(FATAL_ERROR "Pinned libheif public header missing: ${nimivue_heif_header}\n"
+      "FetchContent source directory: ${libheif_SOURCE_DIR}\n"
+      "FetchContent binary directory: ${libheif_BINARY_DIR}\n"
+      "Decoder libheif binary directory: ${CMAKE_CURRENT_BINARY_DIR}")
+  endif()
+endforeach()
+message(STATUS "Verified libheif public headers: source=${libheif_SOURCE_DIR}/libheif/api generated=${libheif_BINARY_DIR}")
 target_include_directories(heif INTERFACE
   "$<BUILD_INTERFACE:${libheif_SOURCE_DIR}/libheif/api>"
   "$<BUILD_INTERFACE:${libheif_BINARY_DIR}>")

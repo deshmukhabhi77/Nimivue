@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Guarded fixes for the original QuickJS JNI wrapper's UTF-8 handling."""
+"""Guarded UTF-8, JNI exception propagation, and ownership fixes."""
+import hashlib
+import json
 import pathlib
 import subprocess
 
@@ -72,6 +74,36 @@ def context_fixes(text):
     return text
 
 
+# The exception patch applies after the existing NDK <functional> and UTF-8
+# repairs. Guard that exact reviewed intermediate, including its headers.
+JNI_PATCH = pathlib.Path(__file__).resolve().parent / "patches/quickjs-jni-exceptions.patch"
+JNI_PATCH_SHA256 = 'cb1eb5afb2d11144cedc7935569da1ca1a491579a888b2fd30df0877697ac375'
+JNI_SOURCE_BLOBS = {
+    "Context.cpp": "915154e582fb2d67c51f5e729a1f60b6f44954dc",
+    "Context.h": "5d1d934bd43c0c6f58344d8b9acd51d6ce9f8f15",
+    "JavaMethodProxy.cpp": "cbc30f24f0e731fefda6d11840b1ab39797a56e1",
+    "JavaObjectProxy.cpp": "66088a191933e63f6df52417e89767e47ff67d12",
+    "JsMethodProxy.cpp": "2b0fb42fde1345355a7b00e9fcedae7c1fe2e3c6",
+    "JsObjectProxy.cpp": "6382f06a7d2c57e354a1c85e50ffa91ae2a9ab08",
+    "ExceptionThrowers.cpp": "68a34c257aa52a593d6b89e65d913f2bca7034f7",
+    "quickjs-jni.cpp": "dbf51b5205559c518a077b115d838fc27abc72c1"
+}
+
+
+def apply_jni_exception_patch(source):
+    if hashlib.sha256(JNI_PATCH.read_bytes()).hexdigest() != JNI_PATCH_SHA256:
+        raise ValueError("QuickJS JNI exception patch changed without review")
+    for name, expected in JNI_SOURCE_BLOBS.items():
+        data = (source / "quickjs/common/native" / name).read_bytes()
+        blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+        if blob != expected:
+            raise ValueError("Unexpected intermediate QuickJS wrapper source: " + name)
+    subprocess.run(["git", "-C", str(source), "apply", "--check", "--whitespace=error-all", str(JNI_PATCH)],
+                   check=True, capture_output=True, text=True)
+    subprocess.run(["git", "-C", str(source), "apply", "--whitespace=error-all", str(JNI_PATCH)],
+                   check=True, capture_output=True, text=True)
+
+
 def prepare(source, evidence):
     source, evidence = pathlib.Path(source), pathlib.Path(evidence)
     checked_file(source, "quickjs/common/native/Context.cpp",
@@ -81,7 +113,15 @@ def prepare(source, evidence):
                  lambda text: edit_exact(edit_exact(text, '#include "JavaObjectProxy.h"',
                                                     '#include "JavaObjectProxy.h"\n#include <cstdlib>'),
                                          "    delete [] f.name;", "    std::free(const_cast<char*>(f.name));"))
+    apply_jni_exception_patch(source)
+    wrapper_files = [source / "quickjs/common/native" / name for name in JNI_SOURCE_BLOBS]
     result = subprocess.run(["git", "-C", str(source), "diff", "--binary", "--",
-                             "quickjs/common/native/Context.cpp", "quickjs/common/native/JavaObjectProxy.cpp"],
+                             *(str(path.relative_to(source)) for path in wrapper_files)],
                             check=True, capture_output=True, text=True)
     (evidence / "QUICKJS-WRAPPER-COMPATIBILITY.patch").write_text(result.stdout)
+    provenance = {"wrapper_commit": "a738129cc4aa99206c00ae49e9c5b15cb58ad880",
+                  "application_order": ["NDK functional include", "UTF-8 and allocation pairing", "JNI exceptions and ownership"],
+                  "jni_patch_sha256": JNI_PATCH_SHA256,
+                  "intermediate_git_blobs": JNI_SOURCE_BLOBS,
+                  "patched_file_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in wrapper_files}}
+    (evidence / "QUICKJS-JNI-WRAPPER-SOURCES.json").write_text(json.dumps(provenance, indent=2, sort_keys=True) + "\n")

@@ -1,0 +1,72 @@
+{
+  "libraries": [
+    {
+      "candidate_sha256": "5362b6e02cd655d8cb7c384de91a37d6f86fc395b41e4681f9da1ec509fa20a2",
+      "library": "libquickjs.so",
+      "missing_export_families": {
+        "jni": [],
+        "legacy_mbedtls": [],
+        "other": [],
+        "ppmd": []
+      },
+      "missing_exports": [],
+      "new_dynamic": {
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ],
+        "soname": [
+          "libquickjs.so"
+        ]
+      },
+      "new_needed": [],
+      "old_dynamic": {
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ],
+        "soname": [
+          "libquickjs.so"
+        ]
+      },
+      "original_sha256": "b1cbb6a134d9def33e234bfc019c4c83df853435017ab5d0f066a65cb0ab8713",
+      "passed": true,
+      "prior_export_count": 393,
+      "segments": [
+        {
+          "alignment": 16384,
+          "filesz": 1391696,
+          "flags": 5,
+          "index": 1,
+          "memsz": 1391696,
+          "offset": 0,
+          "passed": true,
+          "vaddr": 0
+        },
+        {
+          "alignment": 16384,
+          "filesz": 46312,
+          "flags": 6,
+          "index": 2,
+          "memsz": 50096,
+          "offset": 1391696,
+          "passed": true,
+          "vaddr": 1408080
+        },
+        {
+          "alignment": 16384,
+          "filesz": 240,
+          "flags": 6,
+          "index": 3,
+          "memsz": 3216,
+          "offset": 1438008,
+          "passed": true,
+          "vaddr": 1470776
+        }
+      ]
+    }
+  ],
+  "scope": "Isolated ABI and ELF trial; no APK replacement or security clearance"
+}

@@ -1,0 +1,1272 @@
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/image remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/image rev-parse HEAD
+NDK /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --version
+cmake version 3.22.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
++ ninja --version
+1.11.1.git.kitware.jobserver-1
++ meson --version
+1.3.2
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/lcms2 remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/lcms2 rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libheif remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libheif rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjpeg-turbo remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjpeg-turbo rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl/third_party/brotli remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl/third_party/brotli rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl/third_party/highway remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl/third_party/highway rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl/third_party/skcms remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl/third_party/skcms rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libpng remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libpng rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libwebp remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libwebp rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libde265 remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libde265 rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d rev-parse HEAD
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/zlib remote get-url origin
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/zlib rev-parse HEAD
++ meson setup /workspace/scratch/4e6d0029e116/image-android-ndk28/dav1d-build /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d --cross-file /workspace/scratch/4e6d0029e116/image-android-ndk28/evidence/DAV1D-ANDROID-CROSS.ini --prefix /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix --libdir lib --buildtype release --default-library static -Db_staticpic=true -Denable_tools=false -Denable_tests=false
+The Meson build system
+Version: 1.3.2
+Source dir: /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d
+Build dir: /workspace/scratch/4e6d0029e116/image-android-ndk28/dav1d-build
+Build type: cross build
+Project name: dav1d
+Project version: 1.5.5
+C compiler for the host machine: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang (clang 19.0.1 "Android (13624864, +pgo, +bolt, +lto, +mlgo, based on r530567e) clang version 19.0.1 (https://android.googlesource.com/toolchain/llvm-project 97a699bf4812a18fb657c2779f5296a4ab2694d2)")
+C linker for the host machine: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang ld.lld 19.0.1
+C compiler for the build machine: cc (gcc 14.2.0 "cc (Debian 14.2.0-19) 14.2.0")
+C linker for the build machine: cc ld.bfd 2.44
+Build machine cpu family: x86_64
+Build machine cpu: x86_64
+Host machine cpu family: aarch64
+Host machine cpu: aarch64
+Target machine cpu family: aarch64
+Target machine cpu: aarch64
+Fetching value of define "DAV1D_API_VERSION_MAJOR" : 7 
+Fetching value of define "DAV1D_API_VERSION_MINOR" : 0 
+Fetching value of define "DAV1D_API_VERSION_PATCH" : 0 
+Run-time dependency threads found: YES
+Checking for function "clock_gettime" : YES 
+Checking for function "sigaction" : YES 
+Checking for function "posix_memalign" : YES 
+Checking for function "memalign" : YES 
+Checking for function "aligned_alloc" : NO 
+Checking for function "fseeko" : YES 
+Library m found: YES
+Check usable header "stdatomic.h" : YES 
+Check usable header "sys/types.h" : YES 
+Check usable header "unistd.h" : YES 
+Check usable header "io.h" : NO 
+Check usable header "pthread_np.h" : NO 
+Checking for function "getopt_long" : YES 
+Checking for function "getauxval" : YES 
+Checking for function "elf_aux_info" : NO 
+Checking for function "pthread_getaffinity_np" with dependency threads: NO 
+Checking for function "pthread_setaffinity_np" with dependency threads: NO 
+Checking for function "pthread_setname_np" with dependency threads: YES 
+Checking for function "pthread_set_name_np" with dependency threads: NO 
+Checking if "_Generic" compiles: YES 
+Compiler for C supports arguments -fvisibility=hidden: YES 
+Compiler for C supports arguments -Wundef: YES 
+Compiler for C supports arguments -Werror=vla: YES 
+Compiler for C supports arguments -Wno-maybe-uninitialized: NO 
+Compiler for C supports arguments -Wno-missing-field-initializers: YES 
+Compiler for C supports arguments -Wno-unused-parameter: YES 
+Compiler for C supports arguments -Wstrict-prototypes: YES 
+Compiler for C supports arguments -Werror=missing-prototypes: YES 
+Compiler for C supports arguments -Wshorten-64-to-32: YES 
+Compiler for C supports arguments -fomit-frame-pointer: YES 
+Compiler for C supports arguments -ffast-math: YES 
+Compiler for C supports arguments -fno-align-functions: YES 
+Checking if "DOTPROD" compiles: YES 
+Checking if "I8MM" compiles: YES 
+Checking if "SVE" compiles: YES 
+Checking if "SVE2" compiles: YES 
+Configuring config.h using configuration
+Found pkg-config: NO
+Build targets in project: 5
+
+dav1d 1.5.5
+
+  User defined options
+    Cross files    : /workspace/scratch/4e6d0029e116/image-android-ndk28/evidence/DAV1D-ANDROID-CROSS.ini
+    buildtype      : release
+    default_library: static
+    libdir         : lib
+    prefix         : /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix
+    b_staticpic    : true
+    enable_tests   : false
+    enable_tools   : false
+
+Found ninja-1.11.1.git.kitware.jobserver-1 at /workspace/scratch/4e6d0029e116/image-preflight-tools/ninja/data/bin/ninja
++ meson compile -C /workspace/scratch/4e6d0029e116/image-android-ndk28/dav1d-build -j 2
+ninja: Entering directory `/workspace/scratch/4e6d0029e116/image-android-ndk28/dav1d-build'
+[1/74] Generating include/vcs_version.h with a custom command
+[2/74] Compiling C object src/libdav1d_bitdepth_8.a.p/cdef_tmpl.c.o
+[3/74] Compiling C object src/libdav1d_bitdepth_8.a.p/cdef_apply_tmpl.c.o
+[4/74] Compiling C object src/libdav1d_bitdepth_8.a.p/fg_apply_tmpl.c.o
+[5/74] Compiling C object src/libdav1d_bitdepth_8.a.p/filmgrain_tmpl.c.o
+[6/74] Compiling C object src/libdav1d_bitdepth_8.a.p/ipred_prepare_tmpl.c.o
+[7/74] Compiling C object src/libdav1d_bitdepth_8.a.p/ipred_tmpl.c.o
+[8/74] Compiling C object src/libdav1d_bitdepth_8.a.p/itx_tmpl.c.o
+[9/74] Compiling C object src/libdav1d_bitdepth_8.a.p/loopfilter_tmpl.c.o
+[10/74] Compiling C object src/libdav1d_bitdepth_8.a.p/lf_apply_tmpl.c.o
+[11/74] Compiling C object src/libdav1d_bitdepth_8.a.p/lr_apply_tmpl.c.o
+[12/74] Compiling C object src/libdav1d_bitdepth_8.a.p/looprestoration_tmpl.c.o
+[13/74] Compiling C object src/libdav1d_bitdepth_8.a.p/mc_tmpl.c.o
+[14/74] Compiling C object src/libdav1d_bitdepth_16.a.p/cdef_apply_tmpl.c.o
+[15/74] Compiling C object src/libdav1d_bitdepth_16.a.p/cdef_tmpl.c.o
+[16/74] Compiling C object src/libdav1d_bitdepth_16.a.p/fg_apply_tmpl.c.o
+[17/74] Compiling C object src/libdav1d_bitdepth_16.a.p/filmgrain_tmpl.c.o
+[18/74] Compiling C object src/libdav1d_bitdepth_16.a.p/ipred_prepare_tmpl.c.o
+[19/74] Compiling C object src/libdav1d_bitdepth_8.a.p/recon_tmpl.c.o
+[20/74] Compiling C object src/libdav1d_bitdepth_16.a.p/ipred_tmpl.c.o
+[21/74] Compiling C object src/libdav1d_bitdepth_16.a.p/itx_tmpl.c.o
+[22/74] Compiling C object src/libdav1d_bitdepth_16.a.p/loopfilter_tmpl.c.o
+[23/74] Compiling C object src/libdav1d_bitdepth_16.a.p/lf_apply_tmpl.c.o
+[24/74] Compiling C object src/libdav1d_bitdepth_16.a.p/lr_apply_tmpl.c.o
+[25/74] Compiling C object src/libdav1d_bitdepth_16.a.p/looprestoration_tmpl.c.o
+[26/74] Compiling C object src/libdav1d_bitdepth_16.a.p/mc_tmpl.c.o
+[27/74] Compiling C object src/libdav1d_bitdepth_16.a.p/recon_tmpl.c.o
+[28/74] Compiling C object src/libdav1d.a.p/cpu.c.o
+[29/74] Compiling C object src/libdav1d.a.p/ctx.c.o
+[30/74] Compiling C object src/libdav1d.a.p/data.c.o
+[31/74] Compiling C object src/libdav1d.a.p/cdf.c.o
+[32/74] Compiling C object src/libdav1d.a.p/dequant_tables.c.o
+[33/74] Compiling C object src/libdav1d.a.p/getbits.c.o
+[34/74] Compiling C object src/libdav1d.a.p/intra_edge.c.o
+[35/74] Compiling C object src/libdav1d.a.p/itx_1d.c.o
+[36/74] Compiling C object src/libdav1d.a.p/lf_mask.c.o
+[37/74] Compiling C object src/libdav1d.a.p/decode.c.o
+[38/74] Compiling C object src/libdav1d.a.p/log.c.o
+[39/74] Compiling C object src/libdav1d.a.p/lib.c.o
+[40/74] Compiling C object src/libdav1d.a.p/msac.c.o
+[41/74] Compiling C object src/libdav1d.a.p/mem.c.o
+[42/74] Compiling C object src/libdav1d.a.p/pal.c.o
+[43/74] Compiling C object src/libdav1d.a.p/picture.c.o
+[44/74] Compiling C object src/libdav1d.a.p/qm.c.o
+[45/74] Compiling C object src/libdav1d.a.p/ref.c.o
+[46/74] Compiling C object src/libdav1d.a.p/obu.c.o
+[47/74] Compiling C object src/libdav1d.a.p/scan.c.o
+[48/74] Compiling C object src/libdav1d.a.p/tables.c.o
+[49/74] Compiling C object src/libdav1d.a.p/refmvs.c.o
+[50/74] Compiling C object src/libdav1d.a.p/warpmv.c.o
+[51/74] Compiling C object src/libdav1d.a.p/wedge.c.o
+[52/74] Compiling C object src/libdav1d.a.p/thread_task.c.o
+[53/74] Compiling C object src/libdav1d.a.p/arm_cpu.c.o
+[54/74] Compiling C object src/libdav1d.a.p/arm_64_lf_mask.S.o
+[55/74] Compiling C object src/libdav1d.a.p/arm_64_itx.S.o
+[56/74] Compiling C object src/libdav1d.a.p/arm_64_looprestoration_common.S.o
+[57/74] Compiling C object src/libdav1d.a.p/arm_64_msac.S.o
+[58/74] Compiling C object src/libdav1d.a.p/arm_64_refmvs.S.o
+[59/74] Compiling C object src/libdav1d.a.p/arm_64_cdef.S.o
+[60/74] Compiling C object src/libdav1d.a.p/arm_64_filmgrain.S.o
+[61/74] Compiling C object src/libdav1d.a.p/arm_64_ipred.S.o
+[62/74] Compiling C object src/libdav1d.a.p/arm_64_loopfilter.S.o
+[63/74] Compiling C object src/libdav1d.a.p/arm_64_looprestoration.S.o
+[64/74] Compiling C object src/libdav1d.a.p/arm_64_mc.S.o
+[65/74] Compiling C object src/libdav1d.a.p/arm_64_mc_dotprod.S.o
+[66/74] Compiling C object src/libdav1d.a.p/arm_64_cdef16.S.o
+[67/74] Compiling C object src/libdav1d.a.p/arm_64_filmgrain16.S.o
+[68/74] Compiling C object src/libdav1d.a.p/arm_64_ipred16.S.o
+[69/74] Compiling C object src/libdav1d.a.p/arm_64_loopfilter16.S.o
+[70/74] Compiling C object src/libdav1d.a.p/arm_64_itx16.S.o
+[71/74] Compiling C object src/libdav1d.a.p/arm_64_looprestoration16.S.o
+[72/74] Compiling C object src/libdav1d.a.p/arm_64_mc16_sve.S.o
+[73/74] Compiling C object src/libdav1d.a.p/arm_64_mc16.S.o
+[74/74] Linking static target src/libdav1d.a
+INFO: autodetecting backend as ninja
+INFO: calculating backend command to run: /workspace/scratch/4e6d0029e116/image-preflight-tools/ninja/data/bin/ninja -C /workspace/scratch/4e6d0029e116/image-android-ndk28/dav1d-build -j 2
++ meson install -C /workspace/scratch/4e6d0029e116/image-android-ndk28/dav1d-build --no-rebuild
+Installing src/libdav1d.a to /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib
+Installing /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d/include/dav1d/common.h to /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/dav1d
+Installing /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d/include/dav1d/data.h to /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/dav1d
+Installing /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d/include/dav1d/dav1d.h to /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/dav1d
+Installing /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d/include/dav1d/headers.h to /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/dav1d
+Installing /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d/include/dav1d/picture.h to /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/dav1d
+Installing /workspace/scratch/4e6d0029e116/image-android-ndk28/src/dav1d/include/dav1d/version.h to /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/dav1d
+Installing /workspace/scratch/4e6d0029e116/image-android-ndk28/dav1d-build/meson-private/dav1d.pc to /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/pkgconfig
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake -S /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjpeg-turbo -B /workspace/scratch/4e6d0029e116/image-android-ndk28/jpeg-build -G Ninja -DCMAKE_TOOLCHAIN_FILE=/workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DANDROID_STL=none -DCMAKE_INSTALL_PREFIX=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix -DCMAKE_INSTALL_LIBDIR=lib -DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DWITH_JPEG8=ON -DWITH_TURBOJPEG=OFF -DREQUIRE_SIMD=ON -DWITH_TOOLS=OFF -DWITH_TESTS=OFF
+-- The C compiler identification is Clang 19.0.1
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- CMAKE_BUILD_TYPE = Release
+-- VERSION = 3.2.1, BUILD = 20261212
+-- 64-bit build (arm64)
+-- CMAKE_INSTALL_PREFIX = /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix
+-- CMAKE_INSTALL_BINDIR = bin (/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/bin)
+-- CMAKE_INSTALL_DATAROOTDIR = share (/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share)
+-- CMAKE_INSTALL_DOCDIR = share/doc/libjpeg-turbo (/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo)
+-- CMAKE_INSTALL_INCLUDEDIR = include (/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include)
+-- CMAKE_INSTALL_LIBDIR = lib (/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib)
+-- CMAKE_INSTALL_MANDIR = share/man (/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/man)
+-- Shared libraries disabled (ENABLE_SHARED = 0)
+-- Static libraries enabled (ENABLE_STATIC = 1)
+-- Arithmetic decoding support enabled (WITH_ARITH_DEC = 1)
+-- Arithmetic encoding support enabled (WITH_ARITH_ENC = 1)
+-- TurboJPEG API library disabled (WITH_TURBOJPEG = 0)
+-- TurboJPEG Java Native Access interfaces (TurboJPEG/JNA) disabled
+   (WITH_JNA = )
+-- Command-line tools disabled (WITH_TOOLS = 0)
+-- Regression tests disabled (WITH_TESTS = 0)
+-- Emulating libjpeg API/ABI v8.0 (WITH_JPEG7 = 0, WITH_JPEG8 = 1)
+-- libjpeg API shared library version = 8.3.2
+-- Compiler flags = -g -DANDROID -fdata-sections -ffunction-sections -funwind-tables -fstack-protector-strong -no-canonical-prefixes -D_FORTIFY_SOURCE=2 -Wformat -Werror=format-security  -O3 -DNDEBUG 
+-- Linker flags = -nostdlib++ -Wl,--build-id=sha1 -Wl,--no-rosegment -Wl,--no-undefined-version -Wl,--fatal-warnings -Wl,--no-undefined -Qunused-arguments   -Wl,--gc-sections 
+-- Looking for sys/types.h
+-- Looking for sys/types.h - found
+-- Looking for stdint.h
+-- Looking for stdint.h - found
+-- Looking for stddef.h
+-- Looking for stddef.h - found
+-- Check size of size_t
+-- Check size of size_t - done
+-- Check size of unsigned long
+-- Check size of unsigned long - done
+-- Performing Test HAVE_BUILTIN_CTZL
+-- Performing Test HAVE_BUILTIN_CTZL - Success
+-- Performing Test HIDDEN_WORKS
+-- Performing Test HIDDEN_WORKS - Success
+-- HIDDEN = __attribute__((visibility("hidden")))
+-- Performing Test INLINE_WORKS
+-- Performing Test INLINE_WORKS - Success
+-- INLINE = __inline__ __attribute__((always_inline)) (FORCE_INLINE = 1)
+-- Performing Test HAVE_THREAD_LOCAL
+-- Performing Test HAVE_THREAD_LOCAL - Success
+-- THREAD_LOCAL = __thread
+-- Performing Test HAVE_VERSION_SCRIPT
+-- Performing Test HAVE_VERSION_SCRIPT - Success
+-- Linker supports GNU-style version scripts
+-- CMAKE_EXECUTABLE_SUFFIX = 
+-- Performing Test HAVE_VLD1_S16_X3
+-- Performing Test HAVE_VLD1_S16_X3 - Success
+-- Performing Test HAVE_VLD1_U16_X2
+-- Performing Test HAVE_VLD1_U16_X2 - Success
+-- Performing Test HAVE_VLD1Q_U8_X4
+-- Performing Test HAVE_VLD1Q_U8_X4 - Success
+-- SIMD extensions: ARM64 (WITH_SIMD = 1)
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /workspace/scratch/4e6d0029e116/image-android-ndk28/jpeg-build
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --build /workspace/scratch/4e6d0029e116/image-android-ndk28/jpeg-build --target jpeg-static --parallel 2
+[1/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcapistd-8.c.o
+[2/118] Building C object CMakeFiles/jpeg-static.dir/src/jcapimin.c.o
+[3/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcapistd-16.c.o
+[4/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcapistd-12.c.o
+[5/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jccoefct-8.c.o
+[6/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jccoefct-12.c.o
+[7/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jccolor-12.c.o
+[8/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jccolor-8.c.o
+[9/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jccolor-16.c.o
+[10/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcdctmgr-8.c.o
+[11/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcdctmgr-12.c.o
+[12/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcdiffct-8.c.o
+[13/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcdiffct-12.c.o
+[14/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcdiffct-16.c.o
+[15/118] Building C object CMakeFiles/jpeg-static.dir/src/jcicc.c.o
+[16/118] Building C object CMakeFiles/jpeg-static.dir/src/jcinit.c.o
+[17/118] Building C object CMakeFiles/jpeg-static.dir/src/jclhuff.c.o
+[18/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jclossls-8.c.o
+[19/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jclossls-12.c.o
+[20/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jclossls-16.c.o
+[21/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcmainct-8.c.o
+[22/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcmainct-12.c.o
+[23/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcmainct-16.c.o
+[24/118] Building C object CMakeFiles/jpeg-static.dir/src/jcmarker.c.o
+[25/118] Building C object CMakeFiles/jpeg-static.dir/src/jcmaster.c.o
+[26/118] Building C object CMakeFiles/jpeg-static.dir/src/jcomapi.c.o
+[27/118] Building C object CMakeFiles/jpeg-static.dir/src/jcparam.c.o
+[28/118] Building C object CMakeFiles/jpeg-static.dir/src/jcphuff.c.o
+[29/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcprepct-8.c.o
+[30/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcprepct-12.c.o
+[31/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcprepct-16.c.o
+[32/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcsample-8.c.o
+[33/118] Building C object CMakeFiles/jpeg-static.dir/src/jchuff.c.o
+[34/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcsample-12.c.o
+[35/118] Building C object CMakeFiles/jpeg-static.dir/src/jctrans.c.o
+[36/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jcsample-16.c.o
+[37/118] Building C object CMakeFiles/jpeg-static.dir/src/jdapimin.c.o
+[38/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdapistd-8.c.o
+[39/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdapistd-12.c.o
+[40/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdapistd-16.c.o
+[41/118] Building C object CMakeFiles/jpeg-static.dir/src/jdatadst.c.o
+[42/118] Building C object CMakeFiles/jpeg-static.dir/src/jdatasrc.c.o
+[43/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdcoefct-12.c.o
+[44/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdcoefct-8.c.o
+[45/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdcolor-8.c.o
+[46/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdcolor-12.c.o
+[47/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jddctmgr-8.c.o
+[48/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jddctmgr-12.c.o
+[49/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jddiffct-8.c.o
+[50/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdcolor-16.c.o
+[51/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jddiffct-12.c.o
+[52/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jddiffct-16.c.o
+[53/118] Building C object CMakeFiles/jpeg-static.dir/src/jdicc.c.o
+[54/118] Building C object CMakeFiles/jpeg-static.dir/src/jdinput.c.o
+[55/118] Building C object CMakeFiles/jpeg-static.dir/src/jdlhuff.c.o
+[56/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdlossls-8.c.o
+[57/118] Building C object CMakeFiles/jpeg-static.dir/src/jdhuff.c.o
+[58/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdlossls-12.c.o
+[59/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdlossls-16.c.o
+[60/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdmainct-8.c.o
+[61/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdmainct-12.c.o
+[62/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdmainct-16.c.o
+[63/118] Building C object CMakeFiles/jpeg-static.dir/src/jdmaster.c.o
+[64/118] Building C object CMakeFiles/jpeg-static.dir/src/jdmarker.c.o
+[65/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdmerge-8.c.o
+[66/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdmerge-12.c.o
+[67/118] Building C object CMakeFiles/jpeg-static.dir/src/jdphuff.c.o
+[68/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdpostct-8.c.o
+[69/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdpostct-12.c.o
+[70/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdpostct-16.c.o
+[71/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdsample-8.c.o
+[72/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdsample-12.c.o
+[73/118] Building C object CMakeFiles/jpeg-static.dir/src/jdtrans.c.o
+[74/118] Building C object CMakeFiles/jpeg-static.dir/src/jerror.c.o
+[75/118] Building C object CMakeFiles/jpeg-static.dir/src/jfdctflt.c.o
+[76/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jdsample-16.c.o
+[77/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jfdctfst-8.c.o
+[78/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jfdctfst-12.c.o
+[79/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jfdctint-8.c.o
+[80/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jfdctint-12.c.o
+[81/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jidctflt-8.c.o
+[82/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jidctflt-12.c.o
+[83/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jidctfst-8.c.o
+[84/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jidctfst-12.c.o
+[85/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jidctint-8.c.o
+[86/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jidctint-12.c.o
+[87/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jidctred-8.c.o
+[88/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jidctred-12.c.o
+[89/118] Building C object CMakeFiles/jpeg-static.dir/src/jmemnobs.c.o
+[90/118] Building C object CMakeFiles/jpeg-static.dir/src/jpeg_nbits.c.o
+[91/118] Building C object CMakeFiles/jpeg-static.dir/src/jmemmgr.c.o
+[92/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jquant1-8.c.o
+[93/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jquant1-12.c.o
+[94/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jquant2-8.c.o
+[95/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jutils-8.c.o
+[96/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jutils-12.c.o
+[97/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jquant2-12.c.o
+[98/118] Building C object CMakeFiles/jpeg-static.dir/src/wrapper/jutils-16.c.o
+[99/118] Building C object CMakeFiles/jpeg-static.dir/src/jaricom.c.o
+[100/118] Building C object CMakeFiles/jpeg-static.dir/src/jdarith.c.o
+[101/118] Building C object CMakeFiles/jpeg-static.dir/src/jcarith.c.o
+[102/118] Building C object simd/CMakeFiles/simd.dir/arm/jcgray-neon.c.o
+[103/118] Building C object simd/CMakeFiles/simd.dir/arm/aarch64/jchuff-neon.c.o
+[104/118] Building C object simd/CMakeFiles/simd.dir/arm/jcphuff-neon.c.o
+[105/118] Building C object simd/CMakeFiles/simd.dir/arm/jccolor-neon.c.o
+[106/118] Building C object simd/CMakeFiles/simd.dir/arm/jcsample-neon.c.o
+[107/118] Building C object simd/CMakeFiles/simd.dir/arm/jdcolor-neon.c.o
+[108/118] Building C object simd/CMakeFiles/simd.dir/arm/jdsample-neon.c.o
+[109/118] Building C object simd/CMakeFiles/simd.dir/arm/jdmerge-neon.c.o
+[110/118] Building C object simd/CMakeFiles/simd.dir/arm/jfdctfst-neon.c.o
+[111/118] Building C object simd/CMakeFiles/simd.dir/arm/jfdctint-neon.c.o
+[112/118] Building C object simd/CMakeFiles/simd.dir/arm/jidctfst-neon.c.o
+[113/118] Building C object simd/CMakeFiles/simd.dir/arm/jidctint-neon.c.o
+[114/118] Building C object simd/CMakeFiles/simd.dir/arm/jidctred-neon.c.o
+[115/118] Building C object simd/CMakeFiles/simd.dir/arm/jquanti-neon.c.o
+[116/118] Building C object simd/CMakeFiles/simd.dir/arm/aarch64/jsimdcpu.c.o
+[117/118] Building C object simd/CMakeFiles/simd.dir/jsimd.c.o
+[118/118] Linking C static library libjpeg.a
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --install /workspace/scratch/4e6d0029e116/image-android-ndk28/jpeg-build
+-- Install configuration: "Release"
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libjpeg.a
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo/README.ijg
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo/README.md
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo/example.c
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo/libjpeg.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo/structure.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo/usage.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo/wizard.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/libjpeg-turbo/LICENSE.md
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/pkgconfig/libjpeg.pc
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/libjpeg-turbo/libjpeg-turboConfig.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/libjpeg-turbo/libjpeg-turboConfigVersion.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/libjpeg-turbo/libjpeg-turboTargets.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/libjpeg-turbo/libjpeg-turboTargets-release.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/jconfig.h
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/jerror.h
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/jmorecfg.h
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/jpeglib.h
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake -S /workspace/scratch/4e6d0029e116/image-android-ndk28/src/zlib -B /workspace/scratch/4e6d0029e116/image-android-ndk28/zlib-build -G Ninja -DCMAKE_TOOLCHAIN_FILE=/workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DANDROID_STL=none -DCMAKE_INSTALL_PREFIX=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix -DCMAKE_INSTALL_LIBDIR=lib -DZLIB_BUILD_SHARED=OFF -DZLIB_BUILD_STATIC=ON -DZLIB_BUILD_TESTING=OFF
+-- The C compiler identification is Clang 19.0.1
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Looking for sys/types.h
+-- Looking for sys/types.h - found
+-- Looking for stdint.h
+-- Looking for stdint.h - found
+-- Looking for stddef.h
+-- Looking for stddef.h - found
+-- Check size of off64_t
+-- Check size of off64_t - done
+-- Looking for fseeko
+-- Looking for fseeko - found
+-- Looking for stdarg.h
+-- Looking for stdarg.h - found
+-- Looking for unistd.h
+-- Looking for unistd.h - found
+-- Performing Test HAVE___ATTR__VIS_HIDDEN
+-- Performing Test HAVE___ATTR__VIS_HIDDEN - Success
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /workspace/scratch/4e6d0029e116/image-android-ndk28/zlib-build
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --build /workspace/scratch/4e6d0029e116/image-android-ndk28/zlib-build --target zlibstatic --parallel 2
+[1/16] Building C object CMakeFiles/zlibstatic.dir/compress.c.o
+[2/16] Building C object CMakeFiles/zlibstatic.dir/adler32.c.o
+[3/16] Building C object CMakeFiles/zlibstatic.dir/crc32.c.o
+[4/16] Building C object CMakeFiles/zlibstatic.dir/gzclose.c.o
+[5/16] Building C object CMakeFiles/zlibstatic.dir/gzlib.c.o
+[6/16] Building C object CMakeFiles/zlibstatic.dir/gzread.c.o
+[7/16] Building C object CMakeFiles/zlibstatic.dir/deflate.c.o
+[8/16] Building C object CMakeFiles/zlibstatic.dir/gzwrite.c.o
+[9/16] Building C object CMakeFiles/zlibstatic.dir/infback.c.o
+[10/16] Building C object CMakeFiles/zlibstatic.dir/inftrees.c.o
+[11/16] Building C object CMakeFiles/zlibstatic.dir/inflate.c.o
+[12/16] Building C object CMakeFiles/zlibstatic.dir/inffast.c.o
+[13/16] Building C object CMakeFiles/zlibstatic.dir/uncompr.c.o
+[14/16] Building C object CMakeFiles/zlibstatic.dir/zutil.c.o
+[15/16] Building C object CMakeFiles/zlibstatic.dir/trees.c.o
+[16/16] Linking C static library libz.a
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --install /workspace/scratch/4e6d0029e116/image-android-ndk28/zlib-build
+-- Install configuration: "Release"
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libz.a
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/zconf.h
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/zlib.h
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/zlib/ZLIB-static.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/zlib/ZLIB-static-release.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/zlib/ZLIBConfig.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/zlib/ZLIBConfigVersion.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/man/man3/zlib.3
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/zlib/zlib/LICENSE
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/zlib/zlib/algorithm.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/zlib/zlib/crc-doc.1.0.pdf
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/zlib/zlib/rfc1950.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/zlib/zlib/rfc1951.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/zlib/zlib/rfc1952.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/share/doc/zlib/zlib/txtvsbin.txt
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/pkgconfig/zlib.pc
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake -S /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libde265 -B /workspace/scratch/4e6d0029e116/image-android-ndk28/libde265-build -G Ninja -DCMAKE_TOOLCHAIN_FILE=/workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DANDROID_STL=c++_static -DCMAKE_INSTALL_PREFIX=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=OFF -DENABLE_SDL=OFF -DENABLE_ENCODER=OFF -DENABLE_DECODER=ON
+-- The C compiler identification is Clang 19.0.1
+-- The CXX compiler identification is Clang 19.0.1
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for malloc.h
+-- Looking for malloc.h - found
+-- Looking for posix_memalign
+-- Looking for posix_memalign - found
+-- Performing Test HAVE_X86
+-- Performing Test HAVE_X86 - Failed
+-- Performing Test HAVE_ARM32
+-- Performing Test HAVE_ARM32 - Failed
+-- Performing Test HAVE_ARM64
+-- Performing Test HAVE_ARM64 - Success
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Check if compiler accepts -pthread
+-- Check if compiler accepts -pthread - yes
+-- Found Threads: TRUE  
+-- Looking for _LIBCPP_VERSION
+-- Looking for _LIBCPP_VERSION - found
+-- Symbol visibility: hidden (only LIBDE265_API symbols exported)
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /workspace/scratch/4e6d0029e116/image-android-ndk28/libde265-build
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --build /workspace/scratch/4e6d0029e116/image-android-ndk28/libde265-build --target all --parallel 2
+[1/37] Building CXX object libde265/CMakeFiles/de265.dir/bitstream.cc.o
+[2/37] Building CXX object libde265/CMakeFiles/de265.dir/alloc_pool.cc.o
+[3/37] Building CXX object libde265/CMakeFiles/de265.dir/contextmodel.cc.o
+[4/37] Building CXX object libde265/CMakeFiles/de265.dir/cabac.cc.o
+[5/37] Building CXX object libde265/CMakeFiles/de265.dir/de265.cc.o
+[6/37] Building CXX object libde265/CMakeFiles/de265.dir/deblock.cc.o
+[7/37] Building CXX object libde265/CMakeFiles/de265.dir/dpb.cc.o
+[8/37] Building CXX object libde265/CMakeFiles/de265.dir/decctx.cc.o
+[9/37] Building CXX object libde265/CMakeFiles/de265.dir/fallback-deblk.cc.o
+[10/37] Building CXX object libde265/CMakeFiles/de265.dir/fallback-dct.cc.o
+[11/37] Building CXX object libde265/CMakeFiles/de265.dir/fallback-intrapred.cc.o
+[12/37] Building CXX object libde265/CMakeFiles/de265.dir/fallback.cc.o
+[13/37] Building CXX object libde265/CMakeFiles/de265.dir/fallback-motion.cc.o
+[14/37] Building CXX object libde265/CMakeFiles/de265.dir/image-io.cc.o
+[15/37] Building CXX object libde265/CMakeFiles/de265.dir/image.cc.o
+[16/37] Building CXX object libde265/CMakeFiles/de265.dir/md5.cc.o
+[17/37] Building CXX object libde265/CMakeFiles/de265.dir/intrapred.cc.o
+[18/37] Building CXX object libde265/CMakeFiles/de265.dir/motion.cc.o
+[19/37] Building CXX object libde265/CMakeFiles/de265.dir/nal.cc.o
+[20/37] Building CXX object libde265/CMakeFiles/de265.dir/nal-parser.cc.o
+[21/37] Building CXX object libde265/CMakeFiles/de265.dir/quality.cc.o
+[22/37] Building CXX object libde265/CMakeFiles/de265.dir/pps.cc.o
+[23/37] Building CXX object libde265/CMakeFiles/de265.dir/refpic.cc.o
+[24/37] Building CXX object libde265/CMakeFiles/de265.dir/scan.cc.o
+[25/37] Building CXX object libde265/CMakeFiles/de265.dir/sao.cc.o
+[26/37] Building CXX object libde265/CMakeFiles/de265.dir/sei.cc.o
+[27/37] Building CXX object libde265/CMakeFiles/de265.dir/sps.cc.o
+[28/37] Building CXX object libde265/CMakeFiles/de265.dir/slice.cc.o
+[29/37] Building CXX object libde265/CMakeFiles/de265.dir/threads.cc.o
+[30/37] Building CXX object libde265/CMakeFiles/de265.dir/util.cc.o
+[31/37] Building CXX object libde265/CMakeFiles/de265.dir/transform.cc.o
+[32/37] Building CXX object libde265/CMakeFiles/de265.dir/visualize.cc.o
+[33/37] Building CXX object libde265/CMakeFiles/de265.dir/vps.cc.o
+[34/37] Building CXX object libde265/CMakeFiles/de265.dir/vui.cc.o
+[35/37] Linking CXX static library libde265/libde265.a
+[36/37] Building CXX object dec265/CMakeFiles/dec265.dir/dec265.cc.o
+[37/37] Linking CXX executable dec265/dec265
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --install /workspace/scratch/4e6d0029e116/image-android-ndk28/libde265-build
+-- Install configuration: "Release"
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libde265.a
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/libde265/de265.h
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include/libde265/de265-version.h
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/libde265/libde265-config.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/libde265/libde265-config-release.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/cmake/libde265/libde265-config-version.cmake
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/pkgconfig/libde265.pc
+-- Installing: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/bin/dec265
++ git -C /workspace/scratch/4e6d0029e116/image-android-ndk28/src/image diff --binary
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake -S /workspace/scratch/4e6d0029e116/image-android-ndk28/src/image/library/src/main/cpp -B /workspace/scratch/4e6d0029e116/image-android-ndk28/build -G Ninja -DCMAKE_TOOLCHAIN_FILE=/workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-21 -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DANDROID_STL=c++_static -DCMAKE_CXX_STANDARD=20 -DBUILD_SHARED_LIBS=OFF -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DLCMS2_BUILD_SHARED=OFF -DLCMS2_BUILD_STATIC=ON -DLCMS2_BUILD_TESTS=OFF -DLCMS2_BUILD_TOOLS=OFF -DPNG_STATIC=ON -DJPEGXL_BUNDLE_LIBPNG=OFF -DNIMIVUE_JPEG_ARCHIVE=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libjpeg.a -DNIMIVUE_JPEG_INCLUDE=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include -DJPEGXL_ENABLE_SKCMS=ON -DJPEGXL_ENABLE_TCMALLOC=OFF -DZLIB_LIBRARY=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libz.a -DZLIB_INCLUDE_DIR=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include -DLIBDE265_LIBRARY=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libde265.a -DLIBDE265_INCLUDE_DIR=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include -DDAV1D_LIBRARY=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libdav1d.a -DDAV1D_INCLUDE_DIR=/workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include -DWITH_JPEG=ON -DWITH_PNG=ON -DWITH_WEBP=ON -DWITH_HEIF=ON -DWITH_AVIF=ON -DWITH_JXL=ON -DFETCHCONTENT_SOURCE_DIR_LCMS2=/workspace/scratch/4e6d0029e116/image-android-ndk28/src/lcms2 -DFETCHCONTENT_SOURCE_DIR_LIBHEIF=/workspace/scratch/4e6d0029e116/image-android-ndk28/src/libheif -DFETCHCONTENT_SOURCE_DIR_LIBJXL=/workspace/scratch/4e6d0029e116/image-android-ndk28/src/libjxl -DFETCHCONTENT_SOURCE_DIR_LIBPNG=/workspace/scratch/4e6d0029e116/image-android-ndk28/src/libpng -DFETCHCONTENT_SOURCE_DIR_LIBWEBP=/workspace/scratch/4e6d0029e116/image-android-ndk28/src/libwebp
+-- The C compiler identification is Clang 19.0.1
+-- The CXX compiler identification is Clang 19.0.1
+-- The ASM compiler identification is Clang with GNU-like command-line
+-- Found assembler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Looking for gmtime_r
+-- Looking for gmtime_r - found
+-- Performing Test LCMS2_HAVE_GMTIME_S
+-- Performing Test LCMS2_HAVE_GMTIME_S - Failed
+-- Performing Test LCMS2_HAVE_FUNC_ATTRIBUTE_VISIBILITY
+-- Performing Test LCMS2_HAVE_FUNC_ATTRIBUTE_VISIBILITY - Success
+-- Performing Test LCMS2_HAVE_FLAG_FVISIBILITY_HIDDEN
+-- Performing Test LCMS2_HAVE_FLAG_FVISIBILITY_HIDDEN - Success
+-- Performing Test LCMS2_COMPILER_SUPPORTS_SSE2
+-- Performing Test LCMS2_COMPILER_SUPPORTS_SSE2 - Failed
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Failed
+-- Looking for pthread_create in pthreads
+-- Looking for pthread_create in pthreads - not found
+-- Looking for pthread_create in pthread
+-- Looking for pthread_create in pthread - not found
+-- Check if compiler accepts -pthread
+-- Check if compiler accepts -pthread - yes
+-- Found Threads: TRUE  
+-- Building for target architecture: aarch64
+-- Found ZLIB: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/lib/libz.a (found version "1.4.#define ZLIB_VERSION "1.4"") 
+-- Looking for pow in m
+-- Looking for pow in m - found
+-- Using standard libconf header: /workspace/scratch/4e6d0029e116/image-android-ndk28/src/libpng/scripts/pnglibconf.h.prebuilt
+-- Performing Test HAVE_BUILTIN_BSWAP16
+-- Performing Test HAVE_BUILTIN_BSWAP16 - Success
+-- Performing Test HAVE_BUILTIN_BSWAP32
+-- Performing Test HAVE_BUILTIN_BSWAP32 - Success
+-- Performing Test HAVE_BUILTIN_BSWAP64
+-- Performing Test HAVE_BUILTIN_BSWAP64 - Success
+-- Could NOT find OpenGL (missing: OPENGL_opengl_LIBRARY OPENGL_glx_LIBRARY OPENGL_INCLUDE_DIR) 
+-- Performing Test HAVE_MATH_LIBRARY
+-- Performing Test HAVE_MATH_LIBRARY - Success
+-- Looking for include file GLUT/glut.h
+-- Looking for include file GLUT/glut.h - not found
+-- Looking for include file GL/glut.h
+-- Looking for include file GL/glut.h - not found
+-- Looking for include file OpenGL/glut.h
+-- Looking for include file OpenGL/glut.h - not found
+-- Looking for include file shlwapi.h
+-- Looking for include file shlwapi.h - not found
+-- Looking for include file unistd.h
+-- Looking for include file unistd.h - found
+-- Looking for include file wincodec.h
+-- Looking for include file wincodec.h - not found
+-- Looking for include file windows.h
+-- Looking for include file windows.h - not found
+-- Performing Test WEBP_HAVE_FLAG_AVX2
+-- Performing Test WEBP_HAVE_FLAG_AVX2 - Failed
+-- Performing Test WEBP_HAVE_FLAG_AVX2
+-- Performing Test WEBP_HAVE_FLAG_AVX2 - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Performing Test WEBP_HAVE_FLAG_SSE41
+-- Performing Test WEBP_HAVE_FLAG_SSE41 - Failed
+-- Performing Test WEBP_HAVE_FLAG_SSE41
+-- Performing Test WEBP_HAVE_FLAG_SSE41 - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Performing Test WEBP_HAVE_FLAG_SSE2
+-- Performing Test WEBP_HAVE_FLAG_SSE2 - Failed
+-- Performing Test WEBP_HAVE_FLAG_SSE2
+-- Performing Test WEBP_HAVE_FLAG_SSE2 - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Performing Test WEBP_HAVE_FLAG_MIPS32
+-- Performing Test WEBP_HAVE_FLAG_MIPS32 - Failed
+-- Performing Test WEBP_HAVE_FLAG_MIPS32
+-- Performing Test WEBP_HAVE_FLAG_MIPS32 - Failed
+-- Performing Test WEBP_HAVE_FLAG_MIPS_DSP_R2
+-- Performing Test WEBP_HAVE_FLAG_MIPS_DSP_R2 - Failed
+-- Performing Test WEBP_HAVE_FLAG_MIPS_DSP_R2
+-- Performing Test WEBP_HAVE_FLAG_MIPS_DSP_R2 - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Performing Test WEBP_HAVE_FLAG_NEON
+-- Performing Test WEBP_HAVE_FLAG_NEON - Success
+-- Performing Test WEBP_HAVE_FLAG_MSA
+-- Performing Test WEBP_HAVE_FLAG_MSA - Failed
+-- Performing Test WEBP_HAVE_FLAG_MSA
+-- Performing Test WEBP_HAVE_FLAG_MSA - Failed
+-- Performing Test HAS_COMPILE_FLAG
+-- Performing Test HAS_COMPILE_FLAG - Failed
+-- Looking for C++ include bit
+-- Looking for C++ include bit - found
+-- Performing Test has_potentially_evaluated_expression
+-- Performing Test has_potentially_evaluated_expression - Success
+-- Found LIBDE265 
+-- Found LIBDE265: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include (found version "1.1.3") 
+-- Found DAV1D 
+-- Found DAV1D: /workspace/scratch/4e6d0029e116/image-android-ndk28/image-static-prefix/include  
+
+=== Summary of compiled codecs ===
+libde265 HEVC decoder                 : + built-in
+FFMPEG HEVC decoder (HW acc)          : - disabled
+WebCodecs HEVC decoder (experimental) : - disabled
+x265 HEVC encoder                     : - disabled
+Kvazaar HEVC encoder                  : - disabled
+AOM AV1 decoder                       : - disabled
+AOM AV1 encoder                       : - disabled
+Dav1d AV1 decoder                     : + built-in
+SVT AV1 encoder                       : - disabled
+Rav1e AV1 encoder                     : - disabled
+JPEG decoder                          : - disabled
+JPEG encoder                          : - disabled
+x264 AVC encoder                      : - disabled
+OpenH264 decoder                      : - disabled
+OpenJPEG J2K decoder                  : - disabled
+OpenJPEG J2K encoder                  : - disabled
+OpenJPH HT-J2K encoder                : - disabled
+uvg266 VVC encoder                    : - disabled
+vvenc VVC encoder                     : - disabled
+vvdec VVC decoder                     : - disabled
+
+=== Supported formats ===
+format        decoding   encoding
+AVC             NO         NO 
+AVIF            YES        NO 
+HEIC            YES        NO 
+JPEG            NO         NO 
+JPEG2000        NO         NO 
+JPEG2000-HT     NO         NO 
+Uncompressed    NO         NO 
+VVC             NO         NO 
+
+libsharpyuv: disabled
+-- Looking for _LIBCPP_VERSION
+-- Looking for _LIBCPP_VERSION - found
+Not compiling 'x265' backend
+Compiling 'libde265' as built-in backend
+Compiling 'dav1d' as built-in backend
+Not compiling 'aomdec' backend
+Not compiling 'aomenc' backend
+Not compiling 'svtenc' backend
+Not compiling 'rav1e' backend
+Not compiling 'jpegdec' backend
+Not compiling 'jpegenc' backend
+Not compiling 'j2kdec' backend
+Not compiling 'j2kenc' backend
+Not compiling 'kvazaar' backend
+Not compiling 'ffmpegdec' backend
+Not compiling 'jphenc' backend
+Not compiling 'uvg266' backend
+Not compiling 'vvdec' backend
+Not compiling 'vvenc' backend
+Not compiling 'x264' backend
+Not compiling 'openh264dec' backend
+Not compiling 'libsharpyuv'
+-- Verified libheif public headers: source=/workspace/scratch/4e6d0029e116/image-android-ndk28/src/libheif/libheif/api generated=/workspace/scratch/4e6d0029e116/image-android-ndk28/build/libheif/build
+-- CMake version: 3.22.1
+-- Compiler IDs C:Clang 19.0.1, C++:Clang 19.0.1
+-- Linker IDs C: , C++: 
+-- CMAKE_SYSTEM_PROCESSOR is aarch64
+-- Performing Test CXX_FUZZERS_SUPPORTED
+-- Performing Test CXX_FUZZERS_SUPPORTED - Failed
+-- Performing Test CXX_MACRO_PREFIX_MAP
+-- Performing Test CXX_MACRO_PREFIX_MAP - Success
+-- Performing Test CXX_NO_RTTI_SUPPORTED
+-- Performing Test CXX_NO_RTTI_SUPPORTED - Success
+-- Performing Test CXX_MAVX2_SUPPORTED
+-- Performing Test CXX_MAVX2_SUPPORTED - Failed
+-- Performing Test CXX_MF16C_SUPPORTED
+-- Performing Test CXX_MF16C_SUPPORTED - Failed
+-- Performing Test CXX_MAVX512F_SUPPORTED
+-- Performing Test CXX_MAVX512F_SUPPORTED - Failed
+-- Performing Test CXX_MAVX512DQ_SUPPORTED
+-- Performing Test CXX_MAVX512DQ_SUPPORTED - Failed
+-- Performing Test CXX_MAVX512CD_SUPPORTED
+-- Performing Test CXX_MAVX512CD_SUPPORTED - Failed
+-- Performing Test CXX_MAVX512BW_SUPPORTED
+-- Performing Test CXX_MAVX512BW_SUPPORTED - Failed
+-- Performing Test CXX_MAVX512VL_SUPPORTED
+-- Performing Test CXX_MAVX512VL_SUPPORTED - Failed
+-- Performing Test CXX_SVE_SUPPORTED
+-- Performing Test CXX_SVE_SUPPORTED - Success
+-- Found PkgConfig: /usr/bin/pkg-config (found version "1.8.1") 
+-- Performing Test JXL_HWY_DISABLED_TARGETS_FORCED
+-- Performing Test JXL_HWY_DISABLED_TARGETS_FORCED - Failed
+-- HWY AVX2 enabled: true
+-- HWY AVX3 enabled: false
+-- HWY AVX3_DL enabled: true
+-- HWY AVX3_SPR enabled: false
+-- HWY AVX3_ZEN4 enabled: false
+-- HWY EMU128 enabled: true
+-- HWY NEON enabled: true
+-- HWY NEON_BF16 enabled: true
+-- HWY NEON_WITHOUT_AES enabled: true
+-- HWY PPC10 enabled: true
+-- HWY PPC8 enabled: true
+-- HWY PPC9 enabled: true
+-- HWY RVV enabled: false
+-- HWY SCALAR enabled: true
+-- HWY SSE2 enabled: true
+-- HWY SSE4 enabled: true
+-- HWY SSSE3 enabled: false
+-- HWY SVE enabled: true
+-- HWY SVE_256 enabled: false
+-- HWY SVE2 enabled: true
+-- HWY SVE2_128 enabled: true
+-- HWY WASM enabled: true
+-- HWY WASM_EMU256 enabled: true
+-- HWY Z14 enabled: true
+-- HWY Z15 enabled: true
+-- CXX_STANDARD is 17
+-- Performing Test ATOMICS_LOCK_FREE_INSTRUCTIONS
+-- Performing Test ATOMICS_LOCK_FREE_INSTRUCTIONS - Success
+-- Performing Test HWY_EMSCRIPTEN
+-- Performing Test HWY_EMSCRIPTEN - Failed
+-- Performing Test HWY_RISCV
+-- Performing Test HWY_RISCV - Failed
+-- Looking for sys/auxv.h
+-- Looking for sys/auxv.h - found
+-- Looking for asm/hwcap.h
+-- Looking for asm/hwcap.h - found
+-- Build type is 'Release'
+-- Performing Test BROTLI_EMSCRIPTEN
+-- Performing Test BROTLI_EMSCRIPTEN - Failed
+-- Compiler is not EMSCRIPTEN
+-- Looking for log2 in m
+-- Looking for log2 in m - found
+-- Could NOT find PNG (missing: PNG_LIBRARY PNG_PNG_INCLUDE_DIR) 
+-- Looking for __GLIBCXX__
+-- Looking for __GLIBCXX__ - not found
+-- Looking for _LIBCPP_VERSION
+-- Looking for _LIBCPP_VERSION - found
+-- Performing Test COMPILER_HAS_HIDDEN_VISIBILITY
+-- Performing Test COMPILER_HAS_HIDDEN_VISIBILITY - Success
+-- Performing Test COMPILER_HAS_HIDDEN_INLINE_VISIBILITY
+-- Performing Test COMPILER_HAS_HIDDEN_INLINE_VISIBILITY - Success
+-- Performing Test COMPILER_HAS_DEPRECATED_ATTR
+-- Performing Test COMPILER_HAS_DEPRECATED_ATTR - Success
+-- Performing Test CXX_WPSABI_SUPPORTED
+-- Performing Test CXX_WPSABI_SUPPORTED - Success
+-- Performing Test LINKER_SUPPORT_EXCLUDE_LIBS
+-- Performing Test LINKER_SUPPORT_EXCLUDE_LIBS - Success
+-- Building with JPEGXL_VERSION=5a7da83 (auto-updated)
+-- Building tools: 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /workspace/scratch/4e6d0029e116/image-android-ndk28/build
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --build /workspace/scratch/4e6d0029e116/image-android-ndk28/build --target CMakeFiles/imagedecoder.dir/java_wrapper.cpp.o CMakeFiles/imagedecoder.dir/decoder_jpeg.cpp.o CMakeFiles/imagedecoder.dir/decoder_png.cpp.o CMakeFiles/imagedecoder.dir/decoder_webp.cpp.o CMakeFiles/imagedecoder.dir/decoder_heif.cpp.o CMakeFiles/imagedecoder.dir/decoder_jxl.cpp.o --parallel 2
+[1/6] Building CXX object CMakeFiles/imagedecoder.dir/java_wrapper.cpp.o
+[2/6] Building CXX object CMakeFiles/imagedecoder.dir/decoder_jpeg.cpp.o
+[3/6] Building CXX object CMakeFiles/imagedecoder.dir/decoder_webp.cpp.o
+[4/6] Building CXX object CMakeFiles/imagedecoder.dir/decoder_png.cpp.o
+[5/6] Building CXX object CMakeFiles/imagedecoder.dir/decoder_heif.cpp.o
+[6/6] Building CXX object CMakeFiles/imagedecoder.dir/decoder_jxl.cpp.o
++ /workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/cmake/3.22.1/bin/cmake --build /workspace/scratch/4e6d0029e116/image-android-ndk28/build --target imagedecoder --parallel 2
+[1/459] Building CXX object CMakeFiles/imagedecoder.dir/java_objects.cpp.o
+[2/459] Building CXX object CMakeFiles/imagedecoder.dir/borders.cpp.o
+[3/459] Building CXX object CMakeFiles/imagedecoder.dir/row_convert.cpp.o
+[4/459] Building CXX object CMakeFiles/imagedecoder.dir/java_stream.cpp.o
+[5/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmscam02.c.o
+[6/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsalpha.c.o
+[7/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmscnvrt.c.o
+[8/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmserr.c.o
+[9/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsgamma.c.o
+[10/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmscgats.c.o
+[11/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsgmt.c.o
+[12/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsio0.c.o
+[13/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsio1.c.o
+[14/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsintrp.c.o
+[15/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmslut.c.o
+[16/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsplugin.c.o
+[17/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmssm.c.o
+[18/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsmd5.c.o
+[19/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsmtrx.c.o
+[20/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmspcs.c.o
+[21/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmswtpnt.c.o
+[22/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsxform.c.o
+[23/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmssamp.c.o
+[24/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmspack.c.o
+[25/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsvirt.c.o
+[26/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsnamed.c.o
+[27/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsps2.c.o
+[28/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmsopt.c.o
+[29/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmshalf.c.o
+[30/459] Building C object lcms/build/CMakeFiles/lcms2.dir/src/cmstypes.c.o
+[31/459] Linking C static library lcms/build/liblcms2.a
+[32/459] Building C object libpng/build/CMakeFiles/png_static.dir/png.c.o
+[33/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngerror.c.o
+[34/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngget.c.o
+[35/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngmem.c.o
+[36/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngpread.c.o
+[37/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngrio.c.o
+[38/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngread.c.o
+[39/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngrutil.c.o
+[40/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngrtran.c.o
+[41/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngtrans.c.o
+[42/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngset.c.o
+[43/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngwio.c.o
+[44/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngwtran.c.o
+[45/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngwrite.c.o
+[46/459] Building C object libpng/build/CMakeFiles/png_static.dir/arm/arm_init.c.o
+[47/459] Building C object libpng/build/CMakeFiles/png_static.dir/arm/filter_neon_intrinsics.c.o
+[48/459] Building C object libpng/build/CMakeFiles/png_static.dir/arm/palette_neon_intrinsics.c.o
+[49/459] Building C object libpng/build/CMakeFiles/png_static.dir/pngwutil.c.o
+[50/459] Linking C static library libpng/build/libpng16.a
+[51/459] Building C object libwebp/build/CMakeFiles/sharpyuv.dir/sharpyuv/sharpyuv_sse2.c.o
+[52/459] Building C object libwebp/build/CMakeFiles/cpufeatures-webp.dir/workspace/scratch/4e6d0029e116/image-android-ndk28/sdk/ndk/28.2.13676358/sources/android/cpufeatures/cpu-features.c.o
+[53/459] Linking C static library libwebp/build/libcpufeatures-webp.a
+[54/459] Building C object libwebp/build/CMakeFiles/sharpyuv.dir/sharpyuv/sharpyuv_cpu.c.o
+[55/459] Building C object libwebp/build/CMakeFiles/sharpyuv.dir/sharpyuv/sharpyuv_csp.c.o
+[56/459] Building C object libwebp/build/CMakeFiles/sharpyuv.dir/sharpyuv/sharpyuv_dsp.c.o
+[57/459] Building C object libwebp/build/CMakeFiles/sharpyuv.dir/sharpyuv/sharpyuv_neon.c.o
+[58/459] Building C object libwebp/build/CMakeFiles/sharpyuv.dir/sharpyuv/sharpyuv_gamma.c.o
+[59/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/alpha_dec.c.o
+[60/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/buffer_dec.c.o
+[61/459] Building C object libwebp/build/CMakeFiles/sharpyuv.dir/sharpyuv/sharpyuv.c.o
+[62/459] Linking C static library libwebp/build/libsharpyuv.a
+[63/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/frame_dec.c.o
+[64/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/idec_dec.c.o
+[65/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/quant_dec.c.o
+[66/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/io_dec.c.o
+[67/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/tree_dec.c.o
+[68/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/vp8_dec.c.o
+[69/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/webp_dec.c.o
+[70/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/alpha_processing.c.o
+[71/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/cpu.c.o
+[72/459] Building C object libwebp/build/CMakeFiles/webpdecode.dir/src/dec/vp8l_dec.c.o
+[73/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/dec.c.o
+[74/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/dec_clip_tables.c.o
+[75/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/filters.c.o
+[76/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/rescaler.c.o
+[77/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/lossless.c.o
+[78/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/upsampling.c.o
+[79/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/lossless_avx2.c.o
+[80/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/alpha_processing_sse41.c.o
+[81/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/dec_sse41.c.o
+[82/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/lossless_sse41.c.o
+[83/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/upsampling_sse41.c.o
+[84/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/yuv_sse41.c.o
+[85/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/alpha_processing_sse2.c.o
+[86/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/dec_sse2.c.o
+[87/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/filters_sse2.c.o
+[88/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/lossless_sse2.c.o
+[89/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/rescaler_sse2.c.o
+[90/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/upsampling_sse2.c.o
+[91/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/yuv_sse2.c.o
+[92/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/yuv.c.o
+[93/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/alpha_processing_neon.c.o
+[94/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/filters_neon.c.o
+[95/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/dec_neon.c.o
+[96/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/lossless_neon.c.o
+[97/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/rescaler_neon.c.o
+[98/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/yuv_neon.c.o
+[99/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/dec_msa.c.o
+[100/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/filters_msa.c.o
+[101/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/lossless_msa.c.o
+[102/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/rescaler_msa.c.o
+[103/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/upsampling_msa.c.o
+[104/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/dec_mips32.c.o
+[105/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/rescaler_mips32.c.o
+[106/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/yuv_mips32.c.o
+[107/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/alpha_processing_mips_dsp_r2.c.o
+[108/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/dec_mips_dsp_r2.c.o
+[109/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/filters_mips_dsp_r2.c.o
+[110/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/lossless_mips_dsp_r2.c.o
+[111/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/rescaler_mips_dsp_r2.c.o
+[112/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/upsampling_mips_dsp_r2.c.o
+[113/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/yuv_mips_dsp_r2.c.o
+[114/459] Building C object libwebp/build/CMakeFiles/webpdspdecode.dir/src/dsp/upsampling_neon.c.o
+[115/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/bit_reader_utils.c.o
+[116/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/color_cache_utils.c.o
+[117/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/filters_utils.c.o
+[118/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/huffman_utils.c.o
+[119/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/quant_levels_dec_utils.c.o
+[120/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/palette.c.o
+[121/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/random_utils.c.o
+[122/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/rescaler_utils.c.o
+[123/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/thread_utils.c.o
+[124/459] Building C object libwebp/build/CMakeFiles/webputilsdecode.dir/src/utils/utils.c.o
+[125/459] Linking C static library libwebp/build/libwebpdecoder.a
+[126/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/alpha_enc.c.o
+[127/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/analysis_enc.c.o
+[128/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/backward_references_cost_enc.c.o
+[129/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/config_enc.c.o
+[130/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/cost_enc.c.o
+[131/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/filter_enc.c.o
+[132/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/backward_references_enc.c.o
+[133/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/frame_enc.c.o
+[134/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/iterator_enc.c.o
+[135/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/histogram_enc.c.o
+[136/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/near_lossless_enc.c.o
+[137/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/picture_enc.c.o
+[138/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/picture_psnr_enc.c.o
+[139/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/picture_rescale_enc.c.o
+[140/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/picture_csp_enc.c.o
+[141/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/predictor_enc.c.o
+[142/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/picture_tools_enc.c.o
+[143/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/syntax_enc.c.o
+[144/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/token_enc.c.o
+[145/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/tree_enc.c.o
+[146/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/quant_enc.c.o
+[147/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/webp_enc.c.o
+[148/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/alpha_processing.c.o
+[149/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/cpu.c.o
+[150/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/dec.c.o
+[151/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/dec_clip_tables.c.o
+[152/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/filters.c.o
+[153/459] Building C object libwebp/build/CMakeFiles/webpencode.dir/src/enc/vp8l_enc.c.o
+[154/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/rescaler.c.o
+[155/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/upsampling.c.o
+[156/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless.c.o
+[157/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_avx2.c.o
+[158/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/alpha_processing_sse41.c.o
+[159/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/dec_sse41.c.o
+[160/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_sse41.c.o
+[161/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/upsampling_sse41.c.o
+[162/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/yuv_sse41.c.o
+[163/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/alpha_processing_sse2.c.o
+[164/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/dec_sse2.c.o
+[165/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/filters_sse2.c.o
+[166/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_sse2.c.o
+[167/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/rescaler_sse2.c.o
+[168/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/upsampling_sse2.c.o
+[169/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/yuv_sse2.c.o
+[170/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/yuv.c.o
+[171/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/alpha_processing_neon.c.o
+[172/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/filters_neon.c.o
+[173/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/dec_neon.c.o
+[174/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_neon.c.o
+[175/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/rescaler_neon.c.o
+[176/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/yuv_neon.c.o
+[177/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/dec_msa.c.o
+[178/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/filters_msa.c.o
+[179/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_msa.c.o
+[180/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/rescaler_msa.c.o
+[181/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/upsampling_msa.c.o
+[182/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/dec_mips32.c.o
+[183/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/rescaler_mips32.c.o
+[184/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/yuv_mips32.c.o
+[185/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/alpha_processing_mips_dsp_r2.c.o
+[186/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/dec_mips_dsp_r2.c.o
+[187/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/filters_mips_dsp_r2.c.o
+[188/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_mips_dsp_r2.c.o
+[189/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/rescaler_mips_dsp_r2.c.o
+[190/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/upsampling_mips_dsp_r2.c.o
+[191/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/yuv_mips_dsp_r2.c.o
+[192/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/cost.c.o
+[193/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/enc.c.o
+[194/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/upsampling_neon.c.o
+[195/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_enc.c.o
+[196/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/cost_sse2.c.o
+[197/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/enc_sse2.c.o
+[198/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_enc_sse2.c.o
+[199/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/ssim.c.o
+[200/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/enc_sse41.c.o
+[201/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/ssim_sse2.c.o
+[202/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_enc_sse41.c.o
+[203/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_enc_avx2.c.o
+[204/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/cost_neon.c.o
+[205/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_enc_neon.c.o
+[206/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/enc_msa.c.o
+[207/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_enc_msa.c.o
+[208/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/cost_mips32.c.o
+[209/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/enc_mips32.c.o
+[210/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/enc_neon.c.o
+[211/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/cost_mips_dsp_r2.c.o
+[212/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_enc_mips32.c.o
+[213/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/enc_mips_dsp_r2.c.o
+[214/459] Building C object libwebp/build/CMakeFiles/webpdsp.dir/src/dsp/lossless_enc_mips_dsp_r2.c.o
+[215/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/color_cache_utils.c.o
+[216/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/bit_reader_utils.c.o
+[217/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/huffman_utils.c.o
+[218/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/filters_utils.c.o
+[219/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/palette.c.o
+[220/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/rescaler_utils.c.o
+[221/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/random_utils.c.o
+[222/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/thread_utils.c.o
+[223/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/quant_levels_dec_utils.c.o
+[224/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/utils.c.o
+[225/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/bit_writer_utils.c.o
+[226/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/quant_levels_utils.c.o
+[227/459] Building C object libwebp/build/CMakeFiles/webputils.dir/src/utils/huffman_encode_utils.c.o
+[228/459] Linking C static library libwebp/build/libwebp.a
+[229/459] Building C object libwebp/build/CMakeFiles/webpdemux.dir/src/demux/anim_decode.c.o
+[230/459] Building C object libwebp/build/CMakeFiles/webpdemux.dir/src/demux/demux.c.o
+[231/459] Linking C static library libwebp/build/libwebpdemux.a
+[232/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/bitstream.cc.o
+[233/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/error.cc.o
+[234/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/context.cc.o
+[235/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/box.cc.o
+[236/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/file_layout.cc.o
+[237/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/file.cc.o
+[238/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image/pixelimage.cc.o
+[239/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image/image_description.cc.o
+[240/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/plugin_registry.cc.o
+[241/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/nclx.cc.o
+[242/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/security_limits.cc.o
+[243/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/init.cc.o
+[244/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/logging.cc.o
+[245/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/compression.cc.o
+[246/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/compression_brotli.cc.o
+[247/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/compression_zlib.cc.o
+[248/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/common_utils.cc.o
+[249/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/region.cc.o
+[250/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/brands.cc.o
+[251/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/id_creator.cc.o
+[252/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif.cc.o
+[253/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/text.cc.o
+[254/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_library.cc.o
+[255/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_image.cc.o
+[256/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_color.cc.o
+[257/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_plugin.cc.o
+[258/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_regions.cc.o
+[259/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_properties.cc.o
+[260/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_items.cc.o
+[261/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_sequences.cc.o
+[262/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_tai_timestamps.cc.o
+[263/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_brands.cc.o
+[264/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_metadata.cc.o
+[265/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_aux_images.cc.o
+[266/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_entity_groups.cc.o
+[267/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_security.cc.o
+[268/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_encoding.cc.o
+[269/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_decoding.cc.o
+[270/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_image_handle.cc.o
+[271/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_context.cc.o
+[272/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_tiling.cc.o
+[273/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_components.cc.o
+[274/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_uncompressed.cc.o
+[275/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_text.cc.o
+[276/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/api/libheif/heif_omaf.cc.o
+[277/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/decoder.cc.o
+[278/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/encoder.cc.o
+[279/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/hevc.cc.o
+[280/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/hevc_boxes.cc.o
+[281/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/hevc_dec.cc.o
+[282/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/hevc_enc.cc.o
+[283/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/avif.cc.o
+[284/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/avif_enc.cc.o
+[285/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/avif_dec.cc.o
+[286/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/avif_boxes.cc.o
+[287/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/jpeg_boxes.cc.o
+[288/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/jpeg.cc.o
+[289/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/jpeg_dec.cc.o
+[290/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/jpeg_enc.cc.o
+[291/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/jpeg2000_dec.cc.o
+[292/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/jpeg2000.cc.o
+[293/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/jpeg2000_enc.cc.o
+[294/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/jpeg2000_boxes.cc.o
+[295/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/vvc.cc.o
+[296/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/vvc_dec.cc.o
+[297/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/vvc_enc.cc.o
+[298/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/vvc_boxes.cc.o
+[299/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/avc.cc.o
+[300/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/avc_boxes.cc.o
+[301/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/avc_dec.cc.o
+[302/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/codecs/avc_enc.cc.o
+[303/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/mask_image.cc.o
+[304/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/image_item.cc.o
+[305/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/grid.cc.o
+[306/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/overlay.cc.o
+[307/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/iden.cc.o
+[308/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/image-items/tiled.cc.o
+[309/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/colorconversion.cc.o
+[310/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/rgb2yuv_sharp.cc.o
+[311/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/rgb2yuv.cc.o
+[312/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/yuv2rgb.cc.o
+[313/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/rgb2rgb.cc.o
+[314/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/monochrome.cc.o
+[315/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/hdr_sdr.cc.o
+[316/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/alpha.cc.o
+[317/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/chroma_sampling.cc.o
+[318/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/color-conversion/bayer_bilinear.cc.o
+[319/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/sequences/chunk.cc.o
+[320/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/sequences/seq_boxes.cc.o
+[321/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/sequences/track_visual.cc.o
+[322/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/sequences/track.cc.o
+[323/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/plugins/decoder_libde265.cc.o
+[324/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/sequences/track_metadata.cc.o
+[325/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/plugins/encoder_mask.cc.o
+[326/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/plugins/decoder_dav1d.cc.o
+[327/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/plugins/nalu_utils.cc.o
+[328/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/omaf_boxes.cc.o
+[329/459] Building CXX object libjxl/build/third_party/highway/CMakeFiles/hwy.dir/hwy/abort.cc.o
+[330/459] Building CXX object libjxl/build/third_party/highway/CMakeFiles/hwy.dir/hwy/aligned_allocator.cc.o
+[331/459] Building CXX object libheif/build/libheif/CMakeFiles/heif.dir/mini.cc.o
+[332/459] Linking CXX static library libheif/build/libheif/libheif.a
+[333/459] Building CXX object libjxl/build/third_party/highway/CMakeFiles/hwy.dir/hwy/nanobenchmark.cc.o
+[334/459] Building CXX object libjxl/build/third_party/highway/CMakeFiles/hwy.dir/hwy/print.cc.o
+[335/459] Building CXX object libjxl/build/third_party/highway/CMakeFiles/hwy.dir/hwy/targets.cc.o
+[336/459] Building CXX object libjxl/build/third_party/highway/CMakeFiles/hwy.dir/hwy/per_target.cc.o
+[337/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlicommon.dir/c/common/constants.c.o
+[338/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlicommon.dir/c/common/context.c.o
+[339/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlicommon.dir/c/common/dictionary.c.o
+[340/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlicommon.dir/c/common/platform.c.o
+[341/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlicommon.dir/c/common/shared_dictionary.c.o
+[342/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlicommon.dir/c/common/transform.c.o
+[343/459] Linking C static library libjxl/build/third_party/brotli/libbrotlicommon.a
+[344/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlidec.dir/c/dec/bit_reader.c.o
+[345/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlidec.dir/c/dec/decode.c.o
+[346/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlidec.dir/c/dec/huffman.c.o
+[347/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlidec.dir/c/dec/prefix.c.o
+[348/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlidec.dir/c/dec/state.c.o
+[349/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlidec.dir/c/dec/static_init.c.o
+[350/459] Linking C static library libjxl/build/third_party/brotli/libbrotlidec.a
+[351/459] Building CXX object libjxl/build/third_party/highway/CMakeFiles/hwy.dir/hwy/timer.cc.o
+[352/459] Linking CXX static library libjxl/build/third_party/highway/libhwy.a
+[353/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/backward_references_hq.c.o
+[354/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/bit_cost.c.o
+[355/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/block_splitter.c.o
+[356/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/brotli_bit_stream.c.o
+[357/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/cluster.c.o
+[358/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/command.c.o
+[359/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/compound_dictionary.c.o
+[360/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/compress_fragment.c.o
+[361/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/compress_fragment_two_pass.c.o
+[362/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/dictionary_hash.c.o
+[363/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/encode.c.o
+[364/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/encoder_dict.c.o
+[365/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/entropy_encode.c.o
+[366/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/fast_log.c.o
+[367/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/histogram.c.o
+[368/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/literal_cost.c.o
+[369/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/memory.c.o
+[370/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/metablock.c.o
+[371/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/static_dict.c.o
+[372/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/static_dict_lut.c.o
+[373/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/static_init.c.o
+[374/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/utf8_util.c.o
+[375/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_export.dir/nothing.cc.o
+[376/459] Building C object libjxl/build/third_party/brotli/CMakeFiles/brotlienc.dir/c/enc/backward_references.c.o
+[377/459] Linking C static library libjxl/build/third_party/brotli/libbrotlienc.a
+[378/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/alpha.cc.o
+[379/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/ac_strategy.cc.o
+[380/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/ans_common.cc.o
+[381/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/blending.cc.o
+[382/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/chroma_from_luma.cc.o
+[383/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/coeff_order.cc.o
+[384/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/color_encoding_internal.cc.o
+[385/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/convolve_slow.cc.o
+[386/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/compressed_dc.cc.o
+[387/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dct_scales.cc.o
+[388/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/convolve_symmetric5.cc.o
+[389/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_bit_reader.cc.o
+[390/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_ans.cc.o
+[391/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_context_map.cc.o
+[392/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_cache.cc.o
+[393/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_frame.cc.o
+[394/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_external_image.cc.o
+[395/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_group_border.cc.o
+[396/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_huffman.cc.o
+[397/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_modular.cc.o
+[398/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_noise.cc.o
+[399/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_patch_dictionary.cc.o
+[400/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_xyb.cc.o
+[401/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/decode.cc.o
+[402/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/entropy_coder.cc.o
+[403/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/epf.cc.o
+[404/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/fields.cc.o
+[405/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/frame_header.cc.o
+[406/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/dec_group.cc.o
+[407/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/huffman_table.cc.o
+[408/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/headers.cc.o
+[409/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/icc_codec_common.cc.o
+[410/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/icc_codec.cc.o
+[411/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/image.cc.o
+[412/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/image_bundle.cc.o
+[413/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/image_metadata.cc.o
+[414/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/image_ops.cc.o
+[415/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/loop_filter.cc.o
+[416/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/luminance.cc.o
+[417/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/memory_manager_internal.cc.o
+[418/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/modular/encoding/dec_ma.cc.o
+[419/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/modular/modular_image.cc.o
+[420/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/modular/encoding/encoding.cc.o
+[421/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/modular/transform/palette.cc.o
+[422/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/modular/transform/rct.cc.o
+[423/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/modular/transform/squeeze_params.cc.o
+[424/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/modular/transform/transform.cc.o
+[425/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/opsin_params.cc.o
+[426/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/modular/transform/squeeze.cc.o
+[427/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/passes_state.cc.o
+[428/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/quantizer.cc.o
+[429/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/low_memory_render_pipeline.cc.o
+[430/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/render_pipeline.cc.o
+[431/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/quant_weights.cc.o
+[432/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/render_pipeline_stage.cc.o
+[433/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/simple_render_pipeline.cc.o
+[434/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_blending.cc.o
+[435/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_chroma_upsampling.cc.o
+[436/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_cms.cc.o
+[437/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_epf.cc.o
+[438/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_from_linear.cc.o
+[439/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_gaborish.cc.o
+[440/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_patches.cc.o
+[441/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_noise.cc.o
+[442/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_splines.cc.o
+[443/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_spot.cc.o
+[444/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_to_linear.cc.o
+[445/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_tone_mapping.cc.o
+[446/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_upsampling.cc.o
+[447/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_write.cc.o
+[448/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_xyb.cc.o
+[449/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/render_pipeline/stage_ycbcr.cc.o
+[450/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/simd_util.cc.o
+[451/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/toc.cc.o
+[452/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/box_content_decoder.cc.o
+[453/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_threads.dir/threads/resizable_parallel_runner.cc.o
+[454/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_threads.dir/threads/thread_parallel_runner.cc.o
+[455/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_threads.dir/threads/thread_parallel_runner_internal.cc.o
+[456/459] Linking CXX static library libjxl/build/lib/libjxl_threads.a
+[457/459] Building CXX object libjxl/build/lib/CMakeFiles/jxl_dec-obj.dir/jxl/splines.cc.o
+[458/459] Linking CXX static library libjxl/build/lib/libjxl_dec.a
+[459/459] Linking CXX shared library libimagedecoder.so
+COMPLETE_IMAGE_ANDROID_BUILD_PASSED

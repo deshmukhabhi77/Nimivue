@@ -16,10 +16,11 @@ build evidence only. An isolated library build is not an approved APK.
 | --- | --- | --- |
 | QuickJS original artifact HTTP 429 | Try both official Maven Central endpoints for the identical size/SHA-256-pinned bytes. Retain bounded retries and reject corrupt responses. Apply the same policy to original-consumer and integration downloads. | Both real endpoints returned the exact original 1,505,720-byte AAR and expected digest. Nine downloader tests pass, including exhausted 429 fallback and corrupt-fallback rejection. |
 | libxml2 fails before its patched configure call | Run `autogen.sh` with `NOCONFIGURE=1`, then exactly one complete configure invocation. Preserve XPointer queries and the original no-iconv/no-Python settings. Handle clean and repeated builds explicitly. | Twelve probe tests pass. A control using the complete pinned upstream recipe reproduces the original libiconv failure; the repaired first and repeated builds receive the intended arguments. |
-| Missing libheif public headers | Export its actual source public-header root and generated-header root to consumers, with exact layout checks. Compile the real JNI and all five decoder adapters immediately after configuration. | The original consumer failed and the corrected consumer compiled. The unchanged HEIF and JXL adapters pass host API syntax checks. Android linking/exports still require the actual trial. |
+| Missing libheif public/generated headers | Export the actual public-header roots, and make the FetchContent binary/subbuild paths absolute under CMake 3.22.1. Keep all header guards and compile the real JNI and five decoder adapters after configuration. | The complete Android recipe now configures and links all 459 targets. All six adapter objects are AArch64. A complete-tree negative control reproduces the old relative-path failure. The subsequent strict export comparison remains blocked. |
 | Eleven missing PPMd8 entry points | Change only the linkage of the real current decoder functions. Retain current implementation and all original headers as test fixtures. | All eleven exports verified; complete PPMd context layout matches; an original-header caller decodes four upstream entries to expected sizes and CRCs. |
 | Eleven missing QuickJS runtime/linker exports | Restore visibility of three real current-NDK exception helpers in a private runtime archive; select the existing out-of-line deleting destructor; define seven symbols at actual `.data`/`.bss` boundaries. | Actual ARM64 build preserves all 393 original exports, original SONAME and dependency list. All three load segments satisfy 16 KiB alignment. Every runtime object section and symbol is compared: only visibility for the three reviewed symbol names may change. Final boundary addresses are checked against real sections. |
 | Existing JNI string and deallocation defects | Preserve explicit UTF-8 lengths through evaluation, compilation, results and callbacks; check allocation failures; replace mismatched `delete[]` on `strdup` memory with `free`. | Fifty-two behavioral assertions pass through the unmodified original Java `classes.jar` and actual JNI wrapper, including Unicode, embedded nulls, callbacks, errors, bytecode compilation/execution and repeated context lifetimes. |
+| JNI exception propagation and reference lifetime defects | Check reflection/conversion failures, construct proxies before publishing them, retain captured classes with global references, release temporary references, and associate each Java callback cause with its own JavaScript error. | The original 52 assertions plus 65 focused exception/lifetime assertions pass with zero JNI warnings. Android compilation retains all 393 original exports, unchanged SONAME/dependencies and 16 KiB alignment. |
 
 The QuickJS runtime uses the current, verified Android NDK 28.2.13676358.
 Its original AArch64 `libc++abi.a` SHA-256 is
@@ -30,14 +31,18 @@ constant data and all other symbols remain identical. The final shared object
 is linked normally with the required 16 KiB settings. No dummy functions,
 compiler downgrade, or load-segment header adjustment is used.
 
-The host JNI check retains the original Java API. Its `-Xcheck:jni` diagnostic
-log still reports 22 existing wrapper exception-check warnings; the 52 passing
-behavioral assertions are not a claim that every JNI error path is clean.
-The report separates behavioral success from clean JNI diagnostics, and the
-readiness gate requires both. Correct error propagation needs coordinated
-proxy-construction and cleanup changes; warning-only suppression is excluded.
-The original Java exception parser also retains location text inside its
-filename field. Android device testing remains necessary.
+The host JNI check retains the original Java API. Run 5 exposed 22
+`-Xcheck:jni` warnings despite passing its original 52 behavioral assertions.
+The follow-up fixes error propagation and ownership across all eight affected
+wrapper source/header files; it does not suppress diagnostics. Its 65 added
+checks cover failed-binding rollback and retry, boxed and nested arrays,
+throwing callbacks/getters, cause identity across catch/rethrow, and retention
+and collection of callback causes. All 117 assertions pass with zero JNI
+warnings. The report binds the result to hashes of the original Java classes,
+both test sources, and the actual native sources/headers. Behavioral success
+and JNI cleanliness remain separate required fields. The original Java
+exception parser retains location text inside its filename field. Legacy
+bytecode and Android device compatibility remain separate requirements.
 
 ## Checks retained and blockers exposed
 
@@ -63,7 +68,9 @@ The libiconv build-control bug is repaired. The selected libxml2 2.15.4 still
 removes 246 names from the 1,582-export original XML interface in the host
 comparison. The older 2.13.9 interface retains those names but lacks later
 security fixes, including some findings missed by a raw commit-only OSV
-query. Neither a version downgrade nor merely getting configure to succeed
+query. Run 5's actual Android comparison reports 1,526 missing exact export
+entries, 1,516 of which are versioned names; this is distinct from the earlier
+host base-name comparison. Neither a version downgrade nor merely getting configure to succeed
 clears this component. Source pins and all gates remain unchanged. See
 [the read-only XML source review](NIMIVUE_XML_SOURCE_REVIEW.md) for the
 37-CVE applicability matrix and dependent-fix requirements.
@@ -75,6 +82,9 @@ Four raw source findings remain blocking: `OSV-2020-2308`, `OSV-2023-1129`,
 fixed builds and the current pins descend from those revisions. The precise
 current code/dependency disposition was not completed. No ID suppression is
 included. See [the image build and source review](NIMIVUE_IMAGE_BUILD_REVIEW.md).
+The complete Android image build also exposes 965 missing original dynamic
+exports. Its five original JNI exports, SONAME and 16 KiB segments pass, but
+those checks do not replace the complete compatibility gate.
 
 ### QuickJS serialized bytecode
 
@@ -101,9 +111,10 @@ installation; component-specific real-source checks run before or during
 compilation. Documentation-only pushes do not spend another native-build
 cycle. Workflow artifacts remain evidence-only.
 
-The protected baseline for main is
+The preserved baseline for main is
 `97414446b8a95994c72dd33c41c971a89d4d25b8`.
 No main update, stable tag, APK publication, production approval, signing
 secret access, or signing configuration change is part of this repair.
-Actions results must be recorded separately after the exact pushed commit
-finishes; this document does not assert a successful CI run in advance.
+Actions results are recorded in [the results document](NIMIVUE_EXPERIMENT_11_4_4_RESULTS.md)
+after the exact pushed commit finishes. Local verification is explicitly
+separate from a completed CI result.
