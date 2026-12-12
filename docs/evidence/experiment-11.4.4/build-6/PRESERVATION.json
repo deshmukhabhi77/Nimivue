@@ -1,0 +1,31 @@
+{
+  "baseline_commit": "4ae85efd9311a4ee8bcf37dc78a3553d50bbf44a",
+  "tested_commit": "3d83d7fa8f6db09678ea31afc690063a90b18a15",
+  "preserved_main_commit": "97414446b8a95994c72dd33c41c971a89d4d25b8",
+  "changed_files": 61,
+  "changes_confined_to_trial_workflow_scripts_and_evidence": true,
+  "app_core_data_domain_gradle_changes": false,
+  "signing_configuration_changes": false,
+  "native_binaries_or_apks_added": false,
+  "changed_source_paths": [
+    ".github/workflows/nimivue-16k-remediation.yml",
+    "scripts/fixtures/archive_ppmd8_1_1_4/README.md",
+    "scripts/fixtures/archive_ppmd8_1_1_4/archive_ppmd8_private.h",
+    "scripts/fixtures/archive_ppmd8_1_1_4/archive_ppmd_private.h",
+    "scripts/fixtures/ffmpeg-libxml2-upstream.sh",
+    "scripts/fixtures/quickjs_jni/NimivueQuickJsExceptions.java",
+    "scripts/nimivue_16k_candidates.py",
+    "scripts/nimivue_abi_consumer_audit.py",
+    "scripts/nimivue_archive_compat.py",
+    "scripts/nimivue_ffmpeg_716_probe.sh",
+    "scripts/nimivue_ffmpeg_libxml2.py",
+    "scripts/nimivue_ffmpeg_probe_preflight.py",
+    "scripts/nimivue_native_integration.py",
+    "scripts/nimivue_quickjs_compat.py",
+    "scripts/nimivue_quickjs_preflight.py",
+    "scripts/nimivue_quickjs_runtime.py",
+    "scripts/nimivue_resilient_download.py",
+    "scripts/patches/quickjs-jni-exceptions.patch"
+  ],
+  "scope": "Source change scope plus live main-ref check before CI. Native candidate builds remain isolated; feature runtime and device behavior are not inferred from unchanged application source."
+}

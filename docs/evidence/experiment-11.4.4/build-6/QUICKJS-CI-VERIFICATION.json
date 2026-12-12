@@ -1,0 +1,40 @@
+{
+  "artifact_id": 16626247460,
+  "artifact_sha256": "2ef04b7970554d580ed82a4870d1fd888bdb35a79658d7a681795297474d1d94",
+  "candidate_sha256": "eb62a2de807fd4cc4289fdd3a8d2105795dc0d656bd8cf2ab5dd81baa9bcdefa",
+  "commit": "3d83d7fa8f6db09678ea31afc690063a90b18a15",
+  "exception_lifetime_assertions": 65,
+  "failure_reason": "Legacy QuickJS bytecode migration requires review",
+  "jni_warnings": 0,
+  "job_complete": true,
+  "job_conclusion": "failure",
+  "job_id": 150705204654,
+  "legacy_bytecode_compatible": false,
+  "legacy_bytecode_exit": 20,
+  "load_alignments": [
+    16384,
+    16384,
+    16384
+  ],
+  "missing_exports": [],
+  "new_needed": [],
+  "only_failed_step": "Record integration readiness without publishing binaries",
+  "original_contract_assertions": 52,
+  "original_exports_preserved": 393,
+  "production_approved": false,
+  "repository": "deshmukhabhi77/Nimivue",
+  "run_id": 48997225576,
+  "runtime_sections_unchanged_except_reviewed_visibility": true,
+  "scope": "Verified CI evidence and actual job log. No source edits, gate waiver, binary publication or device/runtime clearance.",
+  "source_advisory_count": 0,
+  "source_and_test_hashes_match_locally_verified_input": {
+    "exception_contract_sha256": true,
+    "java_contract_sha256": true,
+    "native_header_sha256": true,
+    "native_source_sha256": true,
+    "original_aar_sha256": true,
+    "original_java_classes_sha256": true
+  },
+  "source_review_status": "completed_review_required",
+  "wrapper_provenance_matches": true
+}

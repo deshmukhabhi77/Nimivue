@@ -1,5 +1,76 @@
 # Experiment 11.4.4 results
 
+## Run 6: all five native builds compile; integration remains blocked
+
+[Run 48997225576](https://github.com/deshmukhabhi77/Nimivue/actions/runs/48997225576)
+completed on 12 December 2026 at exact source commit
+[`3d83d7fa8f6db09678ea31afc690063a90b18a15`](https://github.com/deshmukhabhi77/Nimivue/commit/3d83d7fa8f6db09678ea31afc690063a90b18a15).
+**All five ARM64 native compilation steps succeeded.** The overall workflow
+conclusion is **failure**: SQLite completed every isolated gate, while the
+other four components stopped at compatibility, bytecode or source-review
+requirements. No APK integration or release is approved by this result.
+
+All five jobs passed the 29-test offline preflight, exact original-artifact
+checks, and real Android C/C++ linker probes. The [complete job-status record](evidence/experiment-11.4.4/build-6/JOB-RESULTS.json)
+distinguishes compilation from each subsequent acceptance step.
+
+| Component | Verified CI result | Remaining gate |
+| --- | --- | --- |
+| SQLite | Compiled; all 316 original exports retained; every load segment passes 16 KiB alignment; isolated readiness passed. | Whole-APK integration, source/license clearance and device verification remain separate. |
+| QuickJS | Compiled; 52 original plus 65 exception/lifetime assertions pass, zero JNI warnings; all 393 original exports retained; unchanged SONAME/dependencies; all three load segments aligned. Consumer and source-review steps passed. | The sole failed step is readiness: legacy 2021 bytecode is incompatible, exit 20. |
+| Archive | Compiled; all eleven repaired PPMd exports are present; every load segment aligned. | 67 legacy Mbed TLS exports remain absent, with separately measured structure/layout incompatibilities. |
+| Image | Correct header paths; all six adapters compile; all 459 main-build targets complete. Five original JNI exports retained; all three load segments aligned; unchanged SONAME and no new dependencies. | 965 of 4,147 original exports missing; four unresolved source findings. |
+| FFmpegKit | Compiled; both wrappers pass strict compatibility: 402 original exports for `libffmpegkit.so`, 37 for `libffmpegkit_abidetect.so`, none missing. All four load segments in each wrapper align to 16 KiB. | XML still fails the original export contract and has nine raw source findings. |
+
+XML itself retains its SONAME and dependency set and passes every load-segment
+alignment check. Its 1,526 missing exact export entries include 1,516 versioned
+names and ten unversioned names. This measures exported-name/version
+differences, not 1,526 removed function implementations. Source review reports
+nine distinct findings across eight source rows, all nine on the pinned XML
+source. The [raw XML reports](evidence/experiment-11.4.4/build-6/FFMPEGKIT-SOURCE-SECURITY-REVIEW.json)
+and [ABI report](evidence/experiment-11.4.4/build-6/FFMPEGKIT-CANDIDATE-ABI-16K.json)
+remain unchanged evidence.
+
+### Reproducibility and source scope
+
+The QuickJS CI report matches the locally verified native sources, headers,
+original AAR/classes JAR and both Java test sources exactly. The guarded
+wrapper patch and intermediate blobs also match. CI preserves the reviewed
+runtime object sections and symbols except for the previously verified
+visibility entries. Its candidate SHA-256 is
+`eb62a2de807fd4cc4289fdd3a8d2105795dc0d656bd8cf2ab5dd81baa9bcdefa`.
+See the [QuickJS CI verification](evidence/experiment-11.4.4/build-6/QUICKJS-CI-VERIFICATION.json).
+
+The image CI run records all 20 source revisions, all ten JXL submodules and
+the three declared reviewed gitlink updates. Its 965 missing-export names,
+ELF segment report and dynamic-dependency report exactly match the local
+result. Its candidate SHA-256 is
+`b15280c038b9f8d611e1c55a752410f60a589a44c5e23ed688d4b20782e2f83c`.
+Source provenance consistency does not clear the four unresolved advisories
+or replace a complete license review. See the [image CI verification](evidence/experiment-11.4.4/build-6/IMAGE-CI-VERIFICATION.json).
+
+All five artifact ZIPs were independently checked against GitHub's sizes and
+SHA-256 digests. They contain evidence, not APKs, AARs or native binaries. The
+[manifest](evidence/experiment-11.4.4/build-6/MANIFEST.json) records their exact
+identities. The [source preservation record](evidence/experiment-11.4.4/build-6/PRESERVATION.json)
+confirms that this repair changes trial scripts, the isolated trial workflow
+and evidence; application/core/domain/Gradle and signing configuration are
+unchanged. Main remains at the preserved baseline below.
+
+### Work that remains
+
+Further work must establish actual old/new interface compatibility for the
+crypto, XML and image libraries, and a supported legacy-bytecode migration or
+compatibility contract. Source findings require source-bound resolution;
+their IDs are not suppressed to make a job pass. Full APK integration,
+corresponding-source/license clearance, Android runtime/device behavior and
+production signing verification follow only after those component gates.
+
+Automated safety controls blocked part of the vulnerability-reproducer
+testing as a possible cybersecurity risk. Ordinary compilation, upstream
+selftests, interface measurements, source review and benign JNI tests
+continued. No security clearance is inferred from the unavailable testing.
+
 ## Run 5: confirmed repairs and remaining gates
 
 [Run 48995341603](https://github.com/deshmukhabhi77/Nimivue/actions/runs/48995341603)
@@ -64,8 +135,9 @@ Of those 965 missing exports, 534 are present only in the candidate's full
 symbol table, 261 are present in current static archives but were not retained
 in the shared library, and 170 are absent from both. Symbol presence alone
 does not establish compatibility of old function signatures or data layouts;
-no unverified visibility change or substitute export was applied. The next
-Actions run must still be recorded from its actual result.
+no unverified visibility change or substitute export was applied. Run 6,
+recorded above, subsequently confirmed the compilation and compatibility
+outcomes using complete CI source checkouts.
 
 ### QuickJS JNI follow-up
 
@@ -95,7 +167,7 @@ records all five identities and digests. It contains no signed download URLs.
 The same directory retains the ABI, source-review, PPMd, QuickJS behavior and
 SQLite readiness reports. No native binaries or APKs are published there.
 The separate [local image validation manifest](evidence/experiment-11.4.4/image-android/LOCAL-VALIDATION-MANIFEST.json)
-and QuickJS reports above record the follow-up work before the next CI run.
+and QuickJS reports above record the local follow-up before run 6.
 
 ## Preservation
 

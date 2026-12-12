@@ -1,0 +1,65 @@
+{
+  "production_approved": false,
+  "scope": "Commit-based OSV discovery; static/transitive licenses, archive-only versions, source recovery and runtime review remain open.",
+  "sources": [
+    {
+      "advisories": [],
+      "commit": "0f1bfb5d9ca2711e723406b25f0aa6a0c1500826",
+      "name": "ffmpegkit",
+      "url": "https://github.com/jmir1/ffmpeg-kit.git"
+    },
+    {
+      "advisories": [],
+      "commit": "936b9ab5515dead115606559502e3864958f7f6e",
+      "name": "cpu_features",
+      "url": "https://github.com/google/cpu_features.git"
+    },
+    {
+      "advisories": [],
+      "commit": "da7c885c18ae117ca27239c562ea7572fce3d4f5",
+      "name": "https://github.com/aniyomiorg/aniyomi-mpv-lib.git",
+      "url": "https://github.com/aniyomiorg/aniyomi-mpv-lib.git"
+    },
+    {
+      "advisories": [],
+      "commit": "bfc1195a2bc9b3d88cd4d1fddfb23193a6ef08ee",
+      "name": "https://github.com/FFmpeg/FFmpeg.git",
+      "url": "https://github.com/FFmpeg/FFmpeg.git"
+    },
+    {
+      "advisories": [],
+      "commit": "6c7bee685677fd997a431302be4fea8ea4017606",
+      "name": "https://github.com/videolan/dav1d.git",
+      "url": "https://github.com/videolan/dav1d.git"
+    },
+    {
+      "advisories": [
+        "CVE-2026-137067",
+        "CVE-2026-137068",
+        "CVE-2026-137069",
+        "CVE-2026-137072",
+        "CVE-2026-137073",
+        "CVE-2026-137075",
+        "CVE-2026-137082",
+        "OSV-2021-777",
+        "OSV-2024-698"
+      ],
+      "commit": "96498992efa48d52b0e8b83058bd88dbdaf153c1",
+      "name": "https://github.com/GNOME/libxml2.git",
+      "url": "https://github.com/GNOME/libxml2.git"
+    },
+    {
+      "advisories": [],
+      "commit": "0f1bfb5d9ca2711e723406b25f0aa6a0c1500826",
+      "name": "https://github.com/jmir1/ffmpeg-kit.git",
+      "url": "https://github.com/jmir1/ffmpeg-kit.git"
+    },
+    {
+      "advisories": [],
+      "commit": "82e69999f91126589a28b70dd75b69fbcabe2711",
+      "name": "https://github.com/Mbed-TLS/mbedtls.git",
+      "url": "https://github.com/Mbed-TLS/mbedtls.git"
+    }
+  ],
+  "status": "completed_review_required"
+}

@@ -1,0 +1,55 @@
+{
+  "production_approved": false,
+  "scope": "Commit-based OSV discovery; static/transitive licenses, archive-only versions, source recovery and runtime review remain open.",
+  "sources": [
+    {
+      "advisories": [],
+      "commit": "7e26bae26b038eb074f64778feed40269cdc6c48",
+      "name": "archive",
+      "url": "https://github.com/zhanghai/libarchive-android.git"
+    },
+    {
+      "advisories": [],
+      "commit": "6a8690fc8d26c815e798c588f796eabe9d684cf0",
+      "name": "archive/library/src/main/jni/external/bzip2",
+      "url": "https://gitlab.com/bzip2/bzip2.git"
+    },
+    {
+      "advisories": [],
+      "commit": "7219b0134d771dc4b51bf86b4d01761b87398b1b",
+      "name": "archive/library/src/main/jni/external/libarchive",
+      "url": "https://github.com/libarchive/libarchive.git"
+    },
+    {
+      "advisories": [],
+      "commit": "ebb370ca83af193212df4dcbadcc5d87bc0de2f0",
+      "name": "archive/library/src/main/jni/external/lz4",
+      "url": "https://github.com/lz4/lz4.git"
+    },
+    {
+      "advisories": [],
+      "commit": "82e69999f91126589a28b70dd75b69fbcabe2711",
+      "name": "archive/library/src/main/jni/external/mbedtls",
+      "url": "https://github.com/Mbed-TLS/mbedtls.git"
+    },
+    {
+      "advisories": [],
+      "commit": "ced31491c5ec907a6be533512f19dc1779230ac1",
+      "name": "archive/library/src/main/jni/external/mbedtls/framework",
+      "url": "https://github.com/Mbed-TLS/mbedtls-framework"
+    },
+    {
+      "advisories": [],
+      "commit": "d3e650e63c110e830fd5391e7f8b45df0b91d3da",
+      "name": "archive/library/src/main/jni/external/xz",
+      "url": "https://github.com/tukaani-project/xz.git"
+    },
+    {
+      "advisories": [],
+      "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99",
+      "name": "archive/library/src/main/jni/external/zstd",
+      "url": "https://github.com/facebook/zstd.git"
+    }
+  ],
+  "status": "completed_review_required"
+}

@@ -1,0 +1,79 @@
+{
+  "artifact_bytes": 161846,
+  "artifact_id": 16626403340,
+  "artifact_sha256": "1d076caadb87bbf682287432ce49d20ee55daf304760e7f0814f5c8c33880536",
+  "commit": "3d83d7fa8f6db09678ea31afc690063a90b18a15",
+  "compile_step": "success",
+  "consumer_audit_step": "skipped (workflow limits that step to archive and QuickJS)",
+  "failed_steps": [
+    "Require original ABI exports and every ELF load segment",
+    "Review actual source commit advisories and provenance"
+  ],
+  "job_complete": true,
+  "job_conclusion": "failure",
+  "job_id": 150705204613,
+  "production_approved": false,
+  "raw_source_advisory_entries": 9,
+  "raw_xml_advisory_ids": [
+    "CVE-2026-137067",
+    "CVE-2026-137068",
+    "CVE-2026-137069",
+    "CVE-2026-137072",
+    "CVE-2026-137073",
+    "CVE-2026-137075",
+    "CVE-2026-137082",
+    "OSV-2021-777",
+    "OSV-2024-698"
+  ],
+  "readiness_step": "skipped",
+  "repository": "deshmukhabhi77/Nimivue",
+  "run_id": 48997225576,
+  "scope": "Actual CI logs and hash-verified uploaded reports only; no source modifications, security testing, gate waiver, full FFmpeg runtime clearance, or publication.",
+  "source_rows": 8,
+  "unique_advisory_ids": 9,
+  "wrappers": [
+    {
+      "all_load_alignments": 16384,
+      "candidate_sha256": "192e1384c3cf9b96ca0879f8dede7701928db5c0e66e6e55dd1a8b2c455c27ac",
+      "library": "libffmpegkit.so",
+      "load_segments": 4,
+      "missing_exports": 0,
+      "new_needed": [],
+      "original_exports_preserved": 402,
+      "soname_unchanged": true
+    },
+    {
+      "all_load_alignments": 16384,
+      "candidate_sha256": "df632328e36c45f2bb09224aee86792c7d0efae0537c3a826df8c47774d00b05",
+      "library": "libffmpegkit_abidetect.so",
+      "load_segments": 4,
+      "missing_exports": 0,
+      "new_needed": [],
+      "original_exports_preserved": 37,
+      "soname_unchanged": true
+    }
+  ],
+  "xml": {
+    "all_four_loads_16384": true,
+    "candidate_sha256": "4698dfd9221b487f1e2a81be65badb8122503f6d3ba9a2e1f93e1488950a00bb",
+    "missing_export_strings": 1526,
+    "missing_unversioned_strings": [
+      "__htmlDefaultSAXHandler",
+      "__oldXMLWDcompatibility",
+      "__xmlBufferAllocScheme",
+      "__xmlDefaultBufferSize",
+      "__xmlDefaultSAXHandler",
+      "__xmlDefaultSAXLocator",
+      "__xmlParserDebugEntities",
+      "__xmlParserVersion",
+      "libxml_domnode_binary_insertion_sort",
+      "libxml_domnode_tim_sort"
+    ],
+    "missing_versioned_strings": 1516,
+    "new_needed": [],
+    "original_exports": 1582,
+    "soname_unchanged": true,
+    "versioned_count_meaning": "Exact exported-name/version strings; this is not a claim that all corresponding unversioned function implementations were removed."
+  },
+  "xml_source_commit": "96498992efa48d52b0e8b83058bd88dbdaf153c1"
+}

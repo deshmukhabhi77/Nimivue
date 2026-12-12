@@ -10,9 +10,16 @@ This branch preserves application source, main, production signing, required
 formats and the strict original-export/security/readiness gates. It publishes
 build evidence only. An isolated library build is not an approved APK.
 
+The completed [run 6](https://github.com/deshmukhabhi77/Nimivue/actions/runs/48997225576)
+at `3d83d7fa8f6db09678ea31afc690063a90b18a15` compiles all five native
+components successfully. The remaining original-interface, legacy-bytecode
+and source-advisory gates keep overall integration blocked. The exact
+component outcomes and artifact identities are in the
+[results document](NIMIVUE_EXPERIMENT_11_4_4_RESULTS.md).
+
 ## Concrete repairs
 
-| Failure | Repair | Verification before Actions |
+| Failure | Repair | Verified evidence |
 | --- | --- | --- |
 | QuickJS original artifact HTTP 429 | Try both official Maven Central endpoints for the identical size/SHA-256-pinned bytes. Retain bounded retries and reject corrupt responses. Apply the same policy to original-consumer and integration downloads. | Both real endpoints returned the exact original 1,505,720-byte AAR and expected digest. Nine downloader tests pass, including exhausted 429 fallback and corrupt-fallback rejection. |
 | libxml2 fails before its patched configure call | Run `autogen.sh` with `NOCONFIGURE=1`, then exactly one complete configure invocation. Preserve XPointer queries and the original no-iconv/no-Python settings. Handle clean and repeated builds explicitly. | Twelve probe tests pass. A control using the complete pinned upstream recipe reproduces the original libiconv failure; the repaired first and repeated builds receive the intended arguments. |

@@ -1,0 +1,474 @@
+{
+  "run": 48997225576,
+  "url": "https://github.com/deshmukhabhi77/Nimivue/actions/runs/48997225576",
+  "commit": "3d83d7fa8f6db09678ea31afc690063a90b18a15",
+  "status": "completed",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 150705204311,
+      "name": "ARM64 source trial - image",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify source pins and ELF regression fixtures before compilation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Android SDK",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify exact original AAR and failing ELF hashes",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install reviewed Android native toolchains",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preflight actual Android C and C++ linker and 16 KB ELF settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Compile pinned native source with 16 KB linker settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Require original ABI exports and every ELF load segment",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Audit missing exports against verified original ARM64 consumers",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Review actual source commit advisories and provenance",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Record integration readiness without publishing binaries",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload source and review evidence only",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150705204562,
+      "name": "ARM64 source trial - archive",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify source pins and ELF regression fixtures before compilation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Android SDK",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify exact original AAR and failing ELF hashes",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install reviewed Android native toolchains",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preflight actual Android C and C++ linker and 16 KB ELF settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Compile pinned native source with 16 KB linker settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Require original ABI exports and every ELF load segment",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Audit missing exports against verified original ARM64 consumers",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Review actual source commit advisories and provenance",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Record integration readiness without publishing binaries",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload source and review evidence only",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150705204613,
+      "name": "ARM64 source trial - ffmpegkit",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify source pins and ELF regression fixtures before compilation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Android SDK",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify exact original AAR and failing ELF hashes",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install reviewed Android native toolchains",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preflight actual Android C and C++ linker and 16 KB ELF settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Compile pinned native source with 16 KB linker settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Require original ABI exports and every ELF load segment",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Audit missing exports against verified original ARM64 consumers",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Review actual source commit advisories and provenance",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Record integration readiness without publishing binaries",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Upload source and review evidence only",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150705204653,
+      "name": "ARM64 source trial - sqlite",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify source pins and ELF regression fixtures before compilation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Android SDK",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify exact original AAR and failing ELF hashes",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install reviewed Android native toolchains",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preflight actual Android C and C++ linker and 16 KB ELF settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Compile pinned native source with 16 KB linker settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Require original ABI exports and every ELF load segment",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Audit missing exports against verified original ARM64 consumers",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Review actual source commit advisories and provenance",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Record integration readiness without publishing binaries",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Upload source and review evidence only",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150705204654,
+      "name": "ARM64 source trial - quickjs",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify source pins and ELF regression fixtures before compilation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Set up Android SDK",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify exact original AAR and failing ELF hashes",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install reviewed Android native toolchains",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preflight actual Android C and C++ linker and 16 KB ELF settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Compile pinned native source with 16 KB linker settings",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Require original ABI exports and every ELF load segment",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Audit missing exports against verified original ARM64 consumers",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Review actual source commit advisories and provenance",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Record integration readiness without publishing binaries",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Upload source and review evidence only",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Set up Java 17",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Checkout exact remediation branch",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

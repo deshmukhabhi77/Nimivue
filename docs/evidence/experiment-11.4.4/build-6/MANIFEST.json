@@ -1,0 +1,40 @@
+{
+  "run_id": 48997225576,
+  "tested_commit": "3d83d7fa8f6db09678ea31afc690063a90b18a15",
+  "overall_conclusion": "failure",
+  "all_five_compilation_steps_passed": true,
+  "all_artifact_sha256_verified": true,
+  "artifacts": [
+    {
+      "id": 16626895716,
+      "name": "nimivue-16k-archive-evidence",
+      "size_in_bytes": 18140,
+      "sha256": "1132ca746b7b627829b91ee3e034d3ddee0631ab622e34015ea21fde189a8161"
+    },
+    {
+      "id": 16626651986,
+      "name": "nimivue-16k-sqlite-evidence",
+      "size_in_bytes": 5828,
+      "sha256": "51d2fce3e83dae301d75090c73a512bafa349f821f5404576ba7942e48b01c41"
+    },
+    {
+      "id": 16626403340,
+      "name": "nimivue-16k-ffmpegkit-evidence",
+      "size_in_bytes": 161846,
+      "sha256": "1d076caadb87bbf682287432ce49d20ee55daf304760e7f0814f5c8c33880536"
+    },
+    {
+      "id": 16626247460,
+      "name": "nimivue-16k-quickjs-evidence",
+      "size_in_bytes": 25246,
+      "sha256": "2ef04b7970554d580ed82a4870d1fd888bdb35a79658d7a681795297474d1d94"
+    },
+    {
+      "id": 16625883583,
+      "name": "nimivue-16k-image-evidence",
+      "size_in_bytes": 41985,
+      "sha256": "d0c5bd6c98f5faf52a66da21866a119a9a57b7861730c6b9b2db54893b9dced6"
+    }
+  ],
+  "scope": "Evidence artifacts only. All five ZIPs were independently size/digest checked and inspected for absence of APK/AAR/native binaries. Readiness and security approval remain separate."
+}

@@ -1,0 +1,74 @@
+{
+  "libraries": [
+    {
+      "candidate_sha256": "60136897516a5173c800106a3a8e19fb4db83f5c45e724101a73898e414ed7da",
+      "library": "libsqlite3x.so",
+      "missing_export_families": {
+        "jni": [],
+        "legacy_mbedtls": [],
+        "other": [],
+        "ppmd": []
+      },
+      "missing_exports": [],
+      "new_dynamic": {
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libm.so"
+        ],
+        "soname": [
+          "libsqlite3x.so"
+        ]
+      },
+      "new_needed": [],
+      "old_dynamic": {
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libm.so"
+        ],
+        "soname": [
+          "libsqlite3x.so"
+        ]
+      },
+      "original_sha256": "7ca96f30b9a8147f42e4a7c83b10faecb3e2a85592f075d3994af6864d6241da",
+      "passed": true,
+      "prior_export_count": 316,
+      "segments": [
+        {
+          "alignment": 16384,
+          "filesz": 1898176,
+          "flags": 5,
+          "index": 1,
+          "memsz": 1898176,
+          "offset": 0,
+          "passed": true,
+          "vaddr": 0
+        },
+        {
+          "alignment": 16384,
+          "filesz": 12216,
+          "flags": 6,
+          "index": 2,
+          "memsz": 18752,
+          "offset": 1898176,
+          "passed": true,
+          "vaddr": 1914560
+        },
+        {
+          "alignment": 16384,
+          "filesz": 13304,
+          "flags": 6,
+          "index": 3,
+          "memsz": 15904,
+          "offset": 1910392,
+          "passed": true,
+          "vaddr": 1943160
+        }
+      ]
+    }
+  ],
+  "scope": "Isolated ABI and ELF trial; no APK replacement or security clearance"
+}

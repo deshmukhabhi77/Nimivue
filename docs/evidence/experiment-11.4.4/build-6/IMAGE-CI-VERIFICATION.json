@@ -1,0 +1,101 @@
+{
+  "run_id": 48997225576,
+  "job_id": 150705204311,
+  "head_sha": "3d83d7fa8f6db09678ea31afc690063a90b18a15",
+  "job_conclusion": "failure",
+  "artifact_id": 16625883583,
+  "artifact_sha256": "d0c5bd6c98f5faf52a66da21866a119a9a57b7861730c6b9b2db54893b9dced6",
+  "artifact_size_bytes": 41985,
+  "candidate_sha256": "b15280c038b9f8d611e1c55a752410f60a589a44c5e23ed688d4b20782e2f83c",
+  "full_android_compile_and_link_passed": true,
+  "main_build_targets": 459,
+  "libheif_absolute_header_guard_passed": true,
+  "compiled_adapters": [
+    "java_wrapper.cpp",
+    "decoder_jpeg.cpp",
+    "decoder_png.cpp",
+    "decoder_webp.cpp",
+    "decoder_heif.cpp",
+    "decoder_jxl.cpp"
+  ],
+  "prior_export_count": 4147,
+  "missing_export_count": 965,
+  "missing_jni_exports": [],
+  "ci_missing_export_names_equal_local_result": true,
+  "load_segments": [
+    {
+      "alignment": 16384,
+      "filesz": 6577248,
+      "flags": 5,
+      "index": 1,
+      "memsz": 6577248,
+      "offset": 0,
+      "passed": true,
+      "vaddr": 0
+    },
+    {
+      "alignment": 16384,
+      "filesz": 128296,
+      "flags": 6,
+      "index": 2,
+      "memsz": 140192,
+      "offset": 6577248,
+      "passed": true,
+      "vaddr": 6593632
+    },
+    {
+      "alignment": 16384,
+      "filesz": 569408,
+      "flags": 6,
+      "index": 3,
+      "memsz": 760392,
+      "offset": 6705544,
+      "passed": true,
+      "vaddr": 6738312
+    }
+  ],
+  "new_needed": [],
+  "soname_unchanged": true,
+  "source_findings": {
+    "libheif": [
+      "OSV-2020-2308",
+      "OSV-2023-1129"
+    ],
+    "libjxl": [
+      "OSV-2022-608",
+      "OSV-2022-725"
+    ]
+  },
+  "source_row_count": 20,
+  "source_revision_report_consistent": true,
+  "jxl_submodule_count": 10,
+  "jxl_reviewed_gitlink_updates": [
+    "third_party/lcms",
+    "third_party/libpng",
+    "third_party/zlib"
+  ],
+  "source_license_hash_records": 24,
+  "integration_readiness": "skipped",
+  "production_approved": false,
+  "runtime_decoding_tested": false,
+  "files": {
+    "BUILD.log": "7986c5a945497466bc5506f369c04a7c21a3a0c0c0929b14f9b8610f67415067",
+    "CANDIDATE-ABI-16K.json": "4ed7a2b0774ebb58ad33de1cbe3dcbd80af2571a600704e44d4c3736091e88cc",
+    "DAV1D-ANDROID-CROSS.ini": "c311d9a05e8e0a0f55046bbc235e9fadedeb0db0f2089d9fb332ff42d502a037",
+    "DAV1D-BUILD.json": "f2c7e5c9efdf5638120a3f6e4fa4017b93bfced3a6d124d475d77f4f0fb4c084",
+    "IMAGE-ADAPTER-PREFLIGHT.json": "89175a5dcdf3e9eada6f39eb2024975c1df96c8e0fba0c9eb77840f03c343987",
+    "IMAGE-FORMAT-BUILD.json": "825d0a74a3764c05a9f47e748a7bfb13b6dcfb9534b612006b1c9694eeea598d",
+    "IMAGE-RECIPE-CORRECTIONS.patch": "b22eb0d1de0f09d79b19fc6dd928f6c55cb4b91ddc5641a262da47219151843e",
+    "JPEG-STATIC-BUILD.json": "cf1062b489b7d12426a5d8f5395cc42b089b4181356f1fb2d9bebb6a3e1dd18e",
+    "ORIGINAL.json": "e61afd0d294432b3b23e1d7c5352a4c89fca73523495d847ea4a62118bd0cec1",
+    "PREFLIGHT.log": "bff817865a113a34a1ba0f0d2a00de5a4e06776500c2b80f556290b589b1656f",
+    "SOURCE-LICENSE-HASHES.tsv": "4a25adff4fe9f19683492c71d1988873259e572e9adf4a51733526941b529813",
+    "SOURCE-REVISIONS.tsv": "e7e071d4538e6e24606ab17557fc13c88650318caaf39666ecd2969bf423cea8",
+    "SOURCE-SECURITY-REVIEW.json": "f0f7e403edf889aa80871db15820a87d05b2f83673d5493cec327fdd6e687383",
+    "TOOLCHAIN-ELF-PREFLIGHT.json": "b52cf44051e580d070b556514147897008760a575e61d6feb21c545ab41c8645",
+    "libjxl-ORIGINAL-SUBMODULES.txt": "79eb862892ad0729de4c91346608fc2223501c19625dc473af1e12677f06fea1",
+    "libjxl-REVIEWED-GITLINK-UPDATES.json": "de5db9460389cdb584037c66bf7331d536329fcfd5c01319be3fc61004673794",
+    "libjxl-SUBMODULES.txt": "a84d6a4f6d4df192c5de52cf588c58defc95671097ec8b3d941c76281085eb55"
+  },
+  "scope": "Read-only verification of CI log, supplied reports and artifact integrity. No source edits, gate waivers, security clearance or binary distribution."
+}
