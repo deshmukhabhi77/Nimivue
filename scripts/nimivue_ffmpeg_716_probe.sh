@@ -23,22 +23,23 @@ checkout_exact https://github.com/aniyomiorg/aniyomi-mpv-lib.git da7c885c18ae117
 build="$wrapper/buildscripts"
 mkdir -p "$build/deps" "$build/sdk"
 checkout_exact https://github.com/FFmpeg/FFmpeg.git bfc1195a2bc9b3d88cd4d1fddfb23193a6ef08ee "$build/deps/ffmpeg"
-checkout_exact https://github.com/videolan/dav1d.git 42b2b24fb8819f1ed3643aa9cf2a62f03868e3aa "$build/deps/dav1d"
-checkout_exact https://github.com/GNOME/libxml2.git de918d45e1b2276a28a4cd32bcf556bef65284e4 "$build/deps/libxml2"
+checkout_exact https://github.com/videolan/dav1d.git 6c7bee685677fd997a431302be4fea8ea4017606 "$build/deps/dav1d"
+checkout_exact https://github.com/GNOME/libxml2.git 04af2cabb9f859c198b8a553c028a87481199410 "$build/deps/libxml2"
 grep -Fxq '7.1.6' "$build/deps/ffmpeg/RELEASE"
 grep -Fxq 'v_ffmpeg=n7.1' "$build/include/depinfo.sh"
-sed -i 's/^v_ffmpeg=n7\.1$/v_ffmpeg=n7.1.6/; s/^v_ci_ffmpeg=n7\.1$/v_ci_ffmpeg=n7.1.6/' "$build/include/depinfo.sh"
+sed -i 's/^v_ffmpeg=n7\.1$/v_ffmpeg=n7.1.6/; s/^v_ci_ffmpeg=n7\.1$/v_ci_ffmpeg=n7.1.6/; s/^v_mbedtls=3\.6\.2$/v_mbedtls=3.6.8/; s/^v_libxml2=2\.13\.5$/v_libxml2=2.13.9/' "$build/include/depinfo.sh"
+grep -Fxq 'v_mbedtls=3.6.8' "$build/include/depinfo.sh"
+grep -Fxq 'v_libxml2=2.13.9' "$build/include/depinfo.sh"
 git -C "$wrapper" diff -- buildscripts/include/depinfo.sh > "$out/FFMPEG-VERSION.patch"
 test -s "$out/FFMPEG-VERSION.patch"
-# Use the same mbedtls release as the upstream build recipe for compatibility.
-# The published checksum is a release-publisher checksum, not independent security clearance.
-mbase="https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2"
-curl --fail --location --retry 2 --max-time 180 "$mbase/mbedtls-3.6.2.tar.bz2" -o "$root/mbedtls.tar.bz2"
-curl --fail --location --retry 2 --max-time 60 "$mbase/mbedtls-3.6.2-sha256sum.txt" -o "$root/mbedtls.sha"
-expected="$(tr -d '[:space:]' < "$root/mbedtls.sha")"
-[[ "$expected" =~ ^[0-9a-fA-F]{64}$ ]]
+# Pin the official security release tarball digest from upstream release metadata.
+mbase="https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8"
+expected=bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b
+curl --fail --location --retry 2 --max-time 180 "$mbase/mbedtls-3.6.8.tar.bz2" -o "$root/mbedtls.tar.bz2"
+test "$(stat -c %s "$root/mbedtls.tar.bz2")" = 5558127
 printf '%s  %s\n' "$expected" "$root/mbedtls.tar.bz2" | sha256sum --check --strict
-printf '%s  mbedtls-3.6.2.tar.bz2\n' "$expected" >> "$out/SOURCE-REVISIONS.txt"
+printf '%s  mbedtls-3.6.8.tar.bz2\n' "$expected" >> "$out/SOURCE-REVISIONS.txt"
+printf '%s  %s\n' 82e69999f91126589a28b70dd75b69fbcabe2711 https://github.com/Mbed-TLS/mbedtls.git >> "$out/SOURCE-REVISIONS.txt"
 mkdir -p "$build/deps/mbedtls"
 tar --extract --bzip2 --file="$root/mbedtls.tar.bz2" --directory="$build/deps/mbedtls" --strip-components=1 --no-same-owner --no-same-permissions
 

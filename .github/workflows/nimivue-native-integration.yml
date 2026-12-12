@@ -6,6 +6,7 @@ on:
       - experiment-11.3.4-native-integration
       - experiment-11.3.5-native-conflicts
       - experiment-11.3.6-source-compatibility
+      - experiment-11.3.7-advanced-preflight
 
 permissions:
   contents: read
@@ -43,6 +44,32 @@ jobs:
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
       - name: Check application formatting
         run: ./gradlew spotlessCheck --no-daemon
+      - name: Run build-script syntax checks and offline regression fixtures
+        run: |
+          bash -n scripts/nimivue_torrserver_rebuild.sh
+          bash -n scripts/nimivue_ffmpeg_716_probe.sh
+          python3 -m py_compile scripts/nimivue_native_integration.py scripts/nimivue_go_graph_audit.py scripts/nimivue_native_review.py scripts/nimivue_osv_audit.py scripts/nimivue_native_source_advisories.py
+          python3 scripts/nimivue_osv_audit.py --self-test
+          python3 scripts/nimivue_native_review.py --self-test
+          python3 scripts/nimivue_go_graph_audit.py --self-test
+      - name: Review pinned native source advisories
+        run: python3 scripts/nimivue_native_source_advisories.py nimivue-integration-evidence
+      - name: Verify original Maven runtime graph and rescan before native builds
+        run: |
+          ./gradlew -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence --no-daemon --console=plain
+          mkdir -p nimivue-integration-evidence/baseline
+          mv nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/baseline/
+          mv nimivue-preflight/AAR-NATIVE-LIBRARIES.tsv nimivue-integration-evidence/baseline/
+          cd nimivue-integration-evidence/baseline
+          printf '%s  %s\n' 6e365f7b82b95fb1254dce235db1df177375f587906a58143a827b38ca114dbb EXTERNAL-ARTIFACTS.tsv | sha256sum -c
+          printf '%s  %s\n' 9522ac5751f285f1daefc60dc58c0f550822d634e1fb59e7e4e96eb0012d0304 AAR-NATIVE-LIBRARIES.tsv | sha256sum -c
+          cd ../..
+          python3 scripts/nimivue_osv_audit.py nimivue-integration-evidence/baseline/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/baseline/OSV-REPORT.json
+          python3 scripts/nimivue_verify_dependency_fixes.py nimivue-integration-evidence/baseline
+      - name: Validate original AAR hashes, POMs and replacement ownership
+        run: |
+          mkdir -p "$RUNNER_TEMP/nimivue-native-work"
+          python3 scripts/nimivue_native_integration.py inputs "$RUNNER_TEMP/nimivue-native-maven" "$RUNNER_TEMP/nimivue-native-work" nimivue-integration-evidence
       - name: Resolve and rebuild TorrServer with patched Go versions
         run: bash scripts/nimivue_torrserver_rebuild.sh nimivue-integration-evidence "$RUNNER_TEMP/nimivue-native-stage"
       - name: Rebuild FFmpeg 7.1.6 for ARM64
@@ -67,11 +94,14 @@ jobs:
           grep -Fq "application-label:'Nimivue'" nimivue-integration-evidence/APK-BADGING.txt
           ! grep -q '^application-debuggable' nimivue-integration-evidence/APK-BADGING.txt
           "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c 4 "$apk"
+          if ! "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 -v 4 "$apk" > nimivue-integration-evidence/ZIPALIGN-16K.txt 2>&1; then
+            echo "::warning::16 KB APK alignment review required before distribution"
+          fi
           ./gradlew -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-native-probe-repo="$RUNNER_TEMP/nimivue-native-maven" --no-daemon --console=plain
           cp nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/
           python3 scripts/nimivue_native_integration.py verify "$apk" "$RUNNER_TEMP/nimivue-native-stage" nimivue-integration-evidence nimivue-preflight/EXTERNAL-ARTIFACTS.tsv
       - name: Recheck Maven security against integrated manifest
-        if: ${{ !cancelled() && hashFiles('nimivue-preflight/EXTERNAL-ARTIFACTS.tsv') != '' }}
+        if: ${{ !cancelled() && hashFiles('nimivue-integration-evidence/EXTERNAL-ARTIFACTS.tsv') != '' }}
         run: |
           python3 scripts/nimivue_osv_audit.py nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/OSV-REPORT.json
           cp nimivue-integration-evidence/OSV-REPORT.json nimivue-preflight/

@@ -15,12 +15,12 @@ from nimivue_native_review import parse_go
 from nimivue_osv_audit import audit
 
 FFMPEG = ("libavcodec.so", "libavdevice.so", "libavfilter.so", "libavformat.so",
-          "libavutil.so", "libpostproc.so", "libswresample.so", "libswscale.so")
+          "libavutil.so", "libswresample.so", "libswscale.so")
 PACKAGES = [
     ("com.github.aniyomiorg:aniyomi-mpv-lib:1.18.n",
      "https://github.com/aniyomiorg/aniyomi-mpv-lib/releases/download/1.17.n/aniyomi-mpv-lib-1.17.n.aar",
      "https://www.jitpack.io", "a08c2d3345fb1f46f7ffe2f68999f244666de4a1ed1f90a0cef6c1c761a6d793",
-     14864948, ("libxml2.so",)),
+     14864948, ("libxml2.so", "libpostproc.so")),
     ("com.github.jmir1:ffmpeg-kit:1.18",
      "https://github.com/jmir1/ffmpeg-kit/releases/download/1.18/aniyomi-ffmpeg-kit-1.18.aar",
      "https://www.jitpack.io", "f3cfbd97f85ba25bcd6c594227d10df612f69ad4499576b65a4aa01190be21d9",
@@ -34,9 +34,10 @@ TARGETS = {lib for package in PACKAGES for lib in package[5]}
 ENTRY = "jni/arm64-v8a/"
 UNRELATED_EXTERNAL = "a3a3d22a90db16ea339fcb0056e09d15fc8fa1d1c92d965131c6d1da69145731"
 UNRELATED_NATIVE = "38e3fceebd10042064693ab376d3f7e8f60ec8cfcc88e0e1298a46d854aa6370"
-GO_MINIMUM = {"github.com/quic-go/quic-go": (0, 59, 1), "golang.org/x/crypto": (0, 59, 0),
-              "golang.org/x/image": (0, 45, 0), "golang.org/x/net": (0, 62, 0),
-              "golang.org/x/text": (0, 44, 0)}
+GO_MINIMUM = {"github.com/quic-go/quic-go": (0, 59, 1), "golang.org/x/crypto": (0, 61, 0),
+              "golang.org/x/image": (0, 45, 0), "golang.org/x/net": (0, 65, 0),
+              "golang.org/x/text": (0, 45, 0), "golang.org/x/sys": (0, 51, 0)}
+GO_TOOLCHAIN = "1.26.12"
 
 
 def digest(data):
@@ -106,7 +107,9 @@ def check_abi(tool, stage, old, evidence):
         raise SystemExit("Native ABI comparison failed; inspect report before substitution.")
 
 
-def prepare(stage, mirror, work, evidence, tool):
+def collect_inputs(mirror, work, evidence):
+    work.mkdir(parents=True, exist_ok=True)
+    evidence.mkdir(parents=True, exist_ok=True)
     originals = {}
     original_files = {}
     metadata = []
@@ -116,18 +119,24 @@ def prepare(stage, mirror, work, evidence, tool):
         destination = mirror / relative
         destination.mkdir(parents=True, exist_ok=True)
         source = work / (name + "-original.aar")
-        download(url, source, size)
+        if not source.exists():
+            download(url, source, size)
         if source.stat().st_size != size or file_hash(source) != expected:
             raise ValueError("Original AAR differs from reviewed binary: " + coordinate)
         pom_name = f"{name}-{version}.pom"
         pom = destination / pom_name
-        download(remote + "/" + relative.as_posix() + "/" + pom_name, pom, 1024 * 1024)
+        if not pom.exists():
+            download(remote + "/" + relative.as_posix() + "/" + pom_name, pom, 1024 * 1024)
         root = ET.parse(pom).getroot()
         actual = [root.findtext("{*}" + tag) for tag in ("groupId", "artifactId", "version")]
         if actual != [group, name, version]:
             raise ValueError("POM identity mismatch: " + coordinate)
         originals[coordinate] = source
         with zipfile.ZipFile(source) as archive:
+            if len(archive.namelist()) != len(set(archive.namelist())):
+                raise ValueError("Duplicate entries in original AAR: " + coordinate)
+            if not {ENTRY + lib for lib in replacements} <= set(archive.namelist()):
+                raise ValueError("Wrong AAR ownership or missing replacement targets: " + coordinate)
             for info in archive.infolist():
                 if info.filename.startswith(ENTRY) and info.filename.endswith(".so"):
                     lib = pathlib.PurePosixPath(info.filename).name
@@ -140,6 +149,12 @@ def prepare(stage, mirror, work, evidence, tool):
         metadata.append({"component": coordinate, "original_sha256": expected, "pom_sha256": file_hash(pom)})
     if not TARGETS <= original_files.keys():
         raise ValueError("Missing original native libraries")
+    report(evidence / "ORIGINAL-AAR-INPUTS.json", {"packages": metadata, "arm64_libraries": sorted(original_files), "replacement_ownership": {coord: list(libs) for coord, _, _, _, _, libs in PACKAGES}})
+    return originals, original_files, metadata
+
+
+def prepare(stage, mirror, work, evidence, tool):
+    originals, original_files, metadata = collect_inputs(mirror, work, evidence)
     check_abi(tool, stage, original_files, evidence)
     for index, (coordinate, _, _, _, _, replacements) in enumerate(PACKAGES):
         group, name, version = coordinate.split(":")
@@ -199,7 +214,7 @@ def verify_go_graph(evidence):
     graph_path = evidence / "TORRSERVER-GO-MODULES.json"
     graph = read_go_module_graph(graph_path)
     toolchain = (evidence / "TORRSERVER-GO-VERSION.txt").read_text(encoding="utf-8").strip()
-    version = re.fullmatch(r"go version go(1\.26\.11) \S+", toolchain)
+    version = re.fullmatch(r"go version go(" + re.escape(GO_TOOLCHAIN) + r") \S+", toolchain)
     if not version:
         raise ValueError("Unexpected Go toolchain")
     selected = {}
@@ -267,24 +282,37 @@ def verify(apk, stage, evidence, manifest):
     report(evidence / "INTEGRATED-APK-NATIVE-HASHES.json", {
         "apk_sha256": file_hash(apk), "replaced_libraries": sorted(TARGETS),
         "unchanged_libraries": sorted(set(found) - TARGETS), "libraries": found})
+    verify_embedded_go(evidence, stage / "libtorrserver.so", "INTEGRATED-GO-OSV.json")
+    print("ARM64 APK contains verified replacement libraries; unrelated dependencies and libraries unchanged.")
+
+
+def verify_embedded_go(evidence, library, report_name="BUILT-GO-OSV.json"):
     parsed = parse_go((evidence / "TORRSERVER-EMBEDDED-GO.txt").read_text().splitlines())
-    if parsed["toolchain"] != "1.26.11":
+    if parsed["toolchain"] != GO_TOOLCHAIN:
         raise ValueError("Unexpected embedded Go toolchain")
+    required = {"GOOS": "android", "GOARCH": "arm64", "GOARM64": "v8.0",
+                "CGO_ENABLED": "1", "-buildmode": "c-shared", "-tags": "nosqlite,nomsgpack", "-trimpath": "true"}
+    if any(parsed["build"].get(k) != v for k, v in required.items()):
+        raise ValueError("Native build configuration differs from required Android bridge flags")
     modules = {d["path"]: d["version"] for d in parsed["dependencies"]}
     validate_go_minimum(modules)
-    coords = [f"{p}:{v}" for p, v in sorted(modules.items())] + ["stdlib:" + parsed["toolchain"]]
+    coords = sorted({f"{p}:{v}" for p, v in modules.items()} | {"stdlib:" + parsed["toolchain"]})
     findings = audit(coords, ecosystem="Go")
     matches = {k: v for k, v in findings.items() if v}
-    report(evidence / "INTEGRATED-GO-OSV.json", {"scope": "Embedded version matches, not call-level or full native security clearance",
-        "library_sha256": found["libtorrserver.so"], "build": parsed, "components": findings, "matches": matches})
+    report(evidence / report_name, {"scope": "Embedded module/version matches, not call-level or full native security clearance",
+        "library_sha256": file_hash(library), "build": parsed, "components": findings, "matches": matches})
     if matches:
         raise SystemExit("Source-built Go library still has reported advisories.")
-    print("ARM64 APK contains verified replacement libraries; unrelated dependencies and libraries unchanged.")
+    print("Embedded Go component scan passed:", len(coords), "components")
 
 
 if __name__ == "__main__":
     mode, *args = sys.argv[1:]
-    if mode == "prepare":
+    if mode == "inputs":
+        collect_inputs(*map(pathlib.Path, args))
+    elif mode == "verify-embedded-go":
+        verify_embedded_go(*map(pathlib.Path, args))
+    elif mode == "prepare":
         prepare(*map(pathlib.Path, args))
     elif mode == "verify":
         verify(*map(pathlib.Path, args))
