@@ -22,7 +22,7 @@ PACKAGES = [
     ("com.github.aniyomiorg:aniyomi-mpv-lib:1.18.n",
      "https://github.com/aniyomiorg/aniyomi-mpv-lib/releases/download/1.17.n/aniyomi-mpv-lib-1.17.n.aar",
      "https://www.jitpack.io", "a08c2d3345fb1f46f7ffe2f68999f244666de4a1ed1f90a0cef6c1c761a6d793",
-     14864948, ("libxml2.so", "libpostproc.so")),
+     14864948, ("libxml2.so", "libpostproc.so", "libmpv.so")),
     ("com.github.jmir1:ffmpeg-kit:1.18",
      "https://github.com/jmir1/ffmpeg-kit/releases/download/1.18/aniyomi-ffmpeg-kit-1.18.aar",
      "https://www.jitpack.io", "f3cfbd97f85ba25bcd6c594227d10df612f69ad4499576b65a4aa01190be21d9",
@@ -96,6 +96,10 @@ def check_abi(tool, stage, old, evidence):
         needed = set().union(*(v for key, v in imports.items() if key != name)) & exports[name]
         if name == "libtorrserver.so":
             public = {s for s in exports[name] if re.fullmatch(r"[A-Z][A-Za-z0-9_]*", s.split("@")[0])}
+        elif name == "libmpv.so":
+            public = {s for s in exports[name] if s.split("@")[0].startswith("mpv_")}
+            if not public:
+                raise ValueError("No original MPV public API exports")
         else:
             public = {s for s in exports[name] if s.split("@")[0].startswith(("av", "swr_", "sws_", "pp_", "xml"))}
         missing = sorted((needed | public) - new_exports)
@@ -284,8 +288,9 @@ def verify(apk, stage, evidence, manifest):
                 unchanged.append(f"{item.filename}\t{item.file_size}\t{found[name]}")
         if len(found) != 23 or not TARGETS <= found.keys():
             raise ValueError("APK native library inventory differs")
-        if len(unchanged) != 13 or digest(("\n".join(sorted(unchanged)) + "\n").encode()) != UNRELATED_NATIVE:
-            raise ValueError("Unrelated native bytes changed")
+        original_mpv = "lib/arm64-v8a/libmpv.so\t5535872\tf65ee5f5dbe1213d1cbf0e1c2d8778bd2e1aecb6172de2c8b89bbe5f18bb3291"
+        if len(unchanged) != 12 or digest(("\n".join(sorted(unchanged + [original_mpv])) + "\n").encode()) != UNRELATED_NATIVE:
+            raise ValueError("Unrelated native bytes changed or old MPV APK baseline differs; review, do not waive")
     report(evidence / "INTEGRATED-APK-NATIVE-HASHES.json", {
         "apk_sha256": file_hash(apk), "replaced_libraries": sorted(TARGETS),
         "unchanged_libraries": sorted(set(found) - TARGETS), "libraries": found})

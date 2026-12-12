@@ -28,6 +28,12 @@ checkout_exact https://github.com/FFmpeg/FFmpeg.git bfc1195a2bc9b3d88cd4d1fddfb2
 checkout_exact https://github.com/videolan/dav1d.git 6c7bee685677fd997a431302be4fea8ea4017606 "$build/deps/dav1d"
 checkout_exact https://github.com/GNOME/libxml2.git 04af2cabb9f859c198b8a553c028a87481199410 "$build/deps/libxml2"
 grep -Fxq '7.1.6' "$build/deps/ffmpeg/RELEASE"
+python3 "$script_dir/nimivue_saf_compat.py" --self-test
+python3 "$script_dir/nimivue_saf_compat.py" apply "$build/deps/ffmpeg"
+git -C "$build/deps/ffmpeg" diff --check
+git -C "$build/deps/ffmpeg" diff -- libavutil/file.c libavutil/file.h libavformat/file.c libavformat/protocols.c libavformat/Makefile > "$out/FFMPEG-SAF-COMPATIBILITY.patch"
+test -s "$out/FFMPEG-SAF-COMPATIBILITY.patch"
+printf '%s  %s\n' 0f1bfb5d9ca2711e723406b25f0aa6a0c1500826 https://github.com/jmir1/ffmpeg-kit.git >> "$out/SOURCE-REVISIONS.txt"
 python3 "$script_dir/nimivue_native_backports.py" ffmpeg "$build/deps/ffmpeg"
 git -C "$build/deps/ffmpeg" diff --check
 git -C "$build/deps/ffmpeg" diff -- libavformat/hls.c > "$out/FFMPEG-HLS-COMPATIBILITY.patch"
@@ -115,6 +121,12 @@ prefix="$build/prefix/arm64/lib"
 toolchain="$sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
 test -s "$prefix/libavcodec.so"
 test -s "$prefix/libavutil.so"
+grep -Fxq '#define CONFIG_SAF_PROTOCOL 1' "$build/deps/ffmpeg/_build-arm64/config_components.h"
+"$toolchain/llvm-nm" --dynamic --defined-only --format=posix "$prefix/libavutil.so" > "$out/SAF-EXPORTS.txt"
+for symbol in av_get_saf_open av_get_saf_close av_set_saf_open av_set_saf_close; do
+    grep -Eq "^$symbol@@?LIBAVUTIL_59[[:space:]]" "$out/SAF-EXPORTS.txt"
+done
+grep -Fq '&ff_saf_protocol' "$build/deps/ffmpeg/_build-arm64/libavformat/protocol_list.c"
 test -s "$prefix/libavformat.so"
 "$toolchain/aarch64-linux-android21-clang" -E -dM -x c -I"$build/prefix/arm64/include/libxml2" -include libxml/xmlversion.h /dev/null > "$out/LIBXML2-COMPILED-MACROS.txt"
 if grep -Eq '^#define LIBXML_XPTR_LOCS_ENABLED' "$out/LIBXML2-COMPILED-MACROS.txt"; then

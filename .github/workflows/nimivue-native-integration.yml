@@ -9,6 +9,7 @@ on:
       - experiment-11.3.7-advanced-preflight
       - experiment-11.3.8-network-native-remediation
       - experiment-11.3.9-resilient-native-remediation
+      - experiment-11.3.10-saf-native-integration
 
 permissions:
   contents: read
@@ -41,7 +42,7 @@ jobs:
         run: |
           sdkmanager --install "platforms;android-36" "build-tools;35.0.1" "platform-tools" "ndk;27.1.12297006" "ndk;27.2.12479018"
           sudo apt-get update
-          sudo apt-get install -y autoconf automake libtool pkg-config ninja-build meson nasm gettext python3-setuptools python3-jsonschema
+          sudo apt-get install -y autoconf automake libtool pkg-config ninja-build meson nasm gettext autopoint python3-setuptools python3-jsonschema python3-jinja2 python3-mako python3-ply gperf bison flex
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
       - name: Check application formatting
@@ -59,8 +60,10 @@ jobs:
           bash scripts/nimivue_temp_cleanup.sh --self-test
           python3 scripts/nimivue_resilient_download.py --self-test
           python3 scripts/nimivue_native_backports.py --self-test
+          python3 -m py_compile scripts/nimivue_saf_compat.py
+          python3 scripts/nimivue_saf_compat.py --self-test
       - name: Review pinned native source advisories
-        run: python3 scripts/nimivue_native_source_advisories.py nimivue-integration-evidence
+        run: python3 scripts/nimivue_native_source_advisories.py nimivue-integration-evidence --require-font-candidates-clean
       - name: Verify original Maven runtime graph and rescan before native builds
         run: |
           ./gradlew -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence --no-daemon --console=plain
@@ -79,8 +82,13 @@ jobs:
           python3 scripts/nimivue_native_integration.py inputs "$RUNNER_TEMP/nimivue-native-maven" "$RUNNER_TEMP/nimivue-native-work" nimivue-integration-evidence
       - name: Resolve and rebuild TorrServer with patched Go versions
         run: bash scripts/nimivue_torrserver_rebuild.sh nimivue-integration-evidence "$RUNNER_TEMP/nimivue-native-stage"
-      - name: Rebuild FFmpeg 7.1.6 for ARM64
+      - name: Rebuild FFmpeg 7.1.6 and MPV together with restored SAF
+        env:
+          NIMIVUE_BUILD_MPV: '1'
         run: bash scripts/nimivue_ffmpeg_716_probe.sh nimivue-integration-evidence/ffmpeg "$RUNNER_TEMP/nimivue-native-stage"
+      - name: Compare rebuilt MPV public exports and ABI
+        run: |
+          python3 scripts/nimivue_native_backports.py mpv-abi "$RUNNER_TEMP/nimivue-native-stage/libmpv.so" "$RUNNER_TEMP/nimivue-native-work" nimivue-integration-evidence "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
       - name: Verify native ABI and stage local AAR mirror
         run: |
           mkdir -p "$RUNNER_TEMP/nimivue-native-work"
