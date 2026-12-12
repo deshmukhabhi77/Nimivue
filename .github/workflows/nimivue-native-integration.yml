@@ -10,6 +10,7 @@ on:
       - experiment-11.3.8-network-native-remediation
       - experiment-11.3.9-resilient-native-remediation
       - experiment-11.3.10-saf-native-integration
+      - experiment-11.4-production-validation
 
 permissions:
   contents: read
@@ -62,6 +63,11 @@ jobs:
           python3 scripts/nimivue_native_backports.py --self-test
           python3 -m py_compile scripts/nimivue_saf_compat.py
           python3 scripts/nimivue_saf_compat.py --self-test
+      - name: Preflight production ELF validation helpers
+        if: github.ref == 'refs/heads/experiment-11.4-production-validation'
+        run: |
+          python3 -m py_compile scripts/nimivue_elf_alignment.py scripts/nimivue_production_review.py
+          python3 scripts/nimivue_elf_alignment.py --self-test
       - name: Review pinned native source advisories
         run: python3 scripts/nimivue_native_source_advisories.py nimivue-integration-evidence --require-font-candidates-clean
       - name: Verify original Maven runtime graph and rescan before native builds
@@ -121,6 +127,42 @@ jobs:
           python3 scripts/nimivue_osv_audit.py nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-integration-evidence/OSV-REPORT.json
           cp nimivue-integration-evidence/OSV-REPORT.json nimivue-preflight/
           python3 scripts/nimivue_verify_dependency_fixes.py nimivue-preflight
+      - name: Validate 16 KB ELF segments and APK ZIP alignment
+        if: github.ref == 'refs/heads/experiment-11.4-production-validation'
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
+          python3 scripts/nimivue_elf_alignment.py "$apk" nimivue-integration-evidence/ELF-16K.json
+          "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 -v 4 "$apk" > nimivue-integration-evidence/ZIPALIGN-16K.txt
+      - name: Record production security and corresponding-source review
+        if: ${{ !cancelled() && github.ref == 'refs/heads/experiment-11.4-production-validation' && hashFiles('nimivue-integration-evidence/ELF-16K.json') != '' }}
+        run: python3 scripts/nimivue_production_review.py nimivue-integration-evidence
+      - name: Prepare owner-only encrypted unsigned test candidate
+        if: ${{ success() && github.ref == 'refs/heads/experiment-11.4-production-validation' }}
+        env:
+          TEST_RECIPIENT: ${{ vars.NIMIVUE_TEST_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TEST_RECIPIENT" ]; then
+            printf '%s\n' 'Owner encryption recipient not configured. No APK uploaded. Configure NIMIVUE_TEST_AGE_RECIPIENT and rerun.' > nimivue-integration-evidence/PRIVATE-CANDIDATE.txt
+            exit 0
+          fi
+          [[ "$TEST_RECIPIENT" =~ ^age1[0-9a-z]{58}$ ]]
+          sudo apt-get install -y age
+          apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
+          mkdir -p nimivue-encrypted-candidate
+          age --encrypt --recipient "$TEST_RECIPIENT" --output nimivue-encrypted-candidate/nimivue-1.0.0-arm64-unsigned.apk.age "$apk"
+          test -s nimivue-encrypted-candidate/nimivue-1.0.0-arm64-unsigned.apk.age
+          sha256sum nimivue-encrypted-candidate/*.age > nimivue-integration-evidence/ENCRYPTED-CANDIDATE-SHA256.txt
+          printf '%s\n' 'Encrypted unsigned candidate only. Owner must decrypt locally, verify APK digest and sign with existing permanent key. Not for distribution.' > nimivue-integration-evidence/PRIVATE-CANDIDATE.txt
+      - name: Upload encrypted candidate only
+        if: ${{ success() && github.ref == 'refs/heads/experiment-11.4-production-validation' && vars.NIMIVUE_TEST_AGE_RECIPIENT != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-owner-encrypted-arm64
+          path: nimivue-encrypted-candidate/*.apk.age
+          if-no-files-found: error
+          retention-days: 7
       - name: Retain native integration evidence only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
