@@ -32,6 +32,31 @@ test -s "$out/TORRSERVER-DEPENDENCIES.patch"
 # Catch incompatible or still-vulnerable selected modules before native compilation.
 python3 "$script_dir/nimivue_native_integration.py" verify-go-graph "$out"
 test "$(go list -f '{{.Name}}' ./bridge)" = main
+# Fix the single upstream diagnostic with the AST helper, not by weakening vet.
+GOWORK=off GO111MODULE=off go run "$script_dir/nimivue_fix_torrserver_format.go" --self-test | tee "$out/TORRSERVER-FORMAT-PATCH-TEST.log"
+GOWORK=off GO111MODULE=off go run "$script_dir/nimivue_fix_torrserver_format.go" -- "$root/server/web/api/utils/link.go" 72 | tee "$out/TORRSERVER-FORMAT-PATCH.log"
+git -C "$root" diff --check
+git -C "$root" diff -- server/web/api/utils/link.go > "$out/TORRSERVER-SOURCE-COMPATIBILITY.patch"
+test -s "$out/TORRSERVER-SOURCE-COMPATIBILITY.patch"
+git -C "$root" diff --name-only > "$out/TORRSERVER-CHANGED-FILES.txt"
+if grep -Ev '^(server/go\.mod|server/go\.sum|server/web/api/utils/link\.go)GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go test -tags=nosqlite,nomsgpack -timeout=2m ./... 2>&1 | tee "$out/TORRSERVER-TEST.log"
+test -n "$ANDROID_HOME"
+export CC="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+export GOOS=android GOARCH=arm64 GOARM64=v8.0 CGO_ENABLED=1
+go build -mod=readonly -buildmode=c-shared -tags=nosqlite,nomsgpack -trimpath -o "$stage/libtorrserver.so" ./bridge 2>&1 | tee "$out/TORRSERVER-BUILD.log"
+test -s "$stage/libtorrserver.so"
+test -s "$stage/libtorrserver.h"
+cp "$stage/libtorrserver.h" "$out/TORRSERVER-BRIDGE-HEADER.txt"
+go version -m "$stage/libtorrserver.so" | sed "1s|$stage/||" > "$out/TORRSERVER-EMBEDDED-GO.txt"
+sha256sum "$stage/libtorrserver.so" | sed "s|$stage/||" > "$out/TORRSERVER-LIBRARY-SHA256.txt"
+git -C "$root" diff -- server/go.mod server/go.sum > "$out/TORRSERVER-DEPENDENCIES.patch"
+printf 'New source-built ARM64 candidate; historical modified tree not recovered.\n' > "$out/TORRSERVER-RESULT.txt"
+ "$out/TORRSERVER-CHANGED-FILES.txt"; then
+    echo "Unexpected upstream source modifications" >&2
+    exit 1
+fi
+test -z "$(git -C "$root" ls-files --others --exclude-standard)"
+GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go vet -tags=nosqlite,nomsgpack ./... 2>&1 | tee "$out/TORRSERVER-VET.log"
 GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go test -tags=nosqlite,nomsgpack -timeout=2m ./... 2>&1 | tee "$out/TORRSERVER-TEST.log"
 test -n "$ANDROID_HOME"
 export CC="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"

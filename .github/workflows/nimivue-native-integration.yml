@@ -5,6 +5,7 @@ on:
     branches:
       - experiment-11.3.4-native-integration
       - experiment-11.3.5-native-conflicts
+      - experiment-11.3.6-source-compatibility
 
 permissions:
   contents: read
