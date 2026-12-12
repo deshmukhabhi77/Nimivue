@@ -1,0 +1,19 @@
+{
+  "production_approved": false,
+  "scope": "Commit-based OSV discovery; static/transitive licenses, archive-only versions, source recovery and runtime review remain open.",
+  "sources": [
+    {
+      "advisories": [],
+      "commit": "a738129cc4aa99206c00ae49e9c5b15cb58ad880",
+      "name": "quickjs",
+      "url": "https://github.com/cashapp/zipline.git"
+    },
+    {
+      "advisories": [],
+      "commit": "1febd3c32a91a246a452428b33020a4a5ebc2c21",
+      "name": "quickjs-engine",
+      "url": "https://github.com/bellard/quickjs.git"
+    }
+  ],
+  "status": "completed_review_required"
+}

@@ -1,0 +1,2134 @@
+{
+  "scope": "Native LP64 compiled layout measurements; no Android runtime or security clearance.",
+  "versions": {
+    "2.28.9": {
+      "types": {
+        "mbedtls_aes_context": [
+          "nr",
+          "rk",
+          "buf"
+        ],
+        "mbedtls_aes_xts_context": [
+          "crypt",
+          "tweak"
+        ],
+        "mbedtls_arc4_context": [
+          "x",
+          "y",
+          "m"
+        ],
+        "mbedtls_mpi": [
+          "s",
+          "n",
+          "p"
+        ],
+        "mbedtls_asn1_buf": [
+          "tag",
+          "len",
+          "p"
+        ],
+        "mbedtls_asn1_bitstring": [
+          "len",
+          "unused_bits",
+          "p"
+        ],
+        "mbedtls_asn1_sequence": [
+          "buf",
+          "next"
+        ],
+        "mbedtls_asn1_named_data": [
+          "oid",
+          "val",
+          "next",
+          "next_merged"
+        ],
+        "mbedtls_blowfish_context": [
+          "P",
+          "S"
+        ],
+        "mbedtls_camellia_context": [
+          "nr",
+          "rk"
+        ],
+        "mbedtls_cipher_info_t": [
+          "type",
+          "mode",
+          "key_bitlen",
+          "name",
+          "iv_size",
+          "flags",
+          "block_size",
+          "base"
+        ],
+        "mbedtls_cipher_context_t": [
+          "cipher_info",
+          "key_bitlen",
+          "operation",
+          "add_padding",
+          "get_padding",
+          "unprocessed_data",
+          "unprocessed_len",
+          "iv",
+          "iv_size",
+          "cipher_ctx"
+        ],
+        "mbedtls_ccm_context": [
+          "cipher_ctx"
+        ],
+        "mbedtls_chacha20_context": [
+          "state",
+          "keystream8",
+          "keystream_bytes_used"
+        ],
+        "mbedtls_poly1305_context": [
+          "r",
+          "s",
+          "acc",
+          "queue",
+          "queue_len"
+        ],
+        "mbedtls_chachapoly_context": [
+          "chacha20_ctx",
+          "poly1305_ctx",
+          "aad_len",
+          "ciphertext_len",
+          "state",
+          "mode"
+        ],
+        "mbedtls_des_context": [
+          "sk"
+        ],
+        "mbedtls_des3_context": [
+          "sk"
+        ],
+        "mbedtls_gcm_context": [
+          "cipher_ctx",
+          "HL",
+          "HH",
+          "len",
+          "add_len",
+          "base_ectr",
+          "y",
+          "buf",
+          "mode"
+        ],
+        "mbedtls_md_context_t": [
+          "md_info",
+          "md_ctx",
+          "hmac_ctx"
+        ],
+        "mbedtls_md5_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_oid_descriptor_t": [
+          "asn1",
+          "asn1_len",
+          "name",
+          "description"
+        ],
+        "mbedtls_platform_context": [
+          "dummy"
+        ],
+        "mbedtls_ripemd160_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_sha1_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_sha256_context": [
+          "total",
+          "state",
+          "buffer",
+          "is224"
+        ],
+        "mbedtls_sha512_context": [
+          "total",
+          "state",
+          "buffer",
+          "is384"
+        ],
+        "mbedtls_md_info_t": [
+          "name",
+          "type",
+          "size",
+          "block_size"
+        ],
+        "mbedtls_cipher_base_t": [
+          "cipher",
+          "ecb_func",
+          "cbc_func",
+          "cfb_func",
+          "ofb_func",
+          "ctr_func",
+          "xts_func",
+          "stream_func",
+          "setkey_enc_func",
+          "setkey_dec_func",
+          "ctx_alloc_func",
+          "ctx_free_func"
+        ]
+      },
+      "sizes_offsets": {
+        "mbedtls_aes_context": [
+          288,
+          8
+        ],
+        "mbedtls_aes_context.nr": [
+          0,
+          4
+        ],
+        "mbedtls_aes_context.rk": [
+          8,
+          8
+        ],
+        "mbedtls_aes_context.buf": [
+          16,
+          272
+        ],
+        "mbedtls_aes_xts_context": [
+          576,
+          8
+        ],
+        "mbedtls_aes_xts_context.crypt": [
+          0,
+          288
+        ],
+        "mbedtls_aes_xts_context.tweak": [
+          288,
+          288
+        ],
+        "mbedtls_arc4_context": [
+          264,
+          4
+        ],
+        "mbedtls_arc4_context.x": [
+          0,
+          4
+        ],
+        "mbedtls_arc4_context.y": [
+          4,
+          4
+        ],
+        "mbedtls_arc4_context.m": [
+          8,
+          256
+        ],
+        "mbedtls_asn1_bitstring": [
+          24,
+          8
+        ],
+        "mbedtls_asn1_bitstring.len": [
+          0,
+          8
+        ],
+        "mbedtls_asn1_bitstring.unused_bits": [
+          8,
+          1
+        ],
+        "mbedtls_asn1_bitstring.p": [
+          16,
+          8
+        ],
+        "mbedtls_asn1_buf": [
+          24,
+          8
+        ],
+        "mbedtls_asn1_buf.tag": [
+          0,
+          4
+        ],
+        "mbedtls_asn1_buf.len": [
+          8,
+          8
+        ],
+        "mbedtls_asn1_buf.p": [
+          16,
+          8
+        ],
+        "mbedtls_asn1_named_data": [
+          64,
+          8
+        ],
+        "mbedtls_asn1_named_data.oid": [
+          0,
+          24
+        ],
+        "mbedtls_asn1_named_data.val": [
+          24,
+          24
+        ],
+        "mbedtls_asn1_named_data.next": [
+          48,
+          8
+        ],
+        "mbedtls_asn1_named_data.next_merged": [
+          56,
+          1
+        ],
+        "mbedtls_asn1_sequence": [
+          32,
+          8
+        ],
+        "mbedtls_asn1_sequence.buf": [
+          0,
+          24
+        ],
+        "mbedtls_asn1_sequence.next": [
+          24,
+          8
+        ],
+        "mbedtls_blowfish_context": [
+          4168,
+          4
+        ],
+        "mbedtls_blowfish_context.P": [
+          0,
+          72
+        ],
+        "mbedtls_blowfish_context.S": [
+          72,
+          4096
+        ],
+        "mbedtls_camellia_context": [
+          276,
+          4
+        ],
+        "mbedtls_camellia_context.nr": [
+          0,
+          4
+        ],
+        "mbedtls_camellia_context.rk": [
+          4,
+          272
+        ],
+        "mbedtls_ccm_context": [
+          88,
+          8
+        ],
+        "mbedtls_ccm_context.cipher_ctx": [
+          0,
+          88
+        ],
+        "mbedtls_chacha20_context": [
+          136,
+          8
+        ],
+        "mbedtls_chacha20_context.state": [
+          0,
+          64
+        ],
+        "mbedtls_chacha20_context.keystream8": [
+          64,
+          64
+        ],
+        "mbedtls_chacha20_context.keystream_bytes_used": [
+          128,
+          8
+        ],
+        "mbedtls_chachapoly_context": [
+          240,
+          8
+        ],
+        "mbedtls_chachapoly_context.chacha20_ctx": [
+          0,
+          136
+        ],
+        "mbedtls_chachapoly_context.poly1305_ctx": [
+          136,
+          80
+        ],
+        "mbedtls_chachapoly_context.aad_len": [
+          216,
+          8
+        ],
+        "mbedtls_chachapoly_context.ciphertext_len": [
+          224,
+          8
+        ],
+        "mbedtls_chachapoly_context.state": [
+          232,
+          4
+        ],
+        "mbedtls_chachapoly_context.mode": [
+          236,
+          4
+        ],
+        "mbedtls_cipher_base_t": [
+          96,
+          8
+        ],
+        "mbedtls_cipher_base_t.cipher": [
+          0,
+          4
+        ],
+        "mbedtls_cipher_base_t.ecb_func": [
+          8,
+          8
+        ],
+        "mbedtls_cipher_base_t.cbc_func": [
+          16,
+          8
+        ],
+        "mbedtls_cipher_base_t.cfb_func": [
+          24,
+          8
+        ],
+        "mbedtls_cipher_base_t.ofb_func": [
+          32,
+          8
+        ],
+        "mbedtls_cipher_base_t.ctr_func": [
+          40,
+          8
+        ],
+        "mbedtls_cipher_base_t.xts_func": [
+          48,
+          8
+        ],
+        "mbedtls_cipher_base_t.stream_func": [
+          56,
+          8
+        ],
+        "mbedtls_cipher_base_t.setkey_enc_func": [
+          64,
+          8
+        ],
+        "mbedtls_cipher_base_t.setkey_dec_func": [
+          72,
+          8
+        ],
+        "mbedtls_cipher_base_t.ctx_alloc_func": [
+          80,
+          8
+        ],
+        "mbedtls_cipher_base_t.ctx_free_func": [
+          88,
+          8
+        ],
+        "mbedtls_cipher_context_t": [
+          88,
+          8
+        ],
+        "mbedtls_cipher_context_t.cipher_info": [
+          0,
+          8
+        ],
+        "mbedtls_cipher_context_t.key_bitlen": [
+          8,
+          4
+        ],
+        "mbedtls_cipher_context_t.operation": [
+          12,
+          4
+        ],
+        "mbedtls_cipher_context_t.add_padding": [
+          16,
+          8
+        ],
+        "mbedtls_cipher_context_t.get_padding": [
+          24,
+          8
+        ],
+        "mbedtls_cipher_context_t.unprocessed_data": [
+          32,
+          16
+        ],
+        "mbedtls_cipher_context_t.unprocessed_len": [
+          48,
+          8
+        ],
+        "mbedtls_cipher_context_t.iv": [
+          56,
+          16
+        ],
+        "mbedtls_cipher_context_t.iv_size": [
+          72,
+          8
+        ],
+        "mbedtls_cipher_context_t.cipher_ctx": [
+          80,
+          8
+        ],
+        "mbedtls_cipher_info_t": [
+          48,
+          8
+        ],
+        "mbedtls_cipher_info_t.type": [
+          0,
+          4
+        ],
+        "mbedtls_cipher_info_t.mode": [
+          4,
+          4
+        ],
+        "mbedtls_cipher_info_t.key_bitlen": [
+          8,
+          4
+        ],
+        "mbedtls_cipher_info_t.name": [
+          16,
+          8
+        ],
+        "mbedtls_cipher_info_t.iv_size": [
+          24,
+          4
+        ],
+        "mbedtls_cipher_info_t.flags": [
+          28,
+          4
+        ],
+        "mbedtls_cipher_info_t.block_size": [
+          32,
+          4
+        ],
+        "mbedtls_cipher_info_t.base": [
+          40,
+          8
+        ],
+        "mbedtls_des3_context": [
+          384,
+          4
+        ],
+        "mbedtls_des3_context.sk": [
+          0,
+          384
+        ],
+        "mbedtls_des_context": [
+          128,
+          4
+        ],
+        "mbedtls_des_context.sk": [
+          0,
+          128
+        ],
+        "mbedtls_gcm_context": [
+          416,
+          8
+        ],
+        "mbedtls_gcm_context.cipher_ctx": [
+          0,
+          88
+        ],
+        "mbedtls_gcm_context.HL": [
+          88,
+          128
+        ],
+        "mbedtls_gcm_context.HH": [
+          216,
+          128
+        ],
+        "mbedtls_gcm_context.len": [
+          344,
+          8
+        ],
+        "mbedtls_gcm_context.add_len": [
+          352,
+          8
+        ],
+        "mbedtls_gcm_context.base_ectr": [
+          360,
+          16
+        ],
+        "mbedtls_gcm_context.y": [
+          376,
+          16
+        ],
+        "mbedtls_gcm_context.buf": [
+          392,
+          16
+        ],
+        "mbedtls_gcm_context.mode": [
+          408,
+          4
+        ],
+        "mbedtls_md5_context": [
+          88,
+          4
+        ],
+        "mbedtls_md5_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_md5_context.state": [
+          8,
+          16
+        ],
+        "mbedtls_md5_context.buffer": [
+          24,
+          64
+        ],
+        "mbedtls_md_context_t": [
+          24,
+          8
+        ],
+        "mbedtls_md_context_t.md_info": [
+          0,
+          8
+        ],
+        "mbedtls_md_context_t.md_ctx": [
+          8,
+          8
+        ],
+        "mbedtls_md_context_t.hmac_ctx": [
+          16,
+          8
+        ],
+        "mbedtls_md_info_t": [
+          16,
+          8
+        ],
+        "mbedtls_md_info_t.name": [
+          0,
+          8
+        ],
+        "mbedtls_md_info_t.type": [
+          8,
+          4
+        ],
+        "mbedtls_md_info_t.size": [
+          12,
+          1
+        ],
+        "mbedtls_md_info_t.block_size": [
+          13,
+          1
+        ],
+        "mbedtls_mpi": [
+          24,
+          8
+        ],
+        "mbedtls_mpi.s": [
+          0,
+          4
+        ],
+        "mbedtls_mpi.n": [
+          8,
+          8
+        ],
+        "mbedtls_mpi.p": [
+          16,
+          8
+        ],
+        "mbedtls_oid_descriptor_t": [
+          32,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.asn1": [
+          0,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.asn1_len": [
+          8,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.name": [
+          16,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.description": [
+          24,
+          8
+        ],
+        "mbedtls_platform_context": [
+          1,
+          1
+        ],
+        "mbedtls_platform_context.dummy": [
+          0,
+          1
+        ],
+        "mbedtls_poly1305_context": [
+          80,
+          8
+        ],
+        "mbedtls_poly1305_context.r": [
+          0,
+          16
+        ],
+        "mbedtls_poly1305_context.s": [
+          16,
+          16
+        ],
+        "mbedtls_poly1305_context.acc": [
+          32,
+          20
+        ],
+        "mbedtls_poly1305_context.queue": [
+          52,
+          16
+        ],
+        "mbedtls_poly1305_context.queue_len": [
+          72,
+          8
+        ],
+        "mbedtls_ripemd160_context": [
+          92,
+          4
+        ],
+        "mbedtls_ripemd160_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_ripemd160_context.state": [
+          8,
+          20
+        ],
+        "mbedtls_ripemd160_context.buffer": [
+          28,
+          64
+        ],
+        "mbedtls_sha1_context": [
+          92,
+          4
+        ],
+        "mbedtls_sha1_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_sha1_context.state": [
+          8,
+          20
+        ],
+        "mbedtls_sha1_context.buffer": [
+          28,
+          64
+        ],
+        "mbedtls_sha256_context": [
+          108,
+          4
+        ],
+        "mbedtls_sha256_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_sha256_context.state": [
+          8,
+          32
+        ],
+        "mbedtls_sha256_context.buffer": [
+          40,
+          64
+        ],
+        "mbedtls_sha256_context.is224": [
+          104,
+          4
+        ],
+        "mbedtls_sha512_context": [
+          216,
+          8
+        ],
+        "mbedtls_sha512_context.total": [
+          0,
+          16
+        ],
+        "mbedtls_sha512_context.state": [
+          16,
+          64
+        ],
+        "mbedtls_sha512_context.buffer": [
+          80,
+          128
+        ],
+        "mbedtls_sha512_context.is384": [
+          208,
+          4
+        ]
+      }
+    },
+    "2.28.10": {
+      "types": {
+        "mbedtls_aes_context": [
+          "nr",
+          "rk",
+          "buf"
+        ],
+        "mbedtls_aes_xts_context": [
+          "crypt",
+          "tweak"
+        ],
+        "mbedtls_arc4_context": [
+          "x",
+          "y",
+          "m"
+        ],
+        "mbedtls_mpi": [
+          "s",
+          "n",
+          "p"
+        ],
+        "mbedtls_asn1_buf": [
+          "tag",
+          "len",
+          "p"
+        ],
+        "mbedtls_asn1_bitstring": [
+          "len",
+          "unused_bits",
+          "p"
+        ],
+        "mbedtls_asn1_sequence": [
+          "buf",
+          "next"
+        ],
+        "mbedtls_asn1_named_data": [
+          "oid",
+          "val",
+          "next",
+          "next_merged"
+        ],
+        "mbedtls_blowfish_context": [
+          "P",
+          "S"
+        ],
+        "mbedtls_camellia_context": [
+          "nr",
+          "rk"
+        ],
+        "mbedtls_cipher_info_t": [
+          "type",
+          "mode",
+          "key_bitlen",
+          "name",
+          "iv_size",
+          "flags",
+          "block_size",
+          "base"
+        ],
+        "mbedtls_cipher_context_t": [
+          "cipher_info",
+          "key_bitlen",
+          "operation",
+          "add_padding",
+          "get_padding",
+          "unprocessed_data",
+          "unprocessed_len",
+          "iv",
+          "iv_size",
+          "cipher_ctx"
+        ],
+        "mbedtls_ccm_context": [
+          "cipher_ctx"
+        ],
+        "mbedtls_chacha20_context": [
+          "state",
+          "keystream8",
+          "keystream_bytes_used"
+        ],
+        "mbedtls_poly1305_context": [
+          "r",
+          "s",
+          "acc",
+          "queue",
+          "queue_len"
+        ],
+        "mbedtls_chachapoly_context": [
+          "chacha20_ctx",
+          "poly1305_ctx",
+          "aad_len",
+          "ciphertext_len",
+          "state",
+          "mode"
+        ],
+        "mbedtls_des_context": [
+          "sk"
+        ],
+        "mbedtls_des3_context": [
+          "sk"
+        ],
+        "mbedtls_gcm_context": [
+          "cipher_ctx",
+          "HL",
+          "HH",
+          "len",
+          "add_len",
+          "base_ectr",
+          "y",
+          "buf",
+          "mode"
+        ],
+        "mbedtls_md_context_t": [
+          "md_info",
+          "md_ctx",
+          "hmac_ctx"
+        ],
+        "mbedtls_md5_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_oid_descriptor_t": [
+          "asn1",
+          "asn1_len",
+          "name",
+          "description"
+        ],
+        "mbedtls_platform_context": [
+          "dummy"
+        ],
+        "mbedtls_ripemd160_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_sha1_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_sha256_context": [
+          "total",
+          "state",
+          "buffer",
+          "is224"
+        ],
+        "mbedtls_sha512_context": [
+          "total",
+          "state",
+          "buffer",
+          "is384"
+        ],
+        "mbedtls_md_info_t": [
+          "name",
+          "type",
+          "size",
+          "block_size"
+        ],
+        "mbedtls_cipher_base_t": [
+          "cipher",
+          "ecb_func",
+          "cbc_func",
+          "cfb_func",
+          "ofb_func",
+          "ctr_func",
+          "xts_func",
+          "stream_func",
+          "setkey_enc_func",
+          "setkey_dec_func",
+          "ctx_alloc_func",
+          "ctx_free_func"
+        ]
+      },
+      "sizes_offsets": {
+        "mbedtls_aes_context": [
+          288,
+          8
+        ],
+        "mbedtls_aes_context.nr": [
+          0,
+          4
+        ],
+        "mbedtls_aes_context.rk": [
+          8,
+          8
+        ],
+        "mbedtls_aes_context.buf": [
+          16,
+          272
+        ],
+        "mbedtls_aes_xts_context": [
+          576,
+          8
+        ],
+        "mbedtls_aes_xts_context.crypt": [
+          0,
+          288
+        ],
+        "mbedtls_aes_xts_context.tweak": [
+          288,
+          288
+        ],
+        "mbedtls_arc4_context": [
+          264,
+          4
+        ],
+        "mbedtls_arc4_context.x": [
+          0,
+          4
+        ],
+        "mbedtls_arc4_context.y": [
+          4,
+          4
+        ],
+        "mbedtls_arc4_context.m": [
+          8,
+          256
+        ],
+        "mbedtls_asn1_bitstring": [
+          24,
+          8
+        ],
+        "mbedtls_asn1_bitstring.len": [
+          0,
+          8
+        ],
+        "mbedtls_asn1_bitstring.unused_bits": [
+          8,
+          1
+        ],
+        "mbedtls_asn1_bitstring.p": [
+          16,
+          8
+        ],
+        "mbedtls_asn1_buf": [
+          24,
+          8
+        ],
+        "mbedtls_asn1_buf.tag": [
+          0,
+          4
+        ],
+        "mbedtls_asn1_buf.len": [
+          8,
+          8
+        ],
+        "mbedtls_asn1_buf.p": [
+          16,
+          8
+        ],
+        "mbedtls_asn1_named_data": [
+          64,
+          8
+        ],
+        "mbedtls_asn1_named_data.oid": [
+          0,
+          24
+        ],
+        "mbedtls_asn1_named_data.val": [
+          24,
+          24
+        ],
+        "mbedtls_asn1_named_data.next": [
+          48,
+          8
+        ],
+        "mbedtls_asn1_named_data.next_merged": [
+          56,
+          1
+        ],
+        "mbedtls_asn1_sequence": [
+          32,
+          8
+        ],
+        "mbedtls_asn1_sequence.buf": [
+          0,
+          24
+        ],
+        "mbedtls_asn1_sequence.next": [
+          24,
+          8
+        ],
+        "mbedtls_blowfish_context": [
+          4168,
+          4
+        ],
+        "mbedtls_blowfish_context.P": [
+          0,
+          72
+        ],
+        "mbedtls_blowfish_context.S": [
+          72,
+          4096
+        ],
+        "mbedtls_camellia_context": [
+          276,
+          4
+        ],
+        "mbedtls_camellia_context.nr": [
+          0,
+          4
+        ],
+        "mbedtls_camellia_context.rk": [
+          4,
+          272
+        ],
+        "mbedtls_ccm_context": [
+          88,
+          8
+        ],
+        "mbedtls_ccm_context.cipher_ctx": [
+          0,
+          88
+        ],
+        "mbedtls_chacha20_context": [
+          136,
+          8
+        ],
+        "mbedtls_chacha20_context.state": [
+          0,
+          64
+        ],
+        "mbedtls_chacha20_context.keystream8": [
+          64,
+          64
+        ],
+        "mbedtls_chacha20_context.keystream_bytes_used": [
+          128,
+          8
+        ],
+        "mbedtls_chachapoly_context": [
+          240,
+          8
+        ],
+        "mbedtls_chachapoly_context.chacha20_ctx": [
+          0,
+          136
+        ],
+        "mbedtls_chachapoly_context.poly1305_ctx": [
+          136,
+          80
+        ],
+        "mbedtls_chachapoly_context.aad_len": [
+          216,
+          8
+        ],
+        "mbedtls_chachapoly_context.ciphertext_len": [
+          224,
+          8
+        ],
+        "mbedtls_chachapoly_context.state": [
+          232,
+          4
+        ],
+        "mbedtls_chachapoly_context.mode": [
+          236,
+          4
+        ],
+        "mbedtls_cipher_base_t": [
+          96,
+          8
+        ],
+        "mbedtls_cipher_base_t.cipher": [
+          0,
+          4
+        ],
+        "mbedtls_cipher_base_t.ecb_func": [
+          8,
+          8
+        ],
+        "mbedtls_cipher_base_t.cbc_func": [
+          16,
+          8
+        ],
+        "mbedtls_cipher_base_t.cfb_func": [
+          24,
+          8
+        ],
+        "mbedtls_cipher_base_t.ofb_func": [
+          32,
+          8
+        ],
+        "mbedtls_cipher_base_t.ctr_func": [
+          40,
+          8
+        ],
+        "mbedtls_cipher_base_t.xts_func": [
+          48,
+          8
+        ],
+        "mbedtls_cipher_base_t.stream_func": [
+          56,
+          8
+        ],
+        "mbedtls_cipher_base_t.setkey_enc_func": [
+          64,
+          8
+        ],
+        "mbedtls_cipher_base_t.setkey_dec_func": [
+          72,
+          8
+        ],
+        "mbedtls_cipher_base_t.ctx_alloc_func": [
+          80,
+          8
+        ],
+        "mbedtls_cipher_base_t.ctx_free_func": [
+          88,
+          8
+        ],
+        "mbedtls_cipher_context_t": [
+          88,
+          8
+        ],
+        "mbedtls_cipher_context_t.cipher_info": [
+          0,
+          8
+        ],
+        "mbedtls_cipher_context_t.key_bitlen": [
+          8,
+          4
+        ],
+        "mbedtls_cipher_context_t.operation": [
+          12,
+          4
+        ],
+        "mbedtls_cipher_context_t.add_padding": [
+          16,
+          8
+        ],
+        "mbedtls_cipher_context_t.get_padding": [
+          24,
+          8
+        ],
+        "mbedtls_cipher_context_t.unprocessed_data": [
+          32,
+          16
+        ],
+        "mbedtls_cipher_context_t.unprocessed_len": [
+          48,
+          8
+        ],
+        "mbedtls_cipher_context_t.iv": [
+          56,
+          16
+        ],
+        "mbedtls_cipher_context_t.iv_size": [
+          72,
+          8
+        ],
+        "mbedtls_cipher_context_t.cipher_ctx": [
+          80,
+          8
+        ],
+        "mbedtls_cipher_info_t": [
+          48,
+          8
+        ],
+        "mbedtls_cipher_info_t.type": [
+          0,
+          4
+        ],
+        "mbedtls_cipher_info_t.mode": [
+          4,
+          4
+        ],
+        "mbedtls_cipher_info_t.key_bitlen": [
+          8,
+          4
+        ],
+        "mbedtls_cipher_info_t.name": [
+          16,
+          8
+        ],
+        "mbedtls_cipher_info_t.iv_size": [
+          24,
+          4
+        ],
+        "mbedtls_cipher_info_t.flags": [
+          28,
+          4
+        ],
+        "mbedtls_cipher_info_t.block_size": [
+          32,
+          4
+        ],
+        "mbedtls_cipher_info_t.base": [
+          40,
+          8
+        ],
+        "mbedtls_des3_context": [
+          384,
+          4
+        ],
+        "mbedtls_des3_context.sk": [
+          0,
+          384
+        ],
+        "mbedtls_des_context": [
+          128,
+          4
+        ],
+        "mbedtls_des_context.sk": [
+          0,
+          128
+        ],
+        "mbedtls_gcm_context": [
+          416,
+          8
+        ],
+        "mbedtls_gcm_context.cipher_ctx": [
+          0,
+          88
+        ],
+        "mbedtls_gcm_context.HL": [
+          88,
+          128
+        ],
+        "mbedtls_gcm_context.HH": [
+          216,
+          128
+        ],
+        "mbedtls_gcm_context.len": [
+          344,
+          8
+        ],
+        "mbedtls_gcm_context.add_len": [
+          352,
+          8
+        ],
+        "mbedtls_gcm_context.base_ectr": [
+          360,
+          16
+        ],
+        "mbedtls_gcm_context.y": [
+          376,
+          16
+        ],
+        "mbedtls_gcm_context.buf": [
+          392,
+          16
+        ],
+        "mbedtls_gcm_context.mode": [
+          408,
+          4
+        ],
+        "mbedtls_md5_context": [
+          88,
+          4
+        ],
+        "mbedtls_md5_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_md5_context.state": [
+          8,
+          16
+        ],
+        "mbedtls_md5_context.buffer": [
+          24,
+          64
+        ],
+        "mbedtls_md_context_t": [
+          24,
+          8
+        ],
+        "mbedtls_md_context_t.md_info": [
+          0,
+          8
+        ],
+        "mbedtls_md_context_t.md_ctx": [
+          8,
+          8
+        ],
+        "mbedtls_md_context_t.hmac_ctx": [
+          16,
+          8
+        ],
+        "mbedtls_md_info_t": [
+          16,
+          8
+        ],
+        "mbedtls_md_info_t.name": [
+          0,
+          8
+        ],
+        "mbedtls_md_info_t.type": [
+          8,
+          4
+        ],
+        "mbedtls_md_info_t.size": [
+          12,
+          1
+        ],
+        "mbedtls_md_info_t.block_size": [
+          13,
+          1
+        ],
+        "mbedtls_mpi": [
+          24,
+          8
+        ],
+        "mbedtls_mpi.s": [
+          0,
+          4
+        ],
+        "mbedtls_mpi.n": [
+          8,
+          8
+        ],
+        "mbedtls_mpi.p": [
+          16,
+          8
+        ],
+        "mbedtls_oid_descriptor_t": [
+          32,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.asn1": [
+          0,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.asn1_len": [
+          8,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.name": [
+          16,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.description": [
+          24,
+          8
+        ],
+        "mbedtls_platform_context": [
+          1,
+          1
+        ],
+        "mbedtls_platform_context.dummy": [
+          0,
+          1
+        ],
+        "mbedtls_poly1305_context": [
+          80,
+          8
+        ],
+        "mbedtls_poly1305_context.r": [
+          0,
+          16
+        ],
+        "mbedtls_poly1305_context.s": [
+          16,
+          16
+        ],
+        "mbedtls_poly1305_context.acc": [
+          32,
+          20
+        ],
+        "mbedtls_poly1305_context.queue": [
+          52,
+          16
+        ],
+        "mbedtls_poly1305_context.queue_len": [
+          72,
+          8
+        ],
+        "mbedtls_ripemd160_context": [
+          92,
+          4
+        ],
+        "mbedtls_ripemd160_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_ripemd160_context.state": [
+          8,
+          20
+        ],
+        "mbedtls_ripemd160_context.buffer": [
+          28,
+          64
+        ],
+        "mbedtls_sha1_context": [
+          92,
+          4
+        ],
+        "mbedtls_sha1_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_sha1_context.state": [
+          8,
+          20
+        ],
+        "mbedtls_sha1_context.buffer": [
+          28,
+          64
+        ],
+        "mbedtls_sha256_context": [
+          108,
+          4
+        ],
+        "mbedtls_sha256_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_sha256_context.state": [
+          8,
+          32
+        ],
+        "mbedtls_sha256_context.buffer": [
+          40,
+          64
+        ],
+        "mbedtls_sha256_context.is224": [
+          104,
+          4
+        ],
+        "mbedtls_sha512_context": [
+          216,
+          8
+        ],
+        "mbedtls_sha512_context.total": [
+          0,
+          16
+        ],
+        "mbedtls_sha512_context.state": [
+          16,
+          64
+        ],
+        "mbedtls_sha512_context.buffer": [
+          80,
+          128
+        ],
+        "mbedtls_sha512_context.is384": [
+          208,
+          4
+        ]
+      }
+    },
+    "3.6.8": {
+      "types": {
+        "mbedtls_aes_context": [
+          "nr",
+          "rk_offset",
+          "buf"
+        ],
+        "mbedtls_aes_xts_context": [
+          "crypt",
+          "tweak"
+        ],
+        "mbedtls_mpi": [
+          "p",
+          "s",
+          "n"
+        ],
+        "mbedtls_asn1_buf": [
+          "tag",
+          "len",
+          "p"
+        ],
+        "mbedtls_asn1_bitstring": [
+          "len",
+          "unused_bits",
+          "p"
+        ],
+        "mbedtls_asn1_sequence": [
+          "buf",
+          "next"
+        ],
+        "mbedtls_asn1_named_data": [
+          "oid",
+          "val",
+          "next",
+          "next_merged"
+        ],
+        "mbedtls_camellia_context": [
+          "nr",
+          "rk"
+        ],
+        "mbedtls_cipher_info_t": [
+          "name"
+        ],
+        "mbedtls_cipher_context_t": [
+          "cipher_info",
+          "key_bitlen",
+          "operation",
+          "add_padding",
+          "get_padding",
+          "unprocessed_data",
+          "unprocessed_len",
+          "iv",
+          "iv_size",
+          "cipher_ctx",
+          "cmac_ctx"
+        ],
+        "mbedtls_ccm_context": [
+          "y",
+          "ctr",
+          "plaintext_len",
+          "add_len",
+          "tag_len",
+          "processed",
+          "q",
+          "mode",
+          "cipher_ctx",
+          "state"
+        ],
+        "mbedtls_chacha20_context": [
+          "state",
+          "keystream8",
+          "keystream_bytes_used"
+        ],
+        "mbedtls_poly1305_context": [
+          "r",
+          "s",
+          "acc",
+          "queue",
+          "queue_len"
+        ],
+        "mbedtls_chachapoly_context": [
+          "chacha20_ctx",
+          "poly1305_ctx",
+          "aad_len",
+          "ciphertext_len",
+          "state",
+          "mode"
+        ],
+        "mbedtls_des_context": [
+          "sk"
+        ],
+        "mbedtls_des3_context": [
+          "sk"
+        ],
+        "mbedtls_gcm_context": [
+          "cipher_ctx",
+          "H",
+          "len",
+          "add_len",
+          "base_ectr",
+          "y",
+          "buf",
+          "mode",
+          "acceleration"
+        ],
+        "mbedtls_md_context_t": [
+          "md_info",
+          "md_ctx",
+          "hmac_ctx"
+        ],
+        "mbedtls_md5_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_ripemd160_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_sha1_context": [
+          "total",
+          "state",
+          "buffer"
+        ],
+        "mbedtls_sha256_context": [
+          "buffer",
+          "total",
+          "state",
+          "is224"
+        ],
+        "mbedtls_sha512_context": [
+          "total",
+          "state",
+          "buffer",
+          "is384"
+        ],
+        "mbedtls_oid_descriptor_t": [
+          "asn1",
+          "asn1_len",
+          "name",
+          "description"
+        ],
+        "mbedtls_platform_context": [
+          "dummy"
+        ],
+        "mbedtls_md_info_t": [
+          "type",
+          "size",
+          "block_size"
+        ]
+      },
+      "sizes_offsets": {
+        "mbedtls_aes_context": [
+          288,
+          8
+        ],
+        "mbedtls_aes_context.nr": [
+          0,
+          4
+        ],
+        "mbedtls_aes_context.rk_offset": [
+          8,
+          8
+        ],
+        "mbedtls_aes_context.buf": [
+          16,
+          272
+        ],
+        "mbedtls_aes_xts_context": [
+          576,
+          8
+        ],
+        "mbedtls_aes_xts_context.crypt": [
+          0,
+          288
+        ],
+        "mbedtls_aes_xts_context.tweak": [
+          288,
+          288
+        ],
+        "mbedtls_asn1_bitstring": [
+          24,
+          8
+        ],
+        "mbedtls_asn1_bitstring.len": [
+          0,
+          8
+        ],
+        "mbedtls_asn1_bitstring.unused_bits": [
+          8,
+          1
+        ],
+        "mbedtls_asn1_bitstring.p": [
+          16,
+          8
+        ],
+        "mbedtls_asn1_buf": [
+          24,
+          8
+        ],
+        "mbedtls_asn1_buf.tag": [
+          0,
+          4
+        ],
+        "mbedtls_asn1_buf.len": [
+          8,
+          8
+        ],
+        "mbedtls_asn1_buf.p": [
+          16,
+          8
+        ],
+        "mbedtls_asn1_named_data": [
+          64,
+          8
+        ],
+        "mbedtls_asn1_named_data.oid": [
+          0,
+          24
+        ],
+        "mbedtls_asn1_named_data.val": [
+          24,
+          24
+        ],
+        "mbedtls_asn1_named_data.next": [
+          48,
+          8
+        ],
+        "mbedtls_asn1_named_data.next_merged": [
+          56,
+          1
+        ],
+        "mbedtls_asn1_sequence": [
+          32,
+          8
+        ],
+        "mbedtls_asn1_sequence.buf": [
+          0,
+          24
+        ],
+        "mbedtls_asn1_sequence.next": [
+          24,
+          8
+        ],
+        "mbedtls_camellia_context": [
+          276,
+          4
+        ],
+        "mbedtls_camellia_context.nr": [
+          0,
+          4
+        ],
+        "mbedtls_camellia_context.rk": [
+          4,
+          272
+        ],
+        "mbedtls_ccm_context": [
+          176,
+          8
+        ],
+        "mbedtls_ccm_context.y": [
+          0,
+          16
+        ],
+        "mbedtls_ccm_context.ctr": [
+          16,
+          16
+        ],
+        "mbedtls_ccm_context.plaintext_len": [
+          32,
+          8
+        ],
+        "mbedtls_ccm_context.add_len": [
+          40,
+          8
+        ],
+        "mbedtls_ccm_context.tag_len": [
+          48,
+          8
+        ],
+        "mbedtls_ccm_context.processed": [
+          56,
+          8
+        ],
+        "mbedtls_ccm_context.q": [
+          64,
+          4
+        ],
+        "mbedtls_ccm_context.mode": [
+          68,
+          4
+        ],
+        "mbedtls_ccm_context.cipher_ctx": [
+          72,
+          96
+        ],
+        "mbedtls_ccm_context.state": [
+          168,
+          4
+        ],
+        "mbedtls_chacha20_context": [
+          136,
+          8
+        ],
+        "mbedtls_chacha20_context.state": [
+          0,
+          64
+        ],
+        "mbedtls_chacha20_context.keystream8": [
+          64,
+          64
+        ],
+        "mbedtls_chacha20_context.keystream_bytes_used": [
+          128,
+          8
+        ],
+        "mbedtls_chachapoly_context": [
+          240,
+          8
+        ],
+        "mbedtls_chachapoly_context.chacha20_ctx": [
+          0,
+          136
+        ],
+        "mbedtls_chachapoly_context.poly1305_ctx": [
+          136,
+          80
+        ],
+        "mbedtls_chachapoly_context.aad_len": [
+          216,
+          8
+        ],
+        "mbedtls_chachapoly_context.ciphertext_len": [
+          224,
+          8
+        ],
+        "mbedtls_chachapoly_context.state": [
+          232,
+          4
+        ],
+        "mbedtls_chachapoly_context.mode": [
+          236,
+          4
+        ],
+        "mbedtls_cipher_context_t": [
+          96,
+          8
+        ],
+        "mbedtls_cipher_context_t.cipher_info": [
+          0,
+          8
+        ],
+        "mbedtls_cipher_context_t.key_bitlen": [
+          8,
+          4
+        ],
+        "mbedtls_cipher_context_t.operation": [
+          12,
+          4
+        ],
+        "mbedtls_cipher_context_t.add_padding": [
+          16,
+          8
+        ],
+        "mbedtls_cipher_context_t.get_padding": [
+          24,
+          8
+        ],
+        "mbedtls_cipher_context_t.unprocessed_data": [
+          32,
+          16
+        ],
+        "mbedtls_cipher_context_t.unprocessed_len": [
+          48,
+          8
+        ],
+        "mbedtls_cipher_context_t.iv": [
+          56,
+          16
+        ],
+        "mbedtls_cipher_context_t.iv_size": [
+          72,
+          8
+        ],
+        "mbedtls_cipher_context_t.cipher_ctx": [
+          80,
+          8
+        ],
+        "mbedtls_cipher_context_t.cmac_ctx": [
+          88,
+          8
+        ],
+        "mbedtls_cipher_info_t": [
+          16,
+          8
+        ],
+        "mbedtls_cipher_info_t.name": [
+          0,
+          8
+        ],
+        "mbedtls_des3_context": [
+          384,
+          4
+        ],
+        "mbedtls_des3_context.sk": [
+          0,
+          384
+        ],
+        "mbedtls_des_context": [
+          128,
+          4
+        ],
+        "mbedtls_des_context.sk": [
+          0,
+          128
+        ],
+        "mbedtls_gcm_context": [
+          424,
+          8
+        ],
+        "mbedtls_gcm_context.cipher_ctx": [
+          0,
+          96
+        ],
+        "mbedtls_gcm_context.H": [
+          96,
+          256
+        ],
+        "mbedtls_gcm_context.len": [
+          352,
+          8
+        ],
+        "mbedtls_gcm_context.add_len": [
+          360,
+          8
+        ],
+        "mbedtls_gcm_context.base_ectr": [
+          368,
+          16
+        ],
+        "mbedtls_gcm_context.y": [
+          384,
+          16
+        ],
+        "mbedtls_gcm_context.buf": [
+          400,
+          16
+        ],
+        "mbedtls_gcm_context.mode": [
+          416,
+          1
+        ],
+        "mbedtls_gcm_context.acceleration": [
+          417,
+          1
+        ],
+        "mbedtls_md5_context": [
+          88,
+          4
+        ],
+        "mbedtls_md5_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_md5_context.state": [
+          8,
+          16
+        ],
+        "mbedtls_md5_context.buffer": [
+          24,
+          64
+        ],
+        "mbedtls_md_context_t": [
+          24,
+          8
+        ],
+        "mbedtls_md_context_t.md_info": [
+          0,
+          8
+        ],
+        "mbedtls_md_context_t.md_ctx": [
+          8,
+          8
+        ],
+        "mbedtls_md_context_t.hmac_ctx": [
+          16,
+          8
+        ],
+        "mbedtls_md_info_t": [
+          8,
+          4
+        ],
+        "mbedtls_md_info_t.type": [
+          0,
+          4
+        ],
+        "mbedtls_md_info_t.size": [
+          4,
+          1
+        ],
+        "mbedtls_md_info_t.block_size": [
+          5,
+          1
+        ],
+        "mbedtls_mpi": [
+          16,
+          8
+        ],
+        "mbedtls_mpi.p": [
+          0,
+          8
+        ],
+        "mbedtls_mpi.s": [
+          8,
+          2
+        ],
+        "mbedtls_mpi.n": [
+          10,
+          2
+        ],
+        "mbedtls_oid_descriptor_t": [
+          32,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.asn1": [
+          0,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.asn1_len": [
+          8,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.name": [
+          16,
+          8
+        ],
+        "mbedtls_oid_descriptor_t.description": [
+          24,
+          8
+        ],
+        "mbedtls_platform_context": [
+          1,
+          1
+        ],
+        "mbedtls_platform_context.dummy": [
+          0,
+          1
+        ],
+        "mbedtls_poly1305_context": [
+          80,
+          8
+        ],
+        "mbedtls_poly1305_context.r": [
+          0,
+          16
+        ],
+        "mbedtls_poly1305_context.s": [
+          16,
+          16
+        ],
+        "mbedtls_poly1305_context.acc": [
+          32,
+          20
+        ],
+        "mbedtls_poly1305_context.queue": [
+          52,
+          16
+        ],
+        "mbedtls_poly1305_context.queue_len": [
+          72,
+          8
+        ],
+        "mbedtls_ripemd160_context": [
+          92,
+          4
+        ],
+        "mbedtls_ripemd160_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_ripemd160_context.state": [
+          8,
+          20
+        ],
+        "mbedtls_ripemd160_context.buffer": [
+          28,
+          64
+        ],
+        "mbedtls_sha1_context": [
+          92,
+          4
+        ],
+        "mbedtls_sha1_context.total": [
+          0,
+          8
+        ],
+        "mbedtls_sha1_context.state": [
+          8,
+          20
+        ],
+        "mbedtls_sha1_context.buffer": [
+          28,
+          64
+        ],
+        "mbedtls_sha256_context": [
+          108,
+          4
+        ],
+        "mbedtls_sha256_context.buffer": [
+          0,
+          64
+        ],
+        "mbedtls_sha256_context.total": [
+          64,
+          8
+        ],
+        "mbedtls_sha256_context.state": [
+          72,
+          32
+        ],
+        "mbedtls_sha256_context.is224": [
+          104,
+          4
+        ],
+        "mbedtls_sha512_context": [
+          216,
+          8
+        ],
+        "mbedtls_sha512_context.total": [
+          0,
+          16
+        ],
+        "mbedtls_sha512_context.state": [
+          16,
+          64
+        ],
+        "mbedtls_sha512_context.buffer": [
+          80,
+          128
+        ],
+        "mbedtls_sha512_context.is384": [
+          208,
+          4
+        ]
+      }
+    }
+  },
+  "legacy_base_identical": true,
+  "chacha_donor_layouts_identical": true
+}

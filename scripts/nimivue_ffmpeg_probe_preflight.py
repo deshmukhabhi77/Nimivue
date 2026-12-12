@@ -58,29 +58,117 @@ class ProbeTests(unittest.TestCase):
                 self.assertEqual(result.stdout.strip(), version + " " + pin)
 
     def recipe(self, original, version):
-        fragment = block('python3 - "$build/scripts/libxml2.sh" "$xml_version"',
-                         'git -C "$wrapper" diff -- buildscripts/scripts/libxml2.sh')
+        from nimivue_ffmpeg_libxml2 import patch_recipe
         target = self.root / "scripts/libxml2.sh"
         target.parent.mkdir(exist_ok=True)
         target.write_text(original)
-        result = shell('build="$1"; xml_version="$2"\n' + fragment, self.root, version)
-        return result, target.read_text()
+        patch_recipe(target, version)
+        return target
 
-    def test_both_configure_recipes(self):
-        original = './configure \\\n\t--without-python \\\n\t--without-iconv\nmake\n'
-        for version, flag in (("2.13.9", "--without-xptr-locs"), ("2.15.4", "--with-xptr")):
+    def original_recipe(self):
+        from nimivue_ffmpeg_libxml2 import UPSTREAM_RECIPE_SHA256
+        import hashlib
+        content = PROBE.with_name("fixtures").joinpath("ffmpeg-libxml2-upstream.sh").read_bytes()
+        self.assertEqual(hashlib.sha256(content).hexdigest(), UPSTREAM_RECIPE_SHA256)
+        return content.decode()
+
+    def recipe_environment(self):
+        source = self.root / "deps/libxml2"
+        source.mkdir(parents=True)
+        include = self.root / "include"
+        include.mkdir()
+        (include / "path.sh").write_text('ndk_triple=aarch64-linux-android\ncores=2\nprefix_dir="prefix with spaces"\n')
+        bindir = self.root / "bin"
+        bindir.mkdir()
+        # Reproduce autogen.sh's actual NOCONFIGURE contract. The old wrapper
+        # fails here before it ever reaches its --without-iconv invocation.
+        (source / "autogen.sh").write_text('''#!/bin/bash -e
+printf 'bootstrap\\n' >> "$EVENTS"
+cp configure.template configure
+chmod +x configure
+if [ -z "${NOCONFIGURE:-}" ]; then ./configure "$@"; fi
+''')
+        (source / "configure.template").write_text('''#!/bin/bash -e
+printf 'configure\\n' >> "$EVENTS"
+printf '%s\\n' "$@" > "$CONFIGURE_ARGS"
+for arg in "$@"; do
+    if [ "$arg" = "--without-iconv" ]; then found=1; fi
+done
+if [ "${found:-0}" != 1 ]; then
+    echo 'configure: error: libiconv not found' >&2
+    exit 1
+fi
+if [ "${FAIL_CONFIGURE:-0}" = 1 ]; then exit 77; fi
+touch Makefile
+''')
+        (bindir / "make").write_text('''#!/bin/bash -e
+test -f Makefile
+printf 'make %s\\n' "$*" >> "$EVENTS"
+if [ "${1:-}" = distclean ]; then rm Makefile; fi
+''')
+        (source / "autogen.sh").chmod(0o755)
+        (bindir / "make").chmod(0o755)
+        env = dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ["PATH"],
+                   EVENTS=str(self.root / "events"), CONFIGURE_ARGS=str(self.root / "args"))
+        return source, env
+
+    def run_recipe(self, recipe, source, env, command="build"):
+        return subprocess.run(["bash", "-e", str(recipe), command], cwd=source,
+                              env=env, text=True, capture_output=True, timeout=15)
+
+    def test_original_recipe_reproduces_build4_failure(self):
+        source, env = self.recipe_environment()
+        target = self.root / "upstream.sh"
+        target.write_text(self.original_recipe())
+        result = self.run_recipe(target, source, env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("libiconv not found", result.stderr)
+        self.assertEqual((self.root / "events").read_text().splitlines(), ["bootstrap", "configure"])
+
+    def test_first_and_repeated_build_use_one_complete_configure(self):
+        source, env = self.recipe_environment()
+        for version, flags in (("2.13.9", ["--with-xptr", "--without-xptr-locs"]),
+                               ("2.15.4", ["--with-xptr"])):
             with self.subTest(version=version):
-                result, content = self.recipe(original, version)
-                self.assert_pass(result)
-                self.assertEqual(content, original.replace('--without-iconv\n', '--without-iconv \\\n\t' + flag + '\n'))
-                self.assert_pass(subprocess.run(["bash", "-n"], input=content, text=True, capture_output=True))
+                # Each version starts from a clean source checkout.
+                for name in ("configure", "Makefile"):
+                    (source / name).unlink(missing_ok=True)
+                (self.root / "events").write_text("")
+                target = self.recipe(self.original_recipe(), version)
+                self.assert_pass(self.run_recipe(target, source, env))
+                self.assertEqual((self.root / "events").read_text().splitlines(),
+                                 ["bootstrap", "configure", "make -j2", "make DESTDIR=prefix with spaces install"])
+                self.assertEqual((self.root / "args").read_text().splitlines(),
+                                 ["--host=aarch64-linux-android", "--without-python", "--without-iconv"] + flags)
+                (self.root / "events").write_text("")
+                self.assert_pass(self.run_recipe(target, source, env))
+                self.assertEqual((self.root / "events").read_text().splitlines(),
+                                 ["make distclean", "configure", "make -j2", "make DESTDIR=prefix with spaces install"])
+
+    def test_clean_unconfigured_tree_does_not_bootstrap(self):
+        source, env = self.recipe_environment()
+        target = self.recipe(self.original_recipe(), "2.15.4")
+        self.assert_pass(self.run_recipe(target, source, env, "clean"))
+        self.assertFalse((self.root / "events").exists())
+        self.assertNotEqual(self.run_recipe(target, source, env, "unknown").returncode, 0)
+        self.assertFalse((self.root / "events").exists())
+
+    def test_failed_configure_stops_before_make(self):
+        source, env = self.recipe_environment()
+        env["FAIL_CONFIGURE"] = "1"
+        target = self.recipe(self.original_recipe(), "2.15.4")
+        result = self.run_recipe(target, source, env)
+        self.assertEqual(result.returncode, 77)
+        self.assertEqual((self.root / "events").read_text().splitlines(), ["bootstrap", "configure"])
 
     def test_configure_context_mismatch_fails_closed(self):
-        for original in ('./configure --without-iconv\n', '\t--without-iconv\n\t--without-iconv\n'):
-            with self.subTest(original=original):
-                result, content = self.recipe(original, "2.15.4")
-                self.assertNotEqual(result.returncode, 0)
-                self.assertEqual(content, original)
+        for original, version in ((self.original_recipe() + "\n", "2.15.4"),
+                                  (self.original_recipe().replace("--without-iconv", "--with-iconv"), "2.15.4"),
+                                  (self.original_recipe(), "unreviewed")):
+            with self.subTest(version=version):
+                with self.assertRaises(ValueError):
+                    self.recipe(original, version)
+                self.assertEqual((self.root / "scripts/libxml2.sh").read_text(), original)
 
     def test_dependency_version_edits(self):
         fragment = block("grep -Fxq 'v_ffmpeg=n7.1'", 'git -C "$wrapper" diff -- buildscripts/include/depinfo.sh > "$out/FFMPEG-VERSION.patch"')

@@ -1,0 +1,9 @@
+{
+  "candidate_commit": "1febd3c32a91a246a452428b33020a4a5ebc2c21",
+  "candidate_version": "2026-06-04",
+  "legacy_bytecode_fixture_compatible": false,
+  "legacy_bytecode_test_exit": 20,
+  "note": "Legacy serialized bytecode must be reviewed/migrated before integration; host fixture is not JNI/device verification.",
+  "old_version": "2021-03-27",
+  "same_engine_smoke": true
+}

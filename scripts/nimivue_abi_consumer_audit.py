@@ -5,7 +5,7 @@ import pathlib
 import sys
 import zipfile
 from nimivue_16k_candidates import INPUTS, CENTRAL, JITPACK, SDK, hash_file, dump
-from nimivue_resilient_download import ensure_verified_file
+from nimivue_resilient_download import ensure_verified_file, maven_artifact_urls
 from nimivue_native_integration import symbols, dynamic
 
 GOOGLE = "https://dl.google.com/dl/android/maven2/"
@@ -46,9 +46,7 @@ def consumer_audit(work, evidence):
               "verified_aar_hashes": {}, "libraries": [], "findings": []}
     try:
         for key, (coord, size, sha, repo) in BASELINE.items():
-            group, artifact, version = coord.split(":")
-            url = repo + "/".join([group.replace(".", "/"), artifact, version, f"{artifact}-{version}.aar"])
-            urls = [url]
+            urls = maven_artifact_urls(coord, repo)
             if key == "mpv":
                 urls.insert(0, "https://github.com/aniyomiorg/aniyomi-mpv-lib/releases/download/1.17.n/aniyomi-mpv-lib-1.17.n.aar")
             if key == "ffmpegkit":
@@ -106,6 +104,10 @@ def readiness(evidence):
         q = json.loads((evidence / "QUICKJS-ENGINE-COMPATIBILITY.json").read_text())
         if not q["legacy_bytecode_fixture_compatible"]:
             raise ValueError("Legacy QuickJS bytecode migration requires review")
+    if (evidence / "QUICKJS-HOST-JNI.json").is_file():
+        q = json.loads((evidence / "QUICKJS-HOST-JNI.json").read_text())
+        if not q.get("behavioral_assertions_passed") or not q.get("jni_diagnostics_clean"):
+            raise ValueError("QuickJS host behavior or JNI diagnostics require review")
     dump(evidence / "INTEGRATION-READINESS.json", {
         "isolated_gates_passed": True, "release_approved": False, "apk_integration_performed": False,
         "libraries": {row["library"]: row["candidate_sha256"] for row in abi["libraries"]},

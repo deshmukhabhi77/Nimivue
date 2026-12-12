@@ -17,7 +17,7 @@ import zipfile
 
 from nimivue_elf_alignment import inspect_elf
 from nimivue_native_integration import symbols, dynamic
-from nimivue_resilient_download import ensure_verified_file
+from nimivue_resilient_download import ensure_verified_file, maven_artifact_urls
 from nimivue_osv_audit import request_batch
 from nimivue_native_backports import checked_file, edit_exact
 
@@ -180,7 +180,7 @@ def original(kind, work, evidence):
     coordinate, size, sha, repo, libs = INPUTS[kind]
     group, artifact, version = coordinate.split(":")
     filename = artifact + "-" + version + ".aar"
-    urls = [repo + group.replace(".", "/") + "/" + artifact + "/" + version + "/" + filename]
+    urls = maven_artifact_urls(coordinate, repo)
     if kind == "ffmpegkit":
         urls.insert(0, "https://github.com/jmir1/ffmpeg-kit/releases/download/1.18/aniyomi-ffmpeg-kit-1.18.aar")
     work.mkdir(parents=True, exist_ok=True)
@@ -345,6 +345,18 @@ FetchContent_MakeAvailable(libheif)
 if(NOT TARGET heif)
   message(FATAL_ERROR "Missing static libheif")
 endif()
+# libheif 1.23.7 keeps its public source headers in libheif/api, but its
+# build-interface target still advertises include/ paths. Its version header
+# is generated below the libheif binary directory. Export both real trees to
+# consumers; keep the complete split public API and the upstream C++ wrapper.
+if(NOT EXISTS "${libheif_SOURCE_DIR}/libheif/api/libheif/heif.h" OR
+   NOT EXISTS "${libheif_SOURCE_DIR}/libheif/api/libheif/heif_cxx.h" OR
+   NOT EXISTS "${libheif_BINARY_DIR}/libheif/heif_version.h")
+  message(FATAL_ERROR "Pinned libheif public header layout changed")
+endif()
+target_include_directories(heif INTERFACE
+  "$<BUILD_INTERFACE:${libheif_SOURCE_DIR}/libheif/api>"
+  "$<BUILD_INTERFACE:${libheif_BINARY_DIR}>")
 target_link_libraries(imagedecoder heif)
 '''
     checked_file(cpp, "libheif/CMakeLists.txt", "acaa5aaefb7c0b2cb641c1a78810b5467c51c0ed",
@@ -376,6 +388,19 @@ target_link_libraries(imagedecoder heif)
         for name in ("libdav1d.a", "libde265.a", "libz.a", "libjpeg.a"):
             if str(prefix / "lib" / name) not in ninja:
                 raise ValueError("Required reviewed static dependency missing: " + name)
+        # Compile the real JNI wrapper and all decoder adapters first. This
+        # exercises each selected upstream API and its transitive public
+        # headers before spending time compiling the complete codec graph.
+        # Ninja reuses these objects for the final shared-library build.
+        adapter_sources = ("java_wrapper.cpp", "decoder_jpeg.cpp", "decoder_png.cpp",
+                           "decoder_webp.cpp", "decoder_heif.cpp", "decoder_jxl.cpp")
+        objects = ["CMakeFiles/imagedecoder.dir/" + name + ".o" for name in adapter_sources]
+        run(CMAKE, "--build", build, "--target", *objects, "--parallel", "2")
+        dump(evidence / "IMAGE-ADAPTER-PREFLIGHT.json", {
+            "status": "passed", "abi": "arm64-v8a", "source_commit": SOURCES["image"][1],
+            "compiled_sources": list(adapter_sources),
+            "libheif_commit": SOURCES["libheif"][1],
+            "libjxl_commit": SOURCES["libjxl"][1]})
 
     cmake(cpp, build, "imagedecoder", "-DANDROID_STL=c++_static",
           "-DCMAKE_CXX_STANDARD=20", "-DBUILD_SHARED_LIBS=OFF",
@@ -487,6 +512,12 @@ int main(int argc, char **argv) {
         shutil.copy2(f, legacy / f.name)
     for name in (*engine_sources, "LICENSE", "VERSION"):
         shutil.copy2(engine / name, legacy / name)
+    from nimivue_quickjs_compat import prepare as prepare_wrapper
+    from nimivue_quickjs_preflight import host_contract
+    from nimivue_quickjs_runtime import prepare as prepare_runtime, verify_boundaries
+    prepare_wrapper(src, evidence)
+    host_contract(src, work / "quickjs-android-0.9.2.aar", work, evidence)
+    runtime, boundaries = prepare_runtime(NDK, work, evidence)
     recipe = '''cmake_minimum_required(VERSION 3.4.1)
 project(quickjs LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 11)
@@ -504,13 +535,24 @@ target_compile_definitions(quickjs PRIVATE _GNU_SOURCE CONFIG_VERSION="2026-06-0
 target_compile_options(quickjs PRIVATE -fwrapv -fstrict-aliasing -fvisibility=hidden)
 target_link_libraries(quickjs PRIVATE m)
 '''
+    # Restore the current NDK's real implementations and linker boundaries.
+    # The visibility-only archive transformation verifies every object section
+    # and symbol; no instruction, relocation or load-segment patch is allowed.
+    recipe += ('\ntarget_link_libraries(quickjs PRIVATE -Wl,--whole-archive "' + str(runtime) +
+               '" -Wl,--no-whole-archive)\n'
+               'target_link_options(quickjs PRIVATE "-Wl,-u,_ZNSt6__ndk117bad_function_callD0Ev" '
+               '"-Wl,-T,' + str(boundaries) + '")\n'
+               'target_compile_definitions(quickjs PRIVATE '
+               '$<$<COMPILE_LANGUAGE:CXX>:_LIBCPP_ABI_BAD_FUNCTION_CALL_KEY_FUNCTION>)\n')
     checked_file(src, "quickjs/android/CMakeLists.txt", "927d9486e3358c71d7329393c8c024ca173362b3",
                  lambda _: recipe)
     (evidence / "QUICKJS-MODERN-CMAKE.txt").write_text(recipe)
     dump(evidence / "QUICKJS-ENGINE-FILES.json",
          {f.name: hash_file(f) for f in sorted(legacy.iterdir()) if f.is_file()})
     cmake(src / "quickjs/android", build, "quickjs", "-DANDROID_STL=c++_static")
-    unique_output(build, "libquickjs.so", stage)
+    installed = unique_output(build, "libquickjs.so", stage)
+    dump(evidence / "QUICKJS-LINKER-BOUNDARIES.json",
+         verify_boundaries(NDK / "toolchains/llvm/prebuilt/linux-x86_64/bin", installed))
 
 
 def source_build(kind, work, evidence):
@@ -527,6 +569,8 @@ def source_build(kind, work, evidence):
         return
     src = checkout(kind, root, evidence, submodules=(kind == "archive"))
     if kind == "archive":
+        from nimivue_archive_compat import prepare as prepare_archive_compat
+        prepare_archive_compat(src, evidence)
         cmake(src / "library", build, "archive-jni", "-DANDROID_STL=none")
         unique_output(build, "libarchive-jni.so", stage)
     elif kind == "quickjs":

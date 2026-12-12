@@ -1,0 +1,22 @@
+{
+  "behavior_checks": 52,
+  "check_jni_warning_count": 22,
+  "native_source_sha256": {
+    "Context.cpp": "b0e3f36434cf961e44ddb7ff80159eb05f19b0b80737a5191175ca64266d6a50",
+    "ExceptionThrowers.cpp": "ddc8344ba687ebae4e73209c9b95f76144141fe1aa43e52129ad81ecffd88795",
+    "JavaMethodProxy.cpp": "1a6b8d856128b8d1a1b941c67f3d01ca57dbbb90dc7aca9386ba7469b7ed9366",
+    "JavaObjectProxy.cpp": "a535d4814c129b8c1a39b685c8583d96aa008f861b1e59e591debcbf291cd065",
+    "JsMethodProxy.cpp": "664d4b9cf189d91b0993447923f71763a04627bb4a844c2aac887b8ab4a890c9",
+    "JsObjectProxy.cpp": "4ce592d936a4eea3135a36694b577fa64e128a713b1b732e81912f65f022afc2",
+    "quickjs-jni.cpp": "739098ec531929980780a1c0cc21a276e1bbd5c6451c0e58551b7b7586494292",
+    "quickjs/cutils.c": "b73a403a59da30726257ddbdf5e399298941c1def997782ee0d4d33f796a80a2",
+    "quickjs/dtoa.c": "af5abd68fa9806d1a19bdd5f2daef00d5fd0990ae56311382dfed4700343f074",
+    "quickjs/libregexp.c": "f106a5b856218550ceda995833c25f095cc25c7782466ee733e0405b975aca90",
+    "quickjs/libunicode.c": "ccfed51868dae0ee619d474d36bd2f7f084bf08220a580d4e566500473d24245",
+    "quickjs/quickjs.c": "a0854e116ab9a10af6e296c72ebcefb97f0f0b99d27db2229215146f95aead0e"
+  },
+  "original_aar_sha256": "b20a0addc8dd091b22f16c730000204030734231678d2b88538be0ac579510e2",
+  "original_java_classes_sha256": "c4b0ce6089ce8b1b738448a381f278b9ab8bf48d0a570fa13a1f776fcafee5b7",
+  "passed": true,
+  "scope": "Original Java API with actual JNI and updated engine on Linux/JDK; Android ABI, legacy bytecode and device checks remain separate"
+}

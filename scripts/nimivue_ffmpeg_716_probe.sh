@@ -44,21 +44,9 @@ python3 "$script_dir/nimivue_native_backports.py" ffmpeg "$build/deps/ffmpeg"
 git -C "$build/deps/ffmpeg" diff --check
 git -C "$build/deps/ffmpeg" diff -- libavformat/hls.c > "$out/FFMPEG-HLS-COMPATIBILITY.patch"
 test -s "$out/FFMPEG-HLS-COMPATIBILITY.patch"
-# XPointer ranges/points were disabled by default in this source series.
-python3 - "$build/scripts/libxml2.sh" "$xml_version" <<'PY'
-import pathlib
-import sys
-p = pathlib.Path(sys.argv[1])
-s = p.read_text()
-old = "\t--without-iconv\n"
-if s.count(old) != 1:
-    raise SystemExit("Unexpected libxml2 configure recipe")
-# 2.15 removed the legacy XPointer range/location configure switch.
-# Keep the XPointer query feature explicitly enabled; do not claim the
-# open-ended OSS-Fuzz record is cleared merely from a version change.
-flag = "--with-xptr" if sys.argv[2] == "2.15.4" else "--without-xptr-locs"
-p.write_text(s.replace(old, "\t--without-iconv \\\n\t" + flag + "\n", 1))
-PY
+# Bootstrap without configure so its first invocation receives the same
+# complete option set as subsequent builds. Verify the whole pinned recipe.
+python3 "$script_dir/nimivue_ffmpeg_libxml2.py" "$build/scripts/libxml2.sh" "$xml_version"
 git -C "$wrapper" diff -- buildscripts/scripts/libxml2.sh > "$out/LIBXML2-CONFIGURATION.patch"
 git -C "$build/deps/libxml2" fetch --depth=2 origin bf3619c3282143fee564ca5ff0634559cce3923d
 test "$(git -C "$build/deps/libxml2" diff-tree --no-commit-id --name-only -r bf3619c3282143fee564ca5ff0634559cce3923d)" = fuzz/api.c

@@ -1,0 +1,51 @@
+{
+  "all_other_sections_and_symbols_identical": true,
+  "deleting_destructor": "_ZNSt6__ndk117bad_function_callD0Ev",
+  "input_sha256": "da34de171d83e7e9fb0d7b99ce9b0ac88ce5368dd3b581efe13971ef6152edbe",
+  "linker_boundaries": "Real .data/.bss addresses; validated again after final link",
+  "ndk_revision": "28.2.13676358",
+  "object_count": 18,
+  "output_sha256": "c9550e7338fede57c793c31790185696fd57241d399d8437b501be985539cca0",
+  "visibility_changes": [
+    {
+      "defined": false,
+      "object": "cxa_default_handlers.cpp.o",
+      "symbol": "_ZN10__cxxabiv121__isOurExceptionClassEPK17_Unwind_Exception"
+    },
+    {
+      "defined": false,
+      "object": "cxa_default_handlers.cpp.o",
+      "symbol": "_ZN10__cxxabiv119__getExceptionClassEPK17_Unwind_Exception"
+    },
+    {
+      "defined": true,
+      "object": "cxa_exception.cpp.o",
+      "symbol": "_ZN10__cxxabiv119__setExceptionClassEP17_Unwind_Exceptionm"
+    },
+    {
+      "defined": true,
+      "object": "cxa_exception.cpp.o",
+      "symbol": "_ZN10__cxxabiv119__getExceptionClassEPK17_Unwind_Exception"
+    },
+    {
+      "defined": true,
+      "object": "cxa_exception.cpp.o",
+      "symbol": "_ZN10__cxxabiv121__isOurExceptionClassEPK17_Unwind_Exception"
+    },
+    {
+      "defined": false,
+      "object": "cxa_handlers.cpp.o",
+      "symbol": "_ZN10__cxxabiv121__isOurExceptionClassEPK17_Unwind_Exception"
+    },
+    {
+      "defined": false,
+      "object": "cxa_personality.cpp.o",
+      "symbol": "_ZN10__cxxabiv119__getExceptionClassEPK17_Unwind_Exception"
+    },
+    {
+      "defined": false,
+      "object": "cxa_personality.cpp.o",
+      "symbol": "_ZN10__cxxabiv121__isOurExceptionClassEPK17_Unwind_Exception"
+    }
+  ]
+}

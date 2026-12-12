@@ -14,7 +14,7 @@ import zipfile
 from nimivue_native_review import parse_go
 from nimivue_osv_audit import audit
 from nimivue_anet_compat import normalize_embedded
-from nimivue_resilient_download import ensure_verified_file
+from nimivue_resilient_download import ensure_verified_file, maven_artifact_urls
 
 FFMPEG = ("libavcodec.so", "libavdevice.so", "libavfilter.so", "libavformat.so",
           "libavutil.so", "libswresample.so", "libswscale.so")
@@ -128,15 +128,15 @@ def collect_inputs(mirror, work, evidence):
         destination.mkdir(parents=True, exist_ok=True)
         source = work / (name + "-original.aar")
         aar_name = f"{name}-{version}.aar"
-        fallback = remote + "/" + relative.as_posix() + "/" + aar_name
-        ensure_verified_file(source, expected, size, [url, fallback], exact_size=size,
+        urls = [url, *maven_artifact_urls(coordinate, remote)]
+        ensure_verified_file(source, expected, size, urls, exact_size=size,
                              candidates=gradle_candidates(group, name, version, aar_name))
         if source.stat().st_size != size or file_hash(source) != expected:
             raise ValueError("Original AAR differs from reviewed binary: " + coordinate)
         pom_name = f"{name}-{version}.pom"
         pom = destination / pom_name
         ensure_verified_file(pom, POM_HASHES[coordinate], 1024 * 1024,
-                             [remote + "/" + relative.as_posix() + "/" + pom_name],
+                             maven_artifact_urls(coordinate, remote, "pom"),
                              candidates=gradle_candidates(group, name, version, pom_name))
         root = ET.parse(pom).getroot()
         actual = [root.findtext("{*}" + tag) for tag in ("groupId", "artifactId", "version")]

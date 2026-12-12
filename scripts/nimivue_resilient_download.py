@@ -20,6 +20,26 @@ RETRY_HTTP = {408, 425, 429, 500, 502, 503, 504}
 ATTEMPTS = 5
 MAX_WAIT = 120
 NETWORK_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException)
+MAVEN_CENTRAL_ORIGINS = (
+    "https://repo.maven.apache.org/maven2/",
+    "https://repo1.maven.org/maven2/",
+)
+
+
+def maven_artifact_urls(coordinate, repository, extension="aar"):
+    """Use both official Central endpoints for the same pinned artifact bytes."""
+    parts = coordinate.split(":")
+    if len(parts) != 3 or any(not re.fullmatch(r"[A-Za-z0-9_.-]+", x) for x in parts):
+        raise ValueError("Invalid Maven coordinate")
+    if extension not in {"aar", "jar", "pom"}:
+        raise ValueError("Unsupported Maven artifact extension")
+    group, artifact, version = parts
+    suffix = "/".join((group.replace(".", "/"), artifact, version,
+                       f"{artifact}-{version}.{extension}"))
+    repository = repository.rstrip("/") + "/"
+    origins = (repository, *(x for x in MAVEN_CENTRAL_ORIGINS if x != repository)) \
+        if repository in MAVEN_CENTRAL_ORIGINS else (repository,)
+    return [origin + suffix for origin in origins]
 
 
 def sha_file(path):
@@ -197,6 +217,37 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(calls), ATTEMPTS)
         self.assertEqual(sleeps, [2, 4, 8, 16])
         self.assertFalse(self.destination.exists())
+
+    def test_exhausted_429_uses_verified_central_fallback(self):
+        urls = maven_artifact_urls("app.cash.quickjs:quickjs-android:0.9.2",
+                                   MAVEN_CENTRAL_ORIGINS[0])
+        calls, sleeps = [], []
+        def opener(req, timeout):
+            calls.append(req.full_url)
+            if req.full_url == urls[0]:
+                raise urllib.error.HTTPError(req.full_url, 429, "rate limited", {}, None)
+            return Response(self.payload)
+        self.check(opener, sleeps, urls=urls)
+        self.assertEqual(calls, [urls[0]] * ATTEMPTS + [urls[1]])
+        self.assertEqual(sleeps, [2, 4, 8, 16])
+        self.assertEqual(self.destination.read_bytes(), self.payload)
+
+    def test_corrupt_fallback_is_rejected(self):
+        urls = maven_artifact_urls("app.cash.quickjs:quickjs-android:0.9.2",
+                                   MAVEN_CENTRAL_ORIGINS[0])
+        def opener(req, timeout):
+            if req.full_url == urls[0]:
+                raise urllib.error.HTTPError(req.full_url, 429, "rate limited",
+                                             {"Retry-After": "600"}, None)
+            return Response(b"x" * len(self.payload))
+        with self.assertRaises(ValueError):
+            self.check(opener, [], urls=urls)
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(list(self.destination.parent.iterdir()), [])
+
+    def test_non_central_repository_is_not_mirrored(self):
+        self.assertEqual(maven_artifact_urls("com.github.owner:repo:1.0", "https://www.jitpack.io/"),
+                         ["https://www.jitpack.io/com/github/owner/repo/1.0/repo-1.0.aar"])
 
 
 if __name__ == "__main__":
