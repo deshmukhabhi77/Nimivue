@@ -147,35 +147,7 @@ if grep -Eq '^#define LIBXML_XPTR_LOCS_ENABLED' "$out/LIBXML2-COMPILED-MACROS.tx
 fi
 if [ "$xml_version" = 2.15.4 ]; then
     grep -Eq '^#define LIBXML_XPTR_ENABLED' "$out/LIBXML2-COMPILED-MACROS.txt"
-    grep -Eq '^#define LIBXML_DOTTED_VERSION "2\.15\.4"
-find "$prefix" -maxdepth 1 -type f -name '*.so*' -print0 | sort -z | xargs -0 -r sha256sum | sed "s|$prefix/||g" > "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
-test -s "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
-"$toolchain/llvm-readelf" -h "$prefix/libavcodec.so" > "$out/FFMPEG-ELF.txt"
-grep -q 'AArch64' "$out/FFMPEG-ELF.txt"
-printf 'ARM64 source compile completed. Not an AAR, MPV/FFmpeg-kit integration test, or release approval.\n' > "$out/RESULT.txt"
-
-# Local staging for the isolated integration job; never publish these binaries.
-if [ "$#" -eq 2 ]; then
-    stage="$(realpath -m "$2")"
-    mkdir -p "$stage"
-    for name in libavcodec.so libavdevice.so libavfilter.so libavformat.so libavutil.so libpostproc.so libswresample.so libswscale.so libxml2.so; do
-        test -s "$prefix/$name"
-        cp -L "$prefix/$name" "$stage/$name"
-    done
-    if [ "$(printenv NIMIVUE_BUILD_FFMPEGKIT_WRAPPERS || true)" = 1 ]; then
-        python3 "$script_dir/nimivue_16k_candidates.py" ffmpeg-wrappers \
-            "$build/deps/ffmpeg" "$build/deps/ffmpeg/_build-arm64" \
-            "$build/prefix/arm64" "$root/kit-wrapper-work" "$out" \
-            "$sdk/ndk/27.2.12479018" "$stage"
-    fi
-    if [ "$(printenv NIMIVUE_BUILD_MPV || true)" = 1 ]; then
-        test -s "$prefix/libmpv.so"
-        cp -L "$prefix/libmpv.so" "$stage/libmpv.so"
-        "$toolchain/llvm-readelf" -h -d "$stage/libmpv.so" > "$out/MPV-ELF.txt"
-        sha256sum "$stage/libmpv.so" | sed "s|$stage/||" > "$out/MPV-LIBRARY-SHA256.txt"
-    fi
-fi
- "$out/LIBXML2-COMPILED-MACROS.txt"
+    grep -Fxq '#define LIBXML_DOTTED_VERSION "2.15.4"' "$out/LIBXML2-COMPILED-MACROS.txt"
 fi
 printf 'libxml2 %s at %s; XPointer range/location support absent; upstream second finding fix modifies fuzz/api.c only. Raw source advisory and original XML ABI gates remain mandatory.\n' "$xml_version" "$xml_pin" > "$out/LIBXML2-APPLICABILITY.txt"
 find "$prefix" -maxdepth 1 -type f -name '*.so*' -print0 | sort -z | xargs -0 -r sha256sum | sed "s|$prefix/||g" > "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"

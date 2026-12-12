@@ -1,0 +1,11 @@
+# Experiment 11.4.3.1 — preflight correction
+
+Parent 5549edb005fc4bd0d9aa303dbf922c11ce65cca9. Build #3 (48991293203) failed in all five jobs before compilation: bash -n reported an unmatched single quote in the FFmpeg probe. A replacement-string metacharacter caused the XML version guard to be truncated and a tail section duplicated. Repair the single guard, delete the duplicate, and retain the original XML pins, XPointer checks, source checks, SAF exports, staging and release safeguards. No dependency, application, permanent signing, or ABI/security acceptance changes.
+
+## Actual offline pre-commit validation
+The exact repaired probe was checked locally with bash -n. Nine new offline regression tests exercise actual extracted shell fragments: duplicate sections, XML source selection, both configure recipes, unexpected context rejection, dependency version edits, correct and incorrect XML macro guards, and missing SAF export rejection. All nine passed. The existing six ELF fixtures and six resilient download fixtures were also executed locally; all passed, using local copies whose Git blob IDs match the unchanged repository files. Python compilation of the three local Python files passed. Local workflow YAML parse, nine run-block syntax checks, embedded Python syntax, branch/matrix/permission checks, and pipeline failure propagation passed. No native Android cross-build was executed locally because the local container cannot fetch the GitHub checkout and SDK inputs; full source-pin, Python, NDK, security and ABI validation remains required in CI.
+
+Locally tested Git blob IDs: probe 9164b7cc61bd154580e373c7d0ccd96e6774f660; new regression helper b194688c6a59c0721886843f7ca5f0cd0bfff3e0; workflow 52eee6e12812d7ae1409aaff3ec5683d4afa5748; unchanged ELF 2f127d1f072fc1fe602aa5d58c0ecae6f760f23f; unchanged downloader 6ddea0bee3bc4902e9352da13257bcaccf7e5836. Require the proposed tree to match the three tested modified executable/workflow blobs before commit.
+
+## CI
+Run all five independent candidates with the 11.4.3 settings on the correction branch. Fail fast within each preflight command using pipefail, but not across matrix jobs. Retain PREFLIGHT.log even on early failure; keep all existing source, original hash, ABI, ELF, consumer audit, security and readiness gates. No APK/native binary or release upload. Main unchanged.
