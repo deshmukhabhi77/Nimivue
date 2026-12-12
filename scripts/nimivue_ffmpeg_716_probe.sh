@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Isolated ARM64 source-build feasibility probe. Never installs or publishes an APK.
 set -euo pipefail
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export GIT_TERMINAL_PROMPT=0
 root="$(mktemp -d "$RUNNER_TEMP/nimivue-ffmpeg.XXXXXXXX")"
 out="$(realpath -m "$1")"
@@ -26,6 +27,25 @@ checkout_exact https://github.com/FFmpeg/FFmpeg.git bfc1195a2bc9b3d88cd4d1fddfb2
 checkout_exact https://github.com/videolan/dav1d.git 6c7bee685677fd997a431302be4fea8ea4017606 "$build/deps/dav1d"
 checkout_exact https://github.com/GNOME/libxml2.git 04af2cabb9f859c198b8a553c028a87481199410 "$build/deps/libxml2"
 grep -Fxq '7.1.6' "$build/deps/ffmpeg/RELEASE"
+python3 "$script_dir/nimivue_native_backports.py" ffmpeg "$build/deps/ffmpeg"
+git -C "$build/deps/ffmpeg" diff --check
+git -C "$build/deps/ffmpeg" diff -- libavformat/hls.c > "$out/FFMPEG-HLS-COMPATIBILITY.patch"
+test -s "$out/FFMPEG-HLS-COMPATIBILITY.patch"
+# XPointer ranges/points were disabled by default in this source series.
+python3 - "$build/scripts/libxml2.sh" <<'PY'
+import pathlib
+import sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+old = "\t--without-iconv\n"
+if s.count(old) != 1:
+    raise SystemExit("Unexpected libxml2 configure recipe")
+p.write_text(s.replace(old, "\t--without-iconv \\\n\t--without-xptr-locs\n", 1))
+PY
+git -C "$wrapper" diff -- buildscripts/scripts/libxml2.sh > "$out/LIBXML2-CONFIGURATION.patch"
+git -C "$build/deps/libxml2" fetch --depth=2 origin bf3619c3282143fee564ca5ff0634559cce3923d
+test "$(git -C "$build/deps/libxml2" diff-tree --no-commit-id --name-only -r bf3619c3282143fee564ca5ff0634559cce3923d)" = fuzz/api.c
+git -C "$build/deps/libxml2" show --format=fuller --stat bf3619c3282143fee564ca5ff0634559cce3923d > "$out/LIBXML2-FUZZ-FIX-SCOPE.txt"
 grep -Fxq 'v_ffmpeg=n7.1' "$build/include/depinfo.sh"
 sed -i 's/^v_ffmpeg=n7\.1$/v_ffmpeg=n7.1.6/; s/^v_ci_ffmpeg=n7\.1$/v_ci_ffmpeg=n7.1.6/; s/^v_mbedtls=3\.6\.2$/v_mbedtls=3.6.8/; s/^v_libxml2=2\.13\.5$/v_libxml2=2.13.9/' "$build/include/depinfo.sh"
 grep -Fxq 'v_mbedtls=3.6.8' "$build/include/depinfo.sh"
@@ -48,7 +68,37 @@ test -f "$sdk/ndk/27.2.12479018/source.properties"
 ln -s "$sdk" "$build/sdk/android-sdk-linux"
 ln -s "$sdk/ndk/27.2.12479018" "$build/sdk/android-ndk-r27c"
 export cores=2
-(cd "$build" && ./buildall.sh --arch arm64 ffmpeg) 2>&1 | tee "$out/FFMPEG-BUILD.log"
+target=ffmpeg
+if [ "$(printenv NIMIVUE_BUILD_MPV || true)" = 1 ]; then
+    # Isolated MPV feasibility build with pinned source inputs.
+    checkout_exact https://github.com/mpv-player/mpv.git d82701962f99051a18d65c215b70d41ebadd9a22 "$build/deps/mpv"
+    python3 "$script_dir/nimivue_native_backports.py" mpv "$build/deps/mpv"
+    git -C "$build/deps/mpv" diff --check
+    git -C "$build/deps/mpv" diff -- player/lua/ytdl_hook.lua player/loadfile.c > "$out/MPV-SECURITY-BACKPORTS.patch"
+    test -s "$out/MPV-SECURITY-BACKPORTS.patch"
+    checkout_exact https://github.com/libass/libass.git e46aedea0a0d17da4c4ef49d84b94a7994664ab5 "$build/deps/libass"
+    checkout_exact https://github.com/haasn/libplacebo.git 1fd3c7bde7b943fe8985c893310b5269a09b46c5 "$build/deps/libplacebo"
+    checkout_exact https://github.com/harfbuzz/harfbuzz.git 9ef44a2d67ac870c1f7f671f6dc98d08a2579865 "$build/deps/harfbuzz"
+    checkout_exact https://github.com/fribidi/fribidi.git 68162babff4f39c4e2dc164a5e825af93bda9983 "$build/deps/fribidi"
+    checkout_exact https://github.com/adah1972/libunibreak.git 304585d8e2d63187507368d612c3d5fff1486368 "$build/deps/unibreak"
+    checkout_exact https://github.com/freetype/freetype.git 42608f77f20749dd6ddc9e0536788eaad70ea4b5 "$build/deps/freetype2"
+    for dep in freetype2 libplacebo; do
+        git -C "$build/deps/$dep" -c protocol.file.allow=never submodule update --init --recursive --depth 1
+        git -C "$build/deps/$dep" submodule status --recursive > "$out/$dep-SUBMODULES.txt"
+        if grep -Eq '^[-+U]' "$out/$dep-SUBMODULES.txt"; then
+            echo "Submodule revision mismatch: $dep" >&2
+            exit 1
+        fi
+    done
+    (cd "$build/deps/unibreak" && autoreconf -fi)
+    curl --fail --location --retry 2 --max-time 120 https://www.lua.org/ftp/lua-5.2.4.tar.gz -o "$root/lua.tar.gz"
+    printf '%s  %s\n' b9e2e4aad6789b3b63a056d442f7b39f0ecfca3ae0f1fc0ae4e9614401b69f4b "$root/lua.tar.gz" | sha256sum --check --strict
+    printf '%s  lua-5.2.4.tar.gz\n' b9e2e4aad6789b3b63a056d442f7b39f0ecfca3ae0f1fc0ae4e9614401b69f4b >> "$out/SOURCE-REVISIONS.txt"
+    mkdir -p "$build/deps/lua"
+    tar --extract --gzip --file="$root/lua.tar.gz" --directory="$build/deps/lua" --strip-components=1 --no-same-owner --no-same-permissions
+    target=mpv
+fi
+(cd "$build" && ./buildall.sh --arch arm64 "$target") 2>&1 | tee "$out/FFMPEG-BUILD.log"
 config="$build/deps/ffmpeg/_build-arm64/config.h"
 test -s "$config"
 grep -E '^#define (CONFIG_(GPL|VERSION3|MEDIACODEC|JNI|MBEDTLS|LIBDAV1D|LIBXML2)|FFMPEG_CONFIGURATION)' "$config" > "$out/FFMPEG-CONFIGURATION.txt"
@@ -60,6 +110,12 @@ toolchain="$sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
 test -s "$prefix/libavcodec.so"
 test -s "$prefix/libavutil.so"
 test -s "$prefix/libavformat.so"
+"$toolchain/aarch64-linux-android21-clang" -E -dM -x c -I"$build/prefix/arm64/include/libxml2" -include libxml/xmlversion.h /dev/null > "$out/LIBXML2-COMPILED-MACROS.txt"
+if grep -Eq '^#define LIBXML_XPTR_LOCS_ENABLED' "$out/LIBXML2-COMPILED-MACROS.txt"; then
+    echo "Unexpected XPointer range/location support" >&2
+    exit 1
+fi
+printf 'XPointer ranges/points disabled; upstream second finding fix modifies fuzz/api.c only. Applicability evidence, not complete security clearance.\n' > "$out/LIBXML2-APPLICABILITY.txt"
 find "$prefix" -maxdepth 1 -type f -name '*.so*' -print0 | sort -z | xargs -0 -r sha256sum | sed "s|$prefix/||g" > "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
 test -s "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
 "$toolchain/llvm-readelf" -h "$prefix/libavcodec.so" > "$out/FFMPEG-ELF.txt"
@@ -74,4 +130,10 @@ if [ "$#" -eq 2 ]; then
         test -s "$prefix/$name"
         cp -L "$prefix/$name" "$stage/$name"
     done
+    if [ "$(printenv NIMIVUE_BUILD_MPV || true)" = 1 ]; then
+        test -s "$prefix/libmpv.so"
+        cp -L "$prefix/libmpv.so" "$stage/libmpv.so"
+        "$toolchain/llvm-readelf" -h -d "$stage/libmpv.so" > "$out/MPV-ELF.txt"
+        sha256sum "$stage/libmpv.so" | sed "s|$stage/||" > "$out/MPV-LIBRARY-SHA256.txt"
+    fi
 fi

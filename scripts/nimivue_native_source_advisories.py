@@ -17,6 +17,12 @@ SOURCES = {
     "MPV source recipe": "d82701962f99051a18d65c215b70d41ebadd9a22",
     "MPV wrapper 1.17.n": "484373b7cb772d43405c4312af1ad4f508f6dbd0",
     "FFmpeg-kit wrapper 1.18": "0f1bfb5d9ca2711e723406b25f0aa6a0c1500826",
+    "libass 0.17.3": "e46aedea0a0d17da4c4ef49d84b94a7994664ab5",
+    "libplacebo 7.349.0": "1fd3c7bde7b943fe8985c893310b5269a09b46c5",
+    "HarfBuzz 10.1.0": "9ef44a2d67ac870c1f7f671f6dc98d08a2579865",
+    "FriBidi 1.0.16": "68162babff4f39c4e2dc164a5e825af93bda9983",
+    "libunibreak 6.1": "304585d8e2d63187507368d612c3d5fff1486368",
+    "FreeType 2.13.3": "42608f77f20749dd6ddc9e0536788eaad70ea4b5",
 }
 
 
@@ -55,6 +61,8 @@ def main(directory):
                   "libxml2 2.13.9 is only a same-series compatibility update; later security fixes and SONAME migration need full wrapper rebuild review.",
                   "MPV and FFmpeg-kit original wrapper and linked-code corresponding source still incomplete.",
                   "Other packaged native libraries need version and license coverage.",
+                  "MPV source commit findings refer to the unmodified pinned base. Backport patch, rebuilt binary and ABI evidence are reviewed separately; the original APK library remains unchanged.",
+                  "Lua 5.2.4 is an official checksum-pinned archive, not covered by this commit-indexed scan; review Lua and transitive native inputs separately.",
                   "Mbed TLS 3.6.x support ends March 2027; plan maintained-line migration.",
               ]}
     try:

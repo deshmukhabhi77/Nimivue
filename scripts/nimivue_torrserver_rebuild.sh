@@ -30,9 +30,15 @@ git -C "$root" diff --check
 git -C "$root" diff -- server/web/api/utils/link.go > "$out/TORRSERVER-SOURCE-COMPATIBILITY.patch"
 test -s "$out/TORRSERVER-SOURCE-COMPATIBILITY.patch"
 go get github.com/quic-go/quic-go@v0.59.1 golang.org/x/crypto@v0.61.0 golang.org/x/image@v0.45.0 golang.org/x/net@v0.65.0 golang.org/x/text@v0.45.0 golang.org/x/sys@v0.51.0 2>&1 | tee "$out/TORRSERVER-GO-GET.log"
+# Preserve the original checked module and use only an explicit, audited source replacement.
+go mod download -json github.com/wlynxg/anet@v0.0.5 > "$out/ANET-ORIGINAL-MODULE.json"
 go mod verify | tee "$out/TORRSERVER-GO-VERIFY.txt"
+python3 "$script_dir/nimivue_anet_compat.py" prepare "$root/server" "$out" "$out/ANET-ORIGINAL-MODULE.json"
+go mod edit -replace=github.com/wlynxg/anet=./nimivue-anet
+go mod verify | tee "$out/TORRSERVER-GO-VERIFY-LOCAL.txt"
 go list -m all > "$out/TORRSERVER-GO-MODULES.txt"
 go list -m -json all > "$out/TORRSERVER-GO-MODULES.json"
+go mod graph > "$out/TORRSERVER-GO-MODULE-GRAPH.txt"
 git -C "$root" diff -- server/go.mod server/go.sum > "$out/TORRSERVER-DEPENDENCIES.patch"
 test -s "$out/TORRSERVER-DEPENDENCIES.patch"
 # Catch incompatible or still-vulnerable selected modules before native compilation.
@@ -40,6 +46,7 @@ test -n "$ANDROID_HOME"
 android_cc="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
 test -x "$android_cc"
 GOOS=android GOARCH=arm64 GOARM64=v8.0 CGO_ENABLED=1 CC="$android_cc" go list -mod=readonly -deps -json -tags=nosqlite,nomsgpack ./bridge > "$out/TORRSERVER-ANDROID-PACKAGES.json"
+GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go list -mod=readonly -deps -test -json -tags=nosqlite,nomsgpack ./... > "$out/TORRSERVER-HOST-TEST-PACKAGES.json"
 python3 "$script_dir/nimivue_go_graph_audit.py" "$out"
 test "$(go list -mod=readonly -f '{{.Name}}' ./bridge)" = main
 git -C "$root" diff --name-only > "$out/TORRSERVER-CHANGED-FILES.txt"
@@ -47,7 +54,12 @@ if grep -Ev '^(server/go\.mod|server/go\.sum|server/web/api/utils/link\.go)$' "$
     echo "Unexpected upstream source modifications" >&2
     exit 1
 fi
-test -z "$(git -C "$root" ls-files --others --exclude-standard)"
+git -C "$root" ls-files --others --exclude-standard > "$out/TORRSERVER-NEW-SOURCE-FILES.txt"
+if grep -Ev '^server/nimivue-anet/' "$out/TORRSERVER-NEW-SOURCE-FILES.txt"; then
+    echo "Unexpected new source files" >&2
+    exit 1
+fi
+python3 "$script_dir/nimivue_anet_compat.py" verify "$root/server" "$out"
 GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go vet -mod=readonly -tags=nosqlite,nomsgpack ./... 2>&1 | tee "$out/TORRSERVER-VET.log"
 GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go test -mod=readonly -tags=nosqlite,nomsgpack -timeout=2m ./... 2>&1 | tee "$out/TORRSERVER-TEST.log"
 test -n "$ANDROID_HOME"
@@ -59,6 +71,7 @@ test -s "$stage/libtorrserver.h"
 cp "$stage/libtorrserver.h" "$out/TORRSERVER-BRIDGE-HEADER.txt"
 go version -m "$stage/libtorrserver.so" | sed "1s|$stage/||" > "$out/TORRSERVER-EMBEDDED-GO.txt"
 sha256sum "$stage/libtorrserver.so" | sed "s|$stage/||" > "$out/TORRSERVER-LIBRARY-SHA256.txt"
+python3 "$script_dir/nimivue_anet_compat.py" verify "$root/server" "$out"
 python3 "$script_dir/nimivue_native_integration.py" verify-embedded-go "$out" "$stage/libtorrserver.so"
 git -C "$root" diff -- server/go.mod server/go.sum > "$out/TORRSERVER-DEPENDENCIES.patch"
 printf 'New source-built ARM64 candidate; historical modified tree not recovered.\n' > "$out/TORRSERVER-RESULT.txt"

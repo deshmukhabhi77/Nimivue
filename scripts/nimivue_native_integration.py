@@ -13,6 +13,7 @@ import zipfile
 
 from nimivue_native_review import parse_go
 from nimivue_osv_audit import audit
+from nimivue_anet_compat import normalize_embedded
 
 FFMPEG = ("libavcodec.so", "libavdevice.so", "libavfilter.so", "libavformat.so",
           "libavutil.so", "libswresample.so", "libswscale.so")
@@ -287,7 +288,18 @@ def verify(apk, stage, evidence, manifest):
 
 
 def verify_embedded_go(evidence, library, report_name="BUILT-GO-OSV.json"):
-    parsed = parse_go((evidence / "TORRSERVER-EMBEDDED-GO.txt").read_text().splitlines())
+    raw = (evidence / "TORRSERVER-EMBEDDED-GO.txt").read_text().splitlines()
+    local_info = None
+    if (evidence / "ANET-SOURCE-PROVENANCE.json").exists():
+        raw, local_info = normalize_embedded(raw, evidence)
+    parsed = parse_go(raw)
+    if local_info:
+        anet = [d for d in parsed["dependencies"] if d["path"] == local_info["module"]]
+        if len(anet) != 1:
+            raise ValueError("Unmapped local anet metadata")
+        anet[0]["upstream_checksum"] = anet[0].pop("checksum")
+        anet[0]["local_source_sha256"] = local_info["patched_tree_sha256"]
+        parsed["local_source_replacement"] = local_info
     if parsed["toolchain"] != GO_TOOLCHAIN:
         raise ValueError("Unexpected embedded Go toolchain")
     required = {"GOOS": "android", "GOARCH": "arm64", "GOARM64": "v8.0",

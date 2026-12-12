@@ -7,6 +7,7 @@ on:
       - experiment-11.3.5-native-conflicts
       - experiment-11.3.6-source-compatibility
       - experiment-11.3.7-advanced-preflight
+      - experiment-11.3.8-network-native-remediation
 
 permissions:
   contents: read
@@ -48,10 +49,12 @@ jobs:
         run: |
           bash -n scripts/nimivue_torrserver_rebuild.sh
           bash -n scripts/nimivue_ffmpeg_716_probe.sh
-          python3 -m py_compile scripts/nimivue_native_integration.py scripts/nimivue_go_graph_audit.py scripts/nimivue_native_review.py scripts/nimivue_osv_audit.py scripts/nimivue_native_source_advisories.py
+          python3 -m py_compile scripts/nimivue_native_integration.py scripts/nimivue_go_graph_audit.py scripts/nimivue_native_review.py scripts/nimivue_osv_audit.py scripts/nimivue_native_source_advisories.py scripts/nimivue_anet_compat.py scripts/nimivue_native_backports.py
           python3 scripts/nimivue_osv_audit.py --self-test
           python3 scripts/nimivue_native_review.py --self-test
           python3 scripts/nimivue_go_graph_audit.py --self-test
+          python3 scripts/nimivue_anet_compat.py --self-test
+          python3 scripts/nimivue_native_backports.py --self-test
       - name: Review pinned native source advisories
         run: python3 scripts/nimivue_native_source_advisories.py nimivue-integration-evidence
       - name: Verify original Maven runtime graph and rescan before native builds
@@ -120,5 +123,55 @@ jobs:
         with:
           name: nimivue-native-integration-regression-reports
           path: '**/build/test-results/testReleaseUnitTest/*.xml'
+          if-no-files-found: warn
+          retention-days: 30
+
+  mpv-backport-candidate:
+    name: Rebuild isolated MPV security backport candidate
+    if: github.ref == 'refs/heads/experiment-11.3.8-network-native-remediation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Checkout reviewed experiment
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Preflight source patch helpers
+        run: |
+          bash -n scripts/nimivue_ffmpeg_716_probe.sh
+          python3 -m py_compile scripts/nimivue_native_backports.py scripts/nimivue_anet_compat.py
+          python3 scripts/nimivue_native_backports.py --self-test
+      - name: Set up Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install pinned NDK and source build prerequisites
+        run: |
+          sdkmanager --install "ndk;27.2.12479018"
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config ninja-build meson nasm gettext autopoint python3-setuptools python3-jsonschema python3-jinja2 python3-mako python3-ply gperf bison flex
+      - name: Review source advisories and original native artifact identities
+        run: |
+          python3 scripts/nimivue_native_source_advisories.py nimivue-mpv-evidence
+          python3 scripts/nimivue_native_integration.py inputs "$RUNNER_TEMP/nimivue-mpv-maven" "$RUNNER_TEMP/nimivue-mpv-original" nimivue-mpv-evidence
+      - name: Compile pinned MPV with reviewed security backports
+        env:
+          NIMIVUE_BUILD_MPV: '1'
+        run: bash scripts/nimivue_ffmpeg_716_probe.sh nimivue-mpv-evidence/build "$RUNNER_TEMP/nimivue-mpv-candidate"
+      - name: Compare rebuilt MPV public exports and ABI
+        run: |
+          python3 scripts/nimivue_native_backports.py mpv-abi "$RUNNER_TEMP/nimivue-mpv-candidate/libmpv.so" "$RUNNER_TEMP/nimivue-mpv-original" nimivue-mpv-evidence "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+      - name: Upload source patches and review evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-mpv-backport-evidence
+          path: nimivue-mpv-evidence/
           if-no-files-found: warn
           retention-days: 30

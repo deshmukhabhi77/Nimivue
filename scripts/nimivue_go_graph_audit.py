@@ -9,6 +9,7 @@ import unittest
 
 from nimivue_native_integration import GO_MINIMUM, GO_TOOLCHAIN, file_hash, report, validate_go_minimum, read_go_module_graph
 from nimivue_osv_audit import audit
+from nimivue_anet_compat import PACKAGE as ANET_PACKAGE, VERSION as ANET_VERSION, LOCAL as ANET_LOCAL, load_provenance, verify_tree
 
 VERSION = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?")
 
@@ -27,11 +28,14 @@ def json_stream(data):
         yield row
 
 
-def effective_coordinate(row):
+def effective_coordinate(row, approved_local=False):
     """Use actual downloaded replacement, not the nominal requested module."""
     if row.get("Main"):
         return None
     effective = row.get("Replace") or row
+    if approved_local and row.get("Path") == ANET_PACKAGE and row.get("Version") == ANET_VERSION and effective.get("Path") == ANET_LOCAL and not effective.get("Version"):
+        # Query original upstream coordinate; the separately verified modified tree is not an upstream binary.
+        return ANET_PACKAGE + ":" + ANET_VERSION
     path = effective.get("Path", "")
     version = effective.get("Version", "")
     if (not isinstance(path, str) or not path or path.startswith((".", "/"))
@@ -41,7 +45,7 @@ def effective_coordinate(row):
     return f"{path}:{version}"
 
 
-def select_android_packages(rows, graph):
+def select_android_packages(rows, graph, approved_local=False, require_bridge=True):
     linked = set()
     imports = set()
     for row in rows:
@@ -58,12 +62,12 @@ def select_android_packages(rows, graph):
             continue
         if not isinstance(module, dict) or module.get("Path") not in graph:
             raise ValueError("Android package module absent from selected graph: " + name)
-        resolved = effective_coordinate(graph[module["Path"]])
-        if resolved != effective_coordinate(module):
+        resolved = effective_coordinate(graph[module["Path"]], approved_local)
+        if resolved != effective_coordinate(module, approved_local):
             raise ValueError("Android package module differs from selected graph: " + name)
         if resolved is not None:
             linked.add(resolved)
-    if "server/bridge" not in imports or not linked:
+    if (require_bridge and "server/bridge" not in imports) or not linked:
         raise ValueError("No complete Android TorrServer bridge package graph")
     return linked, len(imports)
 
@@ -82,14 +86,40 @@ def scan(directory, query=audit):
             raise ValueError("Target remediation module unexpectedly replaced: " + package)
         selected[package] = row.get("Version", "")
     validate_go_minimum(selected)
-    all_modules = {effective_coordinate(row) for row in graph.values()}
+    approved = False
+    local_info = None
+    if (directory / "ANET-SOURCE-PROVENANCE.json").exists():
+        verify_tree(pathlib.Path.cwd(), directory)
+        local_info = load_provenance(directory)
+        anet = graph.get(ANET_PACKAGE, {})
+        if anet.get("Version") != ANET_VERSION or anet.get("Replace", {}).get("Path") != ANET_LOCAL:
+            raise ValueError("Expected audited anet source replacement absent")
+        approved = True
+    all_modules = {effective_coordinate(row, approved) for row in graph.values()}
     all_modules.discard(None)
-    linked, count = select_android_packages(
-        json_stream(package_path.read_text(encoding="utf-8")), graph)
+    android_rows = list(json_stream(package_path.read_text(encoding="utf-8")))
+    linked, count = select_android_packages(android_rows, graph, approved)
+    host_path = directory / "TORRSERVER-HOST-TEST-PACKAGES.json"
+    host_linked = set()
+    host_count = 0
+    if host_path.exists():
+        host_linked, host_count = select_android_packages(
+            json_stream(host_path.read_text(encoding="utf-8")), graph, approved, require_bridge=False)
+    # Record actual direct consumers and scope-sensitive code for device acceptance review.
+    callsites = []
+    for row in android_rows:
+        if ANET_PACKAGE not in row.get("Imports", []):
+            continue
+        for name in row.get("GoFiles", []) + row.get("CgoFiles", []):
+            path = pathlib.Path(row["Dir"]) / name
+            for line, code in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if re.search(r"\banet\.|\bZone:|\.Zone\b|ListenMulticastUDP|JoinGroup|SplitHostPort|DialTimeout", code):
+                    callsites.append({"package": row["ImportPath"], "file": name, "line": line, "source": code.strip()})
+    report(directory / "ANET-CALLSITE-REVIEW.json", {"scope": "Direct importers only; named IPv6 scopes, UPnP and torrent network behavior still require device tests.", "callsites": callsites})
     stdlib = "stdlib:" + GO_TOOLCHAIN
     targeted = {f"{p}:{v}" for p, v in selected.items()} | {stdlib}
     runtime = linked | {stdlib}
-    queried = all_modules | runtime | targeted
+    queried = all_modules | runtime | targeted | host_linked
     result = {
         "scope": "All resolved Go modules plus exact Android bridge package closure; linked or targeted matches fail. Other selected graph matches require review before release; they are not automatically shipped or harmless. Embedded binary rescan remains required.",
         "queried_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -100,6 +130,9 @@ def scan(directory, query=audit):
         "targeted_components": sorted(targeted),
         "android_linked_components": sorted(runtime),
         "selected_versions": selected,
+        "local_source_replacement": local_info,
+        "host_test_package_count": host_count,
+        "host_test_components": sorted(host_linked),
         "toolchain": GO_TOOLCHAIN,
         "queried_components": len(queried),
         "status": "incomplete",
@@ -108,8 +141,27 @@ def scan(directory, query=audit):
         findings = query(sorted(queried), ecosystem="Go")
         if set(findings) != queried:
             raise ValueError("OSV result omitted resolved components")
-        blocking = {p: findings[p] for p in sorted(runtime | targeted) if findings[p]}
-        graph_only = {p: findings[p] for p in sorted(queried - (runtime | targeted)) if findings[p]}
+        blocking = {p: findings[p] for p in sorted(runtime | targeted | host_linked) if findings[p]}
+        graph_only = {p: findings[p] for p in sorted(queried - (runtime | targeted | host_linked)) if findings[p]}
+        parents = {}
+        graph_edges = directory / "TORRSERVER-GO-MODULE-GRAPH.txt"
+        if graph_edges.exists():
+            for line in graph_edges.read_text(encoding="utf-8").splitlines():
+                pair = line.split()
+                if len(pair) == 2:
+                    parents.setdefault(pair[1], set()).add(pair[0])
+        review = []
+        for component, ids in sorted(findings.items()):
+            if not ids:
+                continue
+            name, version = component.rsplit(":", 1)
+            review.append({"component": component, "advisories": ids,
+                           "android_linked": component in runtime,
+                           "host_build_or_test": component in host_linked,
+                           "targeted": component in targeted,
+                           "direct_graph_parents": sorted(parents.get(name + "@" + version, set())),
+                           "disposition": "blocking" if component in blocking else "not_in_observed_package_closures_review_before_release"})
+        report(directory / "GO-DEPENDENCY-REVIEW.json", {"scope": "Actual selected graph, Android and host build/test closure. No graph-only advisory is automatically waived or patched.", "findings": review})
         result.update(components=findings, blocking_matches=blocking, other_graph_matches=graph_only,
                       status="blocking_advisories" if blocking else
                       ("linked_clean_graph_review_required" if graph_only else "no_reported_matches"))
@@ -117,7 +169,7 @@ def scan(directory, query=audit):
               len(runtime), "Android-linked components;",
               len(blocking), "blocking matches;", len(graph_only), "other graph matches")
         if blocking:
-            raise SystemExit("Targeted or Android-linked Go components have reported advisories.")
+            raise SystemExit("Targeted, Android-linked or host build/test Go components have reported advisories.")
         if graph_only:
             print("Other selected Go modules have advisories; build/test and release risk review required.")
     finally:
