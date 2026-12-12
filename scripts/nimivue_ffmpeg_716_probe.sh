@@ -148,6 +148,12 @@ if [ "$#" -eq 2 ]; then
         test -s "$prefix/$name"
         cp -L "$prefix/$name" "$stage/$name"
     done
+    if [ "$(printenv NIMIVUE_BUILD_FFMPEGKIT_WRAPPERS || true)" = 1 ]; then
+        python3 "$script_dir/nimivue_16k_candidates.py" ffmpeg-wrappers \
+            "$build/deps/ffmpeg" "$build/deps/ffmpeg/_build-arm64" \
+            "$build/prefix/arm64" "$root/kit-wrapper-work" "$out" \
+            "$sdk/ndk/27.2.12479018" "$stage"
+    fi
     if [ "$(printenv NIMIVUE_BUILD_MPV || true)" = 1 ]; then
         test -s "$prefix/libmpv.so"
         cp -L "$prefix/libmpv.so" "$stage/libmpv.so"

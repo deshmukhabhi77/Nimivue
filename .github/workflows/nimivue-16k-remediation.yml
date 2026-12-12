@@ -1,0 +1,83 @@
+name: Nimivue - Native 16 KB Remediation Trials
+
+on:
+  push:
+    branches:
+      - experiment-11.4.1-native-16k-remediation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nimivue-native-16k-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-11.4.1-native-16k-remediation'
+    name: ARM64 source trial - ${{ matrix.component }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        component: [archive, quickjs, image, sqlite, ffmpegkit]
+    env:
+      COMPONENT: ${{ matrix.component }}
+      GIT_TERMINAL_PROMPT: '0'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: protocol.file.allow
+      GIT_CONFIG_VALUE_0: never
+      GIT_CONFIG_KEY_1: protocol.ext.allow
+      GIT_CONFIG_VALUE_1: never
+    steps:
+      - name: Checkout exact remediation branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify source pins and ELF regression fixtures before compilation
+        run: |
+          python3 -m py_compile scripts/nimivue_16k_candidates.py scripts/nimivue_elf_alignment.py
+          python3 scripts/nimivue_16k_candidates.py self-test
+          python3 scripts/nimivue_elf_alignment.py --self-test
+          python3 scripts/nimivue_resilient_download.py --self-test
+          bash -n scripts/nimivue_ffmpeg_716_probe.sh
+      - name: Set up Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Verify exact original AAR and failing ELF hashes
+        run: |
+          mkdir -p nimivue-16k-evidence
+          python3 scripts/nimivue_16k_candidates.py original "$COMPONENT" "$RUNNER_TEMP/nimivue-16k" nimivue-16k-evidence
+      - name: Install reviewed Android native toolchains
+        run: |
+          sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1"
+          if [ "$COMPONENT" = ffmpegkit ]; then sdkmanager --install "ndk;27.2.12479018"; fi
+          sudo apt-get update
+          sudo apt-get install -y ninja-build meson nasm autoconf automake libtool pkg-config gettext python3-setuptools python3-jsonschema
+      - name: Compile pinned native source with 16 KB linker settings
+        run: |
+          set -o pipefail
+          python3 scripts/nimivue_16k_candidates.py build "$COMPONENT" "$RUNNER_TEMP/nimivue-16k" "$(realpath nimivue-16k-evidence)" 2>&1 | tee nimivue-16k-evidence/BUILD.log
+      - name: Require original ABI exports and every ELF load segment
+        run: python3 scripts/nimivue_16k_candidates.py verify "$COMPONENT" "$RUNNER_TEMP/nimivue-16k" nimivue-16k-evidence
+      - name: Review actual source commit advisories and provenance
+        if: ${{ !cancelled() && hashFiles('nimivue-16k-evidence/ORIGINAL.json') != '' }}
+        run: python3 scripts/nimivue_16k_candidates.py review nimivue-16k-evidence
+      - name: Upload source and review evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-16k-${{ matrix.component }}-evidence
+          path: nimivue-16k-evidence/
+          if-no-files-found: warn
+          retention-days: 30
