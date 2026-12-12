@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - experiment-11.4.1-native-16k-remediation
+      - experiment-11.4.2-native-corrections
   workflow_dispatch:
 
 permissions:
@@ -15,7 +16,7 @@ concurrency:
 
 jobs:
   candidate:
-    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-11.4.1-native-16k-remediation'
+    if: github.repository == 'deshmukhabhi77/Nimivue' && (github.ref == 'refs/heads/experiment-11.4.1-native-16k-remediation' || github.ref == 'refs/heads/experiment-11.4.2-native-corrections')
     name: ARM64 source trial - ${{ matrix.component }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -64,6 +65,30 @@ jobs:
           if [ "$COMPONENT" = ffmpegkit ]; then sdkmanager --install "ndk;27.2.12479018"; fi
           sudo apt-get update
           sudo apt-get install -y ninja-build meson nasm autoconf automake libtool pkg-config gettext python3-setuptools python3-jsonschema
+      - name: Preflight actual Android C and C++ linker and 16 KB ELF settings
+        run: |
+          set -euo pipefail
+          probe="$RUNNER_TEMP/nimivue-16k-toolchain-probe"
+          mkdir -p "$probe"
+          tool="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$tool/aarch64-linux-android21-clang" --version
+          "$tool/aarch64-linux-android21-clang++" --version
+          "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version
+          meson --version
+          ninja --version
+          printf '%s\n' 'int alignment_probe(void) { return 1; }' > "$probe/probe.c"
+          printf '%s\n' '#include <functional>' 'extern "C" int alignment_cpp_probe() { std::function<int()> f = [](){ return 1; }; return f(); }' > "$probe/probe.cpp"
+          "$tool/aarch64-linux-android21-clang" -shared -fPIC -Wl,--no-undefined -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 "$probe/probe.c" -o "$probe/c.so"
+          "$tool/aarch64-linux-android21-clang++" -std=c++11 -shared -fPIC -Wl,--no-undefined -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 "$probe/probe.cpp" -o "$probe/cpp.so"
+          PYTHONPATH=scripts python3 - "$probe" <<'PY'
+          import json, pathlib, sys
+          from nimivue_elf_alignment import inspect_elf
+          root = pathlib.Path(sys.argv[1])
+          reports = {p.name: inspect_elf(p.read_bytes()) for p in sorted(root.glob('*.so'))}
+          pathlib.Path('nimivue-16k-evidence/TOOLCHAIN-ELF-PREFLIGHT.json').write_text(json.dumps(reports, indent=2) + '\n')
+          assert len(reports) == 2 and all(s['passed'] for rows in reports.values() for s in rows)
+          print('Android C/C++ 16 KB linker preflight passed.')
+          PY
       - name: Compile pinned native source with 16 KB linker settings
         run: |
           set -o pipefail

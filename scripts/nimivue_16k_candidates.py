@@ -5,6 +5,7 @@ No AAR replacement, signing or APK publication. An ABI/alignment pass is not
 runtime or license clearance. Keep every original AAR pinned by its exact hash.
 """
 import hashlib
+import datetime
 import json
 import os
 import pathlib
@@ -17,6 +18,7 @@ from nimivue_elf_alignment import inspect_elf
 from nimivue_native_integration import symbols, dynamic
 from nimivue_resilient_download import ensure_verified_file
 from nimivue_osv_audit import request_batch
+from nimivue_native_backports import checked_file, edit_exact
 
 HERE = pathlib.Path(__file__).resolve().parent
 CENTRAL = "https://repo.maven.apache.org/maven2/"
@@ -46,14 +48,35 @@ SOURCES = {
     "sqlite": ("https://github.com/requery/sqlite-android.git", "12e9161c9c6a989922981d0ea4defd9ca1defb30"),
     "ffmpegkit": ("https://github.com/jmir1/ffmpeg-kit.git", "0f1bfb5d9ca2711e723406b25f0aa6a0c1500826"),
     "cpu_features": ("https://github.com/google/cpu_features.git", "936b9ab5515dead115606559502e3864958f7f6e"),
-    "lcms2": ("https://github.com/mm2/Little-CMS.git", "453bafeb85b4ef96498866b7a8eadcc74dff9223"),
-    "libheif": ("https://github.com/strukturag/libheif.git", "5fb52b6134d5e034b51637a86c6e8a7418b35df1"),
-    "libjpeg-turbo": ("https://github.com/libjpeg-turbo/libjpeg-turbo.git", "fd93d98a959ac3700e2da07310a44867c9c46f03"),
-    "libjxl": ("https://github.com/libjxl/libjxl.git", "19bcd827dbf44bdc7ef30af8925696a5b82dcdf2"),
-    "libpng": ("https://github.com/pnggroup/libpng.git", "35d9f5ea523cb4f9d677af4705e00ddd185ed10e"),
-    "libwebp": ("https://github.com/webmproject/libwebp.git", "ca332209cb5567c9b249c86788cb2dbf8847e760"),
-    "libde265": ("https://github.com/strukturag/libde265.git", "b578ae56eb2eb257e19158282c2af9d552565c1c"),
-    "dav1d": ("https://github.com/videolan/dav1d.git", "bb645893f374ab694b10a79f1205a728e010f2c9"),
+    "lcms2": ("https://github.com/mm2/Little-CMS.git", "7717fce0d85447ef3b2df0cca2e99207c15eeecd"),
+    "libheif": ("https://github.com/strukturag/libheif.git", "12a259a5882dd99d45ec5fc77e296a3b620d1e2e"),
+    "libjpeg-turbo": ("https://github.com/libjpeg-turbo/libjpeg-turbo.git", "7b4993786d856cbccabfc0ed2f923ba000e326cc"),
+    "libjxl": ("https://github.com/libjxl/libjxl.git", "5a7da83447212fe4900fc29ce97430b881caa67e"),
+    "libpng": ("https://github.com/pnggroup/libpng.git", "cd952f49f95bb27154ae77dbb103032d95f6e580"),
+    "libwebp": ("https://github.com/webmproject/libwebp.git", "4fa21912338357f89e4fd51cf2368325b59e9bd9"),
+    "libde265": ("https://github.com/strukturag/libde265.git", "ba62bf4cfb3242f3bf0a45617ff09e35236e4d82"),
+    "dav1d": ("https://github.com/videolan/dav1d.git", "6c7bee685677fd997a431302be4fea8ea4017606"),
+    "zlib": ("https://github.com/madler/zlib.git", "99623ef7097352da7993ba614161fd6a311e046e"),
+}
+# Explicit reviewed changes to pinned upstream gitlinks. Never silently
+# replace a different source or record the old commit as the effective input.
+SUBMODULE_UPDATES = {
+    "archive": {
+        "library/src/main/jni/external/mbedtls": (
+            "068ff080b369adfac81509f9b57b2afabaf82dc5",
+            "https://github.com/Mbed-TLS/mbedtls.git",
+            "82e69999f91126589a28b70dd75b69fbcabe2711"),
+    },
+    "libjxl": {
+        "third_party/libpng": (
+            "872555f4ba910252783af1507f9e7fe1653be252",
+            "https://github.com/pnggroup/libpng.git",
+            "cd952f49f95bb27154ae77dbb103032d95f6e580"),
+        "third_party/zlib": (
+            "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+            "https://github.com/madler/zlib.git",
+            "99623ef7097352da7993ba614161fd6a311e046e"),
+    },
 }
 SQLITE_URL = "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip"
 SQLITE_SHA3 = "d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214"
@@ -109,16 +132,41 @@ def checkout(name, root, evidence, submodules=False):
     if submodules:
         run("git", "-C", src, "-c", "protocol.file.allow=never", "-c", "protocol.ext.allow=never",
             "submodule", "update", "--init", "--recursive", "--depth", "1")
-        status = run("git", "-C", src, "submodule", "status", "--recursive", capture=True)
-        (evidence / (name + "-SUBMODULES.txt")).write_text(status)
-        for line in status.splitlines():
-            if not line.startswith(" "):
-                raise ValueError("Unverified submodule checkout")
-            commit, rel, *_ = line.strip().split(maxsplit=2)
+        before = run("git", "-C", src, "submodule", "status", "--recursive", capture=True)
+        if any(not line.startswith(" ") for line in before.splitlines()):
+            raise ValueError("Upstream gitlinks did not resolve exactly")
+        updates = SUBMODULE_UPDATES.get(name, {})
+        for rel, (expected_old, url, new) in updates.items():
             child = src / rel
+            if run("git", "-C", child, "rev-parse", "HEAD", capture=True).strip() != expected_old:
+                raise ValueError("Unexpected original submodule revision: " + rel)
+            run("git", "-C", child, "remote", "set-url", "origin", url)
+            run("git", "-C", child, "fetch", "--depth=1", "origin", new)
+            run("git", "-C", child, "checkout", "--detach", "FETCH_HEAD")
+            run("git", "-C", child, "submodule", "sync", "--recursive")
+            run("git", "-C", child, "submodule", "update", "--init", "--recursive", "--depth", "1")
+            if run("git", "-C", child, "rev-parse", "HEAD", capture=True).strip() != new:
+                raise ValueError("Updated submodule revision mismatch")
+        status = run("git", "-C", src, "submodule", "status", "--recursive", capture=True)
+        (evidence / (name + "-ORIGINAL-SUBMODULES.txt")).write_text(before)
+        (evidence / (name + "-SUBMODULES.txt")).write_text(status)
+        dump(evidence / (name + "-REVIEWED-GITLINK-UPDATES.json"), updates)
+        seen_updates = set()
+        for line in status.splitlines():
+            marker = line[0]
+            commit, rel, *_ = line[1:].strip().split(maxsplit=2)
+            child = src / rel
+            if rel in updates:
+                if marker != "+" or commit != updates[rel][2]:
+                    raise ValueError("Unexpected updated gitlink: " + rel)
+                seen_updates.add(rel)
+            elif marker != " ":
+                raise ValueError("Unverified submodule checkout: " + rel)
             if run("git", "-C", child, "rev-parse", "HEAD", capture=True).strip() != commit:
                 raise ValueError("Submodule revision mismatch")
             record_checkout(name + "/" + rel, child, evidence)
+        if seen_updates != set(updates):
+            raise ValueError("Missing reviewed submodule updates")
     return src
 
 
@@ -147,7 +195,7 @@ def original(kind, work, evidence):
     return orig
 
 
-def cmake(src, build, target, *extra, ndk=NDK):
+def cmake(src, build, target, *extra, ndk=NDK, preflight=None):
     run(CMAKE, "-S", src, "-B", build, "-G", "Ninja",
         "-DCMAKE_TOOLCHAIN_FILE=" + str(ndk / "build/cmake/android.toolchain.cmake"),
         "-DANDROID_ABI=arm64-v8a", "-DANDROID_PLATFORM=android-21",
@@ -155,6 +203,8 @@ def cmake(src, build, target, *extra, ndk=NDK):
         "-DCMAKE_BUILD_TYPE=Release",
         "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384",
         "-DCMAKE_POSITION_INDEPENDENT_CODE=ON", *extra)
+    if preflight is not None:
+        preflight(build)
     run(CMAKE, "--build", build, "--target", target, "--parallel", "2")
 
 
@@ -165,6 +215,144 @@ def unique_output(build, name, stage):
     dest = stage / name
     dest.write_bytes(files[0].read_bytes())
     return dest
+
+
+def build_dav1d(src, build, prefix, evidence):
+    # Build directly: the old FetchContent recipe resolves an empty relative
+    # binary directory with source overrides. Never rely on an implicit cwd.
+    build.mkdir(parents=True)
+    tool = NDK / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+    cross = evidence / "DAV1D-ANDROID-CROSS.ini"
+    cross.write_text("[binaries]\n"
+                     f"c = '{tool / 'aarch64-linux-android21-clang'}'\n"
+                     f"cpp = '{tool / 'aarch64-linux-android21-clang++'}'\n"
+                     f"ar = '{tool / 'llvm-ar'}'\n"
+                     f"strip = '{tool / 'llvm-strip'}'\n"
+                     "[properties]\nneeds_exe_wrapper = true\n"
+                     "[host_machine]\nsystem = 'android'\ncpu_family = 'aarch64'\n"
+                     "cpu = 'aarch64'\nendian = 'little'\n")
+    run("meson", "setup", build, src, "--cross-file", cross, "--prefix", prefix,
+        "--libdir", "lib", "--buildtype", "release", "--default-library", "static",
+        "-Db_staticpic=true", "-Denable_tools=false", "-Denable_tests=false")
+    run("meson", "compile", "-C", build, "-j", "2")
+    run("meson", "install", "-C", build, "--no-rebuild")
+    lib = prefix / "lib/libdav1d.a"
+    if not lib.is_file() or not (prefix / "include/dav1d/dav1d.h").is_file():
+        raise ValueError("Pinned dav1d cross-build did not install archive and headers")
+    dump(evidence / "DAV1D-BUILD.json", {"archive_sha256": hash_file(lib),
+        "source_commit": SOURCES["dav1d"][1], "abi": "arm64-v8a"})
+
+
+def build_modern_image(src, root, build, stage, evidence, work):
+    names = ("lcms2", "libheif", "libjpeg-turbo", "libjxl", "libpng",
+             "libwebp", "libde265", "dav1d", "zlib")
+    deps = {n: checkout(n, root, evidence, submodules=(n == "libjxl")) for n in names}
+    cpp = src / "library/src/main/cpp"
+    prefix = work / "image-static-prefix"
+    prefix.mkdir()
+    build_dav1d(deps["dav1d"], work / "dav1d-build", prefix, evidence)
+    zbuild = work / "zlib-build"
+    cmake(deps["zlib"], zbuild, "zlibstatic",
+          "-DANDROID_STL=none", "-DCMAKE_INSTALL_PREFIX=" + str(prefix),
+          "-DCMAKE_INSTALL_LIBDIR=lib", "-DZLIB_BUILD_SHARED=OFF",
+          "-DZLIB_BUILD_STATIC=ON", "-DZLIB_BUILD_TESTING=OFF")
+    run(CMAKE, "--install", zbuild)
+    dbuild = work / "libde265-build"
+    cmake(deps["libde265"], dbuild, "all", "-DANDROID_STL=c++_static",
+          "-DCMAKE_INSTALL_PREFIX=" + str(prefix), "-DCMAKE_INSTALL_LIBDIR=lib",
+          "-DBUILD_SHARED_LIBS=OFF", "-DENABLE_SDL=OFF", "-DENABLE_ENCODER=OFF",
+          "-DENABLE_DECODER=ON")
+    run(CMAKE, "--install", dbuild)
+    for rel in ("lib/libdav1d.a", "lib/libde265.a", "lib/libz.a",
+                "include/dav1d/dav1d.h", "include/libde265/de265.h", "include/zlib.h"):
+        if not (prefix / rel).is_file():
+            raise ValueError("Cross-built image input missing: " + rel)
+    # The original LCMS patch was required before upstream supplied CMake.
+    # Its replacement uses the maintained upstream static CMake target.
+    checked_file(cpp, "lcms/CMakeLists.txt", "0d49d0d82ca0b91344a35af0748aa764c4978703",
+                 lambda text: edit_exact(text, "  PATCH_COMMAND   git apply ${CMAKE_CURRENT_LIST_DIR}/lcms2.12.patch || true\n", ""))
+    # Replace only the libheif build recipe, retaining HEVC and AV1 decoding.
+    # Explicit paths prevent host pkg-config or platform zlib from supplying
+    # the newly selected libraries. No new plugin loader or encoder enabled.
+    heif_recipe = '''FetchContent_Declare(libheif
+  GIT_REPOSITORY https://github.com/strukturag/libheif.git
+  GIT_TAG 12a259a5882dd99d45ec5fc77e296a3b620d1e2e
+  BINARY_DIR build
+  SUBBUILD_DIR subbuild
+)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(WITH_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(BUILD_DOCUMENTATION OFF CACHE BOOL "" FORCE)
+set(WITH_GDK_PIXBUF OFF CACHE BOOL "" FORCE)
+set(ENABLE_PLUGIN_LOADING OFF CACHE BOOL "" FORCE)
+set(WITH_LIBDE265 ON CACHE BOOL "" FORCE)
+set(WITH_LIBDE265_PLUGIN OFF CACHE BOOL "" FORCE)
+set(WITH_DAV1D ON CACHE BOOL "" FORCE)
+set(WITH_DAV1D_PLUGIN OFF CACHE BOOL "" FORCE)
+set(WITH_X265 OFF CACHE BOOL "" FORCE)
+set(WITH_X264 OFF CACHE BOOL "" FORCE)
+set(WITH_OpenH264_DECODER OFF CACHE BOOL "" FORCE)
+set(WITH_AOM_DECODER OFF CACHE BOOL "" FORCE)
+set(WITH_AOM_ENCODER OFF CACHE BOOL "" FORCE)
+set(WITH_LIBSHARPYUV OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(libheif)
+if(NOT TARGET heif)
+  message(FATAL_ERROR "Missing static libheif")
+endif()
+target_link_libraries(imagedecoder heif)
+'''
+    checked_file(cpp, "libheif/CMakeLists.txt", "acaa5aaefb7c0b2cb641c1a78810b5467c51c0ed",
+                 lambda _: heif_recipe)
+    # libpng uses the one verified cross-built zlib; avoid an extra platform
+    # zlib dependency and duplicate bundled png/zlib targets in libjxl.
+    checked_file(cpp, "libpng/CMakeLists.txt", "67316b54bd99a6ee7f1c6254bf07bc11cb3ec23a",
+                 lambda text: edit_exact(text, "target_link_libraries(imagedecoder png_static z)",
+                                             "target_link_libraries(imagedecoder png_static)"))
+    checked_file(cpp, "libjxl/CMakeLists.txt", "6c4724d18cf1f731373df5253355155e8e7aee82",
+                 lambda text: edit_exact(text, "  -Wl,--allow-multiple-definition\n", ""))
+    # Freeze all source overrides and require the original six decoder flags.
+    (evidence / "IMAGE-RECIPE-CORRECTIONS.patch").write_text(
+        run("git", "-C", src, "diff", "--binary", capture=True))
+    opts = ["-DFETCHCONTENT_SOURCE_DIR_" + n.upper() + "=" + str(p)
+            for n, p in deps.items() if n not in {"dav1d", "libde265", "zlib"}]
+    def verify_decoder_configuration(build):
+        cache = (build / "CMakeCache.txt").read_text()
+        for key in ("WITH_JPEG", "WITH_PNG", "WITH_WEBP", "WITH_HEIF", "WITH_AVIF", "WITH_JXL",
+                    "WITH_LIBDE265", "WITH_DAV1D"):
+            if not re.search(r"^" + key + r":BOOL=ON$", cache, re.M):
+                raise ValueError("Required decoder setting missing: " + key)
+        # Check compiled source presence, not just enabled CMake switches.
+        ninja = (build / "build.ninja").read_text()
+        for codec in ("decoder_jpeg.cpp", "decoder_png.cpp", "decoder_webp.cpp",
+                      "decoder_heif.cpp", "decoder_jxl.cpp"):
+            if codec not in ninja:
+                raise ValueError("Required decoder compilation missing: " + codec)
+        for name in ("libdav1d.a", "libde265.a", "libz.a"):
+            if str(prefix / "lib" / name) not in ninja:
+                raise ValueError("Required reviewed static dependency missing: " + name)
+
+    cmake(cpp, build, "imagedecoder", "-DANDROID_STL=c++_static",
+          "-DCMAKE_CXX_STANDARD=20", "-DBUILD_SHARED_LIBS=OFF",
+          "-DFETCHCONTENT_FULLY_DISCONNECTED=ON",
+          "-DLCMS2_BUILD_SHARED=OFF", "-DLCMS2_BUILD_STATIC=ON",
+          "-DLCMS2_BUILD_TESTS=OFF", "-DLCMS2_BUILD_TOOLS=OFF",
+          "-DPNG_STATIC=ON", "-DJPEGXL_BUNDLE_LIBPNG=OFF",
+          "-DJPEGXL_ENABLE_SKCMS=ON", "-DJPEGXL_ENABLE_TCMALLOC=OFF",
+          "-DZLIB_LIBRARY=" + str(prefix / "lib/libz.a"),
+          "-DZLIB_INCLUDE_DIR=" + str(prefix / "include"),
+          "-DLIBDE265_LIBRARY=" + str(prefix / "lib/libde265.a"),
+          "-DLIBDE265_INCLUDE_DIR=" + str(prefix / "include"),
+          "-DDAV1D_LIBRARY=" + str(prefix / "lib/libdav1d.a"),
+          "-DDAV1D_INCLUDE_DIR=" + str(prefix / "include"),
+          "-DWITH_JPEG=ON", "-DWITH_PNG=ON", "-DWITH_WEBP=ON",
+          "-DWITH_HEIF=ON", "-DWITH_AVIF=ON", "-DWITH_JXL=ON", *opts,
+          preflight=verify_decoder_configuration)
+    dump(evidence / "IMAGE-FORMAT-BUILD.json",
+         {"required_formats": ["JPEG", "PNG", "WebP", "HEIF", "AVIF", "JXL"],
+          "pinned_static_inputs": {name: hash_file(prefix / "lib" / name)
+                                  for name in ("libdav1d.a", "libde265.a", "libz.a")}})
+    unique_output(build, "libimagedecoder.so", stage)
 
 
 def source_build(kind, work, evidence):
@@ -185,31 +373,17 @@ def source_build(kind, work, evidence):
         version = (src / "quickjs/common/native/quickjs/VERSION").read_text().strip()
         if version != "2021-03-27":
             raise ValueError("Unexpected embedded QuickJS source version")
+        checked_file(src, "quickjs/common/native/Context.h",
+                     "1da2eaeff9915d542be7b23dd1a3ee654b9e4a3a",
+                     lambda text: edit_exact(text, "#include <string>", "#include <string>\n#include <functional>"))
+        (evidence / "QUICKJS-NDK-COMPATIBILITY.patch").write_text(
+            run("git", "-C", src, "diff", "--binary", capture=True))
         flags = '-fstrict-aliasing -g0 -Os -fomit-frame-pointer -DNDEBUG -fvisibility=hidden -DCONFIG_VERSION=\\"' + version + '\\"'
         cmake(src / "quickjs/android", build, "quickjs",
               "-DANDROID_STL=c++_static", "-DCMAKE_C_FLAGS=" + flags, "-DCMAKE_CXX_FLAGS=" + flags)
         unique_output(build, "libquickjs.so", stage)
     elif kind == "image":
-        names = ("lcms2", "libheif", "libjpeg-turbo", "libjxl", "libpng", "libwebp", "libde265", "dav1d")
-        deps = {n: checkout(n, root, evidence, submodules=(n == "libjxl")) for n in names}
-        # FETCHCONTENT_SOURCE_DIR overrides deliberately avoid upstream's mutable tags
-        # and permissive patch commands. Apply the two reviewed recipe changes explicitly.
-        patch = src / "library/src/main/cpp/lcms/lcms2.12.patch"
-        run("git", "-C", deps["lcms2"], "apply", "--check", patch)
-        run("git", "-C", deps["lcms2"], "apply", patch)
-        target = deps["libheif"] / "gdk-pixbuf/CMakeLists.txt"
-        if not target.is_file():
-            raise ValueError("Unexpected libheif gdk-pixbuf recipe")
-        target.write_text("\n")
-        for name in ("lcms2", "libheif"):
-            (evidence / (name + "-BUILD-PATCH.txt")).write_text(
-                run("git", "-C", deps[name], "diff", "--binary", capture=True))
-        opts = ["-DFETCHCONTENT_SOURCE_DIR_" + n.upper() + "=" + str(p) for n, p in deps.items()]
-        cmake(src / "library/src/main/cpp", build, "imagedecoder",
-              "-DANDROID_STL=c++_static", "-DFETCHCONTENT_FULLY_DISCONNECTED=ON",
-              "-DWITH_JPEG=ON", "-DWITH_PNG=ON", "-DWITH_WEBP=ON",
-              "-DWITH_HEIF=ON", "-DWITH_AVIF=ON", "-DWITH_JXL=ON", *opts)
-        unique_output(build, "libimagedecoder.so", stage)
+        build_modern_image(src, root, build, stage, evidence, work)
     elif kind == "sqlite":
         archive = work / "sqlite.zip"
         run("curl", "--fail", "--location", "--proto", "=https", "--proto-redir", "=https",
@@ -218,6 +392,12 @@ def source_build(kind, work, evidence):
         if hashlib.sha3_256(archive.read_bytes()).hexdigest() != SQLITE_SHA3:
             raise ValueError("Official SQLite archive SHA3-256 mismatch")
         jni = src / "sqlite-android/src/main/jni"
+        checked_file(src, "sqlite-android/src/main/jni/Application.mk",
+                     "89c88ffbf3030bb2c5963df0f9469f5168dbbc8f",
+                     lambda text: edit_exact(text, "NDK_APP_LIBS_OUT=../jniLibs\n",
+                                             "# Install directory supplied explicitly by owner-only trial.\n"))
+        (evidence / "SQLITE-NDK-OUTPUT.patch").write_text(
+            run("git", "-C", src, "diff", "--binary", capture=True))
         with zipfile.ZipFile(archive) as z:
             for filename in ("sqlite3.c", "sqlite3.h", "sqlite3ext.h"):
                 (jni / "sqlite" / filename).write_bytes(z.read("sqlite-amalgamation-3550000/" + filename))
@@ -227,8 +407,15 @@ def source_build(kind, work, evidence):
         run(NDK / "ndk-build", "NDK_PROJECT_PATH=" + str(src), "APP_BUILD_SCRIPT=" + str(jni / "Android.mk"),
             "NDK_APPLICATION_MK=" + str(jni / "Application.mk"), "APP_ABI=arm64-v8a", "APP_PLATFORM=android-21",
             "NDK_OUT=" + str(build / "obj"), "NDK_LIBS_OUT=" + str(build / "libs"),
+            "NDK_APP_LIBS_OUT=" + str(build / "libs"),
             "APP_LDFLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384", "-j2")
-        (stage / "libsqlite3x.so").write_bytes((build / "libs/arm64-v8a/libsqlite3x.so").read_bytes())
+        installed = build / "libs/arm64-v8a/libsqlite3x.so"
+        if not installed.is_file():
+            raise ValueError("ndk-build did not install the expected library; output paths: " +
+                             str(list(work.rglob("libsqlite3x.so"))))
+        (stage / "libsqlite3x.so").write_bytes(installed.read_bytes())
+        dump(evidence / "SQLITE-BUILD-OUTPUT.json",
+             {"installed": str(installed), "sha256": hash_file(installed)})
     else:
         raise ValueError("Unknown source build")
 
@@ -244,7 +431,14 @@ def ffmpeg_wrappers(ffmpeg_source, ffmpeg_build, prefix, work, evidence, ndk, st
         raise ValueError("Expected exactly one CPU compatibility archive")
     cpp = src / "android/ffmpeg-kit-android-lib/src/main/cpp"
     cc = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+    date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
+    if not re.fullmatch(r"[0-9]{8}", date):
+        raise ValueError("Invalid FFmpegKit build date")
+    dump(evidence / "FFMPEGKIT-WRAPPER-BUILD-METADATA.json",
+         {"build_date_utc": date, "abi": "arm64-v8a", "lts": True,
+          "upstream_recipe": "scripts/function-android.sh"})
     flags = ["-shared", "-fPIC", "-O2", "-DFFMPEG_KIT_ARM64_V8A", "-DFFMPEG_KIT_LTS",
+             "-DFFMPEG_KIT_BUILD_DATE=" + date,
              "-I" + str(ffmpeg_build), "-I" + str(ffmpeg_source), "-I" + str(prefix / "include"),
              "-I" + str(cpu / "ndk_compat"), "-I" + str(cpp),
              "-Wl,--no-undefined", "-Wl,-z,max-page-size=16384", "-Wl,-z,common-page-size=16384"]
@@ -279,6 +473,15 @@ def verify(kind, work, evidence):
             before, after = dynamic(tool, old), dynamic(tool, new)
             segments = inspect_elf(new.read_bytes())
             missing = sorted(old_exports - new_exports)
+            # Evidence only: identify legacy API families without reducing
+            # the strict original dynamic-export acceptance set.
+            row["missing_export_families"] = {
+                "jni": [s for s in missing if s.startswith(("Java_", "JNI_"))],
+                "legacy_mbedtls": [s for s in missing if s.startswith("mbedtls_")],
+                "ppmd": [s for s in missing if s.startswith("Ppmd")],
+                "other": [s for s in missing if not s.startswith(
+                    ("Java_", "JNI_", "mbedtls_", "Ppmd"))],
+            }
             new_needed = sorted(set(after["needed"]) - set(before["needed"]))
             row.update(original_sha256=hash_file(old), candidate_sha256=hash_file(new),
                        prior_export_count=len(old_exports), missing_exports=missing,
@@ -356,7 +559,13 @@ def main():
                    for url, sha in SOURCES.values())
         assert all(re.fullmatch(r"[0-9a-f]{64}", v) for _,_,sha,_,libs in INPUTS.values()
                    for v in [sha, *libs.values()])
-        print("Reviewed candidate input pins and six target libraries verified.")
+        assert all(re.fullmatch(r"[0-9a-f]{40}", old)
+                   and re.fullmatch(r"[0-9a-f]{40}", new) and old != new
+                   and url.startswith("https://")
+                   for group in SUBMODULE_UPDATES.values() for old, url, new in group.values())
+        assert SOURCES["libpng"][1] == SUBMODULE_UPDATES["libjxl"]["third_party/libpng"][2]
+        assert SOURCES["zlib"][1] == SUBMODULE_UPDATES["libjxl"]["third_party/zlib"][2]
+        print("Reviewed candidate input pins, gitlink overrides and six target libraries verified.")
     else:
         kind, work, evidence = args[0], pathlib.Path(args[1]), pathlib.Path(args[2])
         if mode == "original":
