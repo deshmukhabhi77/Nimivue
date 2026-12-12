@@ -5,6 +5,7 @@ on:
     branches:
       - experiment-11.4.1-native-16k-remediation
       - experiment-11.4.2-native-corrections
+      - experiment-11.4.3-abi-security-resolution
   workflow_dispatch:
 
 permissions:
@@ -16,7 +17,7 @@ concurrency:
 
 jobs:
   candidate:
-    if: github.repository == 'deshmukhabhi77/Nimivue' && (github.ref == 'refs/heads/experiment-11.4.1-native-16k-remediation' || github.ref == 'refs/heads/experiment-11.4.2-native-corrections')
+    if: github.repository == 'deshmukhabhi77/Nimivue' && (github.ref == 'refs/heads/experiment-11.4.1-native-16k-remediation' || github.ref == 'refs/heads/experiment-11.4.2-native-corrections' || github.ref == 'refs/heads/experiment-11.4.3-abi-security-resolution')
     name: ARM64 source trial - ${{ matrix.component }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -27,6 +28,7 @@ jobs:
         component: [archive, quickjs, image, sqlite, ffmpegkit]
     env:
       COMPONENT: ${{ matrix.component }}
+      NIMIVUE_EXP_1143: ${{ github.ref == 'refs/heads/experiment-11.4.3-abi-security-resolution' && '1' || '0' }}
       GIT_TERMINAL_PROMPT: '0'
       GIT_CONFIG_COUNT: '2'
       GIT_CONFIG_KEY_0: protocol.file.allow
@@ -40,7 +42,7 @@ jobs:
           persist-credentials: false
       - name: Verify source pins and ELF regression fixtures before compilation
         run: |
-          python3 -m py_compile scripts/nimivue_16k_candidates.py scripts/nimivue_elf_alignment.py
+          python3 -m py_compile scripts/nimivue_16k_candidates.py scripts/nimivue_elf_alignment.py scripts/nimivue_abi_consumer_audit.py
           python3 scripts/nimivue_16k_candidates.py self-test
           python3 scripts/nimivue_elf_alignment.py --self-test
           python3 scripts/nimivue_resilient_download.py --self-test
@@ -95,9 +97,16 @@ jobs:
           python3 scripts/nimivue_16k_candidates.py build "$COMPONENT" "$RUNNER_TEMP/nimivue-16k" "$(realpath nimivue-16k-evidence)" 2>&1 | tee nimivue-16k-evidence/BUILD.log
       - name: Require original ABI exports and every ELF load segment
         run: python3 scripts/nimivue_16k_candidates.py verify "$COMPONENT" "$RUNNER_TEMP/nimivue-16k" nimivue-16k-evidence
+      - name: Audit missing exports against verified original ARM64 consumers
+        if: ${{ !cancelled() && (matrix.component == 'archive' || matrix.component == 'quickjs') && github.ref == 'refs/heads/experiment-11.4.3-abi-security-resolution' && hashFiles('nimivue-16k-evidence/CANDIDATE-ABI-16K.json') != '' }}
+        run: python3 scripts/nimivue_abi_consumer_audit.py "$RUNNER_TEMP/nimivue-16k" nimivue-16k-evidence
       - name: Review actual source commit advisories and provenance
         if: ${{ !cancelled() && hashFiles('nimivue-16k-evidence/ORIGINAL.json') != '' }}
         run: python3 scripts/nimivue_16k_candidates.py review nimivue-16k-evidence
+      - name: Record integration readiness without publishing binaries
+        if: ${{ success() && github.ref == 'refs/heads/experiment-11.4.3-abi-security-resolution' }}
+        run: |
+          python3 scripts/nimivue_abi_consumer_audit.py readiness nimivue-16k-evidence
       - name: Upload source and review evidence only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

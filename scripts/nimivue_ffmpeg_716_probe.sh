@@ -26,7 +26,13 @@ build="$wrapper/buildscripts"
 mkdir -p "$build/deps" "$build/sdk"
 checkout_exact https://github.com/FFmpeg/FFmpeg.git bfc1195a2bc9b3d88cd4d1fddfb23193a6ef08ee "$build/deps/ffmpeg"
 checkout_exact https://github.com/videolan/dav1d.git 6c7bee685677fd997a431302be4fea8ea4017606 "$build/deps/dav1d"
-checkout_exact https://github.com/GNOME/libxml2.git 04af2cabb9f859c198b8a553c028a87481199410 "$build/deps/libxml2"
+xml_version=2.13.9
+xml_pin=04af2cabb9f859c198b8a553c028a87481199410
+if [ "${NIMIVUE_LIBXML2_MODERN:-0}" = 1 ]; then
+    xml_version=2.15.4
+    xml_pin=96498992efa48d52b0e8b83058bd88dbdaf153c1
+fi
+checkout_exact https://github.com/GNOME/libxml2.git "$xml_pin" "$build/deps/libxml2"
 grep -Fxq '7.1.6' "$build/deps/ffmpeg/RELEASE"
 python3 "$script_dir/nimivue_saf_compat.py" --self-test
 python3 "$script_dir/nimivue_saf_compat.py" apply "$build/deps/ffmpeg"
@@ -39,7 +45,7 @@ git -C "$build/deps/ffmpeg" diff --check
 git -C "$build/deps/ffmpeg" diff -- libavformat/hls.c > "$out/FFMPEG-HLS-COMPATIBILITY.patch"
 test -s "$out/FFMPEG-HLS-COMPATIBILITY.patch"
 # XPointer ranges/points were disabled by default in this source series.
-python3 - "$build/scripts/libxml2.sh" <<'PY'
+python3 - "$build/scripts/libxml2.sh" "$xml_version" <<'PY'
 import pathlib
 import sys
 p = pathlib.Path(sys.argv[1])
@@ -47,16 +53,22 @@ s = p.read_text()
 old = "\t--without-iconv\n"
 if s.count(old) != 1:
     raise SystemExit("Unexpected libxml2 configure recipe")
-p.write_text(s.replace(old, "\t--without-iconv \\\n\t--without-xptr-locs\n", 1))
+# 2.15 removed the legacy XPointer range/location configure switch.
+# Keep the XPointer query feature explicitly enabled; do not claim the
+# open-ended OSS-Fuzz record is cleared merely from a version change.
+flag = "--with-xptr" if sys.argv[2] == "2.15.4" else "--without-xptr-locs"
+p.write_text(s.replace(old, "\t--without-iconv \\\n\t" + flag + "\n", 1))
 PY
 git -C "$wrapper" diff -- buildscripts/scripts/libxml2.sh > "$out/LIBXML2-CONFIGURATION.patch"
 git -C "$build/deps/libxml2" fetch --depth=2 origin bf3619c3282143fee564ca5ff0634559cce3923d
 test "$(git -C "$build/deps/libxml2" diff-tree --no-commit-id --name-only -r bf3619c3282143fee564ca5ff0634559cce3923d)" = fuzz/api.c
 git -C "$build/deps/libxml2" show --format=fuller --stat bf3619c3282143fee564ca5ff0634559cce3923d > "$out/LIBXML2-FUZZ-FIX-SCOPE.txt"
 grep -Fxq 'v_ffmpeg=n7.1' "$build/include/depinfo.sh"
-sed -i 's/^v_ffmpeg=n7\.1$/v_ffmpeg=n7.1.6/; s/^v_ci_ffmpeg=n7\.1$/v_ci_ffmpeg=n7.1.6/; s/^v_mbedtls=3\.6\.2$/v_mbedtls=3.6.8/; s/^v_libxml2=2\.13\.5$/v_libxml2=2.13.9/' "$build/include/depinfo.sh"
+sed -i 's/^v_ffmpeg=n7\.1$/v_ffmpeg=n7.1.6/; s/^v_ci_ffmpeg=n7\.1$/v_ci_ffmpeg=n7.1.6/; s/^v_mbedtls=3\.6\.2$/v_mbedtls=3.6.8/' "$build/include/depinfo.sh"
+grep -Fxq 'v_libxml2=2.13.5' "$build/include/depinfo.sh"
+sed -i "s/^v_libxml2=2\\.13\\.5$/v_libxml2=$xml_version/" "$build/include/depinfo.sh"
 grep -Fxq 'v_mbedtls=3.6.8' "$build/include/depinfo.sh"
-grep -Fxq 'v_libxml2=2.13.9' "$build/include/depinfo.sh"
+grep -Fxq "v_libxml2=$xml_version" "$build/include/depinfo.sh"
 git -C "$wrapper" diff -- buildscripts/include/depinfo.sh > "$out/FFMPEG-VERSION.patch"
 test -s "$out/FFMPEG-VERSION.patch"
 # Pin the official security release tarball digest from upstream release metadata.
@@ -133,7 +145,39 @@ if grep -Eq '^#define LIBXML_XPTR_LOCS_ENABLED' "$out/LIBXML2-COMPILED-MACROS.tx
     echo "Unexpected XPointer range/location support" >&2
     exit 1
 fi
-printf 'XPointer ranges/points disabled; upstream second finding fix modifies fuzz/api.c only. Applicability evidence, not complete security clearance.\n' > "$out/LIBXML2-APPLICABILITY.txt"
+if [ "$xml_version" = 2.15.4 ]; then
+    grep -Eq '^#define LIBXML_XPTR_ENABLED' "$out/LIBXML2-COMPILED-MACROS.txt"
+    grep -Eq '^#define LIBXML_DOTTED_VERSION "2\.15\.4"
+find "$prefix" -maxdepth 1 -type f -name '*.so*' -print0 | sort -z | xargs -0 -r sha256sum | sed "s|$prefix/||g" > "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
+test -s "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
+"$toolchain/llvm-readelf" -h "$prefix/libavcodec.so" > "$out/FFMPEG-ELF.txt"
+grep -q 'AArch64' "$out/FFMPEG-ELF.txt"
+printf 'ARM64 source compile completed. Not an AAR, MPV/FFmpeg-kit integration test, or release approval.\n' > "$out/RESULT.txt"
+
+# Local staging for the isolated integration job; never publish these binaries.
+if [ "$#" -eq 2 ]; then
+    stage="$(realpath -m "$2")"
+    mkdir -p "$stage"
+    for name in libavcodec.so libavdevice.so libavfilter.so libavformat.so libavutil.so libpostproc.so libswresample.so libswscale.so libxml2.so; do
+        test -s "$prefix/$name"
+        cp -L "$prefix/$name" "$stage/$name"
+    done
+    if [ "$(printenv NIMIVUE_BUILD_FFMPEGKIT_WRAPPERS || true)" = 1 ]; then
+        python3 "$script_dir/nimivue_16k_candidates.py" ffmpeg-wrappers \
+            "$build/deps/ffmpeg" "$build/deps/ffmpeg/_build-arm64" \
+            "$build/prefix/arm64" "$root/kit-wrapper-work" "$out" \
+            "$sdk/ndk/27.2.12479018" "$stage"
+    fi
+    if [ "$(printenv NIMIVUE_BUILD_MPV || true)" = 1 ]; then
+        test -s "$prefix/libmpv.so"
+        cp -L "$prefix/libmpv.so" "$stage/libmpv.so"
+        "$toolchain/llvm-readelf" -h -d "$stage/libmpv.so" > "$out/MPV-ELF.txt"
+        sha256sum "$stage/libmpv.so" | sed "s|$stage/||" > "$out/MPV-LIBRARY-SHA256.txt"
+    fi
+fi
+ "$out/LIBXML2-COMPILED-MACROS.txt"
+fi
+printf 'libxml2 %s at %s; XPointer range/location support absent; upstream second finding fix modifies fuzz/api.c only. Raw source advisory and original XML ABI gates remain mandatory.\n' "$xml_version" "$xml_pin" > "$out/LIBXML2-APPLICABILITY.txt"
 find "$prefix" -maxdepth 1 -type f -name '*.so*' -print0 | sort -z | xargs -0 -r sha256sum | sed "s|$prefix/||g" > "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
 test -s "$out/FFMPEG-LIBRARY-SHA256SUMS.txt"
 "$toolchain/llvm-readelf" -h "$prefix/libavcodec.so" > "$out/FFMPEG-ELF.txt"

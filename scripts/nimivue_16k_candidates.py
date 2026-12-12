@@ -10,6 +10,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -44,6 +45,7 @@ INPUTS = {
 SOURCES = {
     "archive": ("https://github.com/zhanghai/libarchive-android.git", "7e26bae26b038eb074f64778feed40269cdc6c48"),
     "quickjs": ("https://github.com/cashapp/zipline.git", "a738129cc4aa99206c00ae49e9c5b15cb58ad880"),
+    "quickjs-engine": ("https://github.com/bellard/quickjs.git", "1febd3c32a91a246a452428b33020a4a5ebc2c21"),
     "image": ("https://github.com/tachiyomiorg/image-decoder.git", "41c059e5405c1d982c937767707270ee96c32614"),
     "sqlite": ("https://github.com/requery/sqlite-android.git", "12e9161c9c6a989922981d0ea4defd9ca1defb30"),
     "ffmpegkit": ("https://github.com/jmir1/ffmpeg-kit.git", "0f1bfb5d9ca2711e723406b25f0aa6a0c1500826"),
@@ -68,6 +70,10 @@ SUBMODULE_UPDATES = {
             "82e69999f91126589a28b70dd75b69fbcabe2711"),
     },
     "libjxl": {
+        "third_party/lcms": (
+            "5176347635785e53ee5cee92328f76fda766ecc6",
+            "https://github.com/mm2/Little-CMS.git",
+            "7717fce0d85447ef3b2df0cca2e99207c15eeecd"),
         "third_party/libpng": (
             "872555f4ba910252783af1507f9e7fe1653be252",
             "https://github.com/pnggroup/libpng.git",
@@ -192,6 +198,20 @@ def original(kind, work, evidence):
                 raise ValueError("Original native byte mismatch: " + lib)
             (orig / lib).write_bytes(data)
     dump(evidence / "ORIGINAL.json", {"coordinate": coordinate, "aar_sha256": sha, "native_sha256": libs})
+    if kind == "ffmpegkit" and os.environ.get("NIMIVUE_EXP_1143") == "1":
+        mpv = work / "aniyomi-mpv-lib-1.18.n.aar"
+        ensure_verified_file(mpv, "a08c2d3345fb1f46f7ffe2f68999f244666de4a1ed1f90a0cef6c1c761a6d793",
+                             14864948, ["https://github.com/aniyomiorg/aniyomi-mpv-lib/releases/download/1.17.n/aniyomi-mpv-lib-1.17.n.aar",
+                                         JITPACK + "com/github/aniyomiorg/aniyomi-mpv-lib/1.18.n/aniyomi-mpv-lib-1.18.n.aar"],
+                             exact_size=14864948)
+        with zipfile.ZipFile(mpv) as z:
+            if len(z.namelist()) != len(set(z.namelist())):
+                raise ValueError("Duplicate MPV AAR entries")
+            data = z.read("jni/arm64-v8a/libxml2.so")
+        if hashlib.sha256(data).hexdigest() != "3973baa357f6d343b074ab26a4f0ef67ae9a1d19bbc374be71dd05e6a88363b0":
+            raise ValueError("Original XML library hash mismatch")
+        (orig / "libxml2.so").write_bytes(data)
+        dump(evidence / "XML-ORIGINAL.json", {"aar_sha256": hash_file(mpv), "libxml2_sha256": hashlib.sha256(data).hexdigest()})
     return orig
 
 
@@ -251,6 +271,31 @@ def build_modern_image(src, root, build, stage, evidence, work):
     prefix = work / "image-static-prefix"
     prefix.mkdir()
     build_dav1d(deps["dav1d"], work / "dav1d-build", prefix, evidence)
+    jpegbuild = work / "jpeg-build"
+    cmake(deps["libjpeg-turbo"], jpegbuild, "jpeg-static",
+          "-DANDROID_STL=none", "-DCMAKE_INSTALL_PREFIX=" + str(prefix),
+          "-DCMAKE_INSTALL_LIBDIR=lib", "-DENABLE_SHARED=OFF", "-DENABLE_STATIC=ON",
+          "-DWITH_JPEG8=ON", "-DWITH_TURBOJPEG=OFF", "-DREQUIRE_SIMD=ON",
+          "-DWITH_TOOLS=OFF", "-DWITH_TESTS=OFF")
+    run(CMAKE, "--install", jpegbuild)
+    for rel in ("lib/libjpeg.a", "include/jpeglib.h", "include/jconfig.h"):
+        if not (prefix / rel).is_file():
+            raise ValueError("Standalone JPEG build output missing: " + rel)
+    dump(evidence / "JPEG-STATIC-BUILD.json", {
+        "source_commit": SOURCES["libjpeg-turbo"][1],
+        "archive_sha256": hash_file(prefix / "lib/libjpeg.a"),
+        "jconfig_sha256": hash_file(prefix / "include/jconfig.h"),
+        "jpeg8": True, "simd_required": True, "abi": "arm64-v8a"})
+    checked_file(cpp, "libjpeg-turbo/CMakeLists.txt", "abaa00fd2a987e8f024cc1791dc44b3af476ac6b",
+                 lambda _: """if(NOT EXISTS "${NIMIVUE_JPEG_ARCHIVE}" OR NOT EXISTS "${NIMIVUE_JPEG_INCLUDE}/jpeglib.h")
+  message(FATAL_ERROR "Reviewed standalone JPEG build missing")
+endif()
+add_library(nimivue_jpeg STATIC IMPORTED)
+set_target_properties(nimivue_jpeg PROPERTIES
+  IMPORTED_LOCATION "${NIMIVUE_JPEG_ARCHIVE}"
+  INTERFACE_INCLUDE_DIRECTORIES "${NIMIVUE_JPEG_INCLUDE}")
+target_link_libraries(imagedecoder nimivue_jpeg)
+""")
     zbuild = work / "zlib-build"
     cmake(deps["zlib"], zbuild, "zlibstatic",
           "-DANDROID_STL=none", "-DCMAKE_INSTALL_PREFIX=" + str(prefix),
@@ -315,7 +360,7 @@ target_link_libraries(imagedecoder heif)
     (evidence / "IMAGE-RECIPE-CORRECTIONS.patch").write_text(
         run("git", "-C", src, "diff", "--binary", capture=True))
     opts = ["-DFETCHCONTENT_SOURCE_DIR_" + n.upper() + "=" + str(p)
-            for n, p in deps.items() if n not in {"dav1d", "libde265", "zlib"}]
+            for n, p in deps.items() if n not in {"dav1d", "libde265", "zlib", "libjpeg-turbo"}]
     def verify_decoder_configuration(build):
         cache = (build / "CMakeCache.txt").read_text()
         for key in ("WITH_JPEG", "WITH_PNG", "WITH_WEBP", "WITH_HEIF", "WITH_AVIF", "WITH_JXL",
@@ -328,7 +373,7 @@ target_link_libraries(imagedecoder heif)
                       "decoder_heif.cpp", "decoder_jxl.cpp"):
             if codec not in ninja:
                 raise ValueError("Required decoder compilation missing: " + codec)
-        for name in ("libdav1d.a", "libde265.a", "libz.a"):
+        for name in ("libdav1d.a", "libde265.a", "libz.a", "libjpeg.a"):
             if str(prefix / "lib" / name) not in ninja:
                 raise ValueError("Required reviewed static dependency missing: " + name)
 
@@ -338,6 +383,8 @@ target_link_libraries(imagedecoder heif)
           "-DLCMS2_BUILD_SHARED=OFF", "-DLCMS2_BUILD_STATIC=ON",
           "-DLCMS2_BUILD_TESTS=OFF", "-DLCMS2_BUILD_TOOLS=OFF",
           "-DPNG_STATIC=ON", "-DJPEGXL_BUNDLE_LIBPNG=OFF",
+          "-DNIMIVUE_JPEG_ARCHIVE=" + str(prefix / "lib/libjpeg.a"),
+          "-DNIMIVUE_JPEG_INCLUDE=" + str(prefix / "include"),
           "-DJPEGXL_ENABLE_SKCMS=ON", "-DJPEGXL_ENABLE_TCMALLOC=OFF",
           "-DZLIB_LIBRARY=" + str(prefix / "lib/libz.a"),
           "-DZLIB_INCLUDE_DIR=" + str(prefix / "include"),
@@ -351,8 +398,119 @@ target_link_libraries(imagedecoder heif)
     dump(evidence / "IMAGE-FORMAT-BUILD.json",
          {"required_formats": ["JPEG", "PNG", "WebP", "HEIF", "AVIF", "JXL"],
           "pinned_static_inputs": {name: hash_file(prefix / "lib" / name)
-                                  for name in ("libdav1d.a", "libde265.a", "libz.a")}})
+                                  for name in ("libdav1d.a", "libde265.a", "libz.a", "libjpeg.a")}})
     unique_output(build, "libimagedecoder.so", stage)
+
+
+def modern_quickjs(src, root, build, stage, evidence, work):
+    engine = checkout("quickjs-engine", root, evidence)
+    version = (engine / "VERSION").read_text().strip()
+    if version != "2026-06-04":
+        raise ValueError("Unexpected pinned QuickJS version")
+    legacy = src / "quickjs/common/native/quickjs"
+    engine_sources = ("quickjs.c", "dtoa.c", "libregexp.c", "libunicode.c", "cutils.c")
+    old_sources = ("quickjs.c", "libregexp.c", "libunicode.c", "cutils.c")
+    # Exercise the actual C API, including same-version bytecode compile/read.
+    # Compare old bytecode separately; it is intentionally not assumed compatible.
+    test = work / "quickjs-smoke.c"
+    test.write_text(r'''
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+#include "quickjs.h"
+int main(int argc, char **argv) {
+    JSRuntime *rt = JS_NewRuntime();
+    if (!rt) return 1;
+    JSContext *ctx = JS_NewContext(rt);
+    if (!ctx) { JS_FreeRuntime(rt); return 2; }
+    const char *script = "JSON.parse('{\"n\":40}').n + 2";
+    JSValue obj = JS_Eval(ctx, script, strlen(script), "<smoke>", JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY);
+    if (JS_IsException(obj)) return 3;
+    size_t len = 0;
+    uint8_t *buf = JS_WriteObject(ctx, &len, obj, JS_WRITE_OBJ_BYTECODE | JS_WRITE_OBJ_REFERENCE);
+    if (!buf || !len) return 4;
+    JS_FreeValue(ctx, obj);
+    if (argc == 3 && !strcmp(argv[1], "write")) {
+        FILE *f = fopen(argv[2], "wb");
+        if (!f || fwrite(buf, 1, len, f) != len || fclose(f)) return 5;
+    }
+    JSValue compiled = JS_ReadObject(ctx, buf, len, JS_READ_OBJ_BYTECODE | JS_READ_OBJ_REFERENCE);
+    js_free(ctx, buf);
+    if (JS_IsException(compiled)) return 6;
+    JSValue val = JS_EvalFunction(ctx, compiled);
+    int32_t n = 0;
+    if (JS_IsException(val) || JS_ToInt32(ctx, &n, val) || n != 42) return 7;
+    JS_FreeValue(ctx, val);
+    if (argc == 3 && !strcmp(argv[1], "read")) {
+        FILE *f = fopen(argv[2], "rb");
+        if (!f) return 8;
+        uint8_t old[65536];
+        size_t sz = fread(old, 1, sizeof old, f);
+        if (ferror(f) || !feof(f) || fclose(f)) return 9;
+        JSValue prev = JS_ReadObject(ctx, old, sz, JS_READ_OBJ_BYTECODE | JS_READ_OBJ_REFERENCE);
+        if (JS_IsException(prev)) {
+            JSValue err = JS_GetException(ctx);
+            JS_FreeValue(ctx, err);
+            JS_FreeContext(ctx); JS_FreeRuntime(rt);
+            return 20;
+        }
+        val = JS_EvalFunction(ctx, prev);
+        if (JS_IsException(val) || JS_ToInt32(ctx, &n, val) || n != 42) return 21;
+        JS_FreeValue(ctx, val);
+    }
+    JS_FreeContext(ctx); JS_FreeRuntime(rt);
+    return 0;
+}
+''')
+    for directory, sources, v, binary in ((legacy, old_sources, "2021-03-27", work / "legacy-js-smoke"),
+                                            (engine, engine_sources, version, work / "modern-js-smoke")):
+        run("cc", "-std=gnu11", "-D_GNU_SOURCE", '-DCONFIG_VERSION="' + v + '"',
+            "-fwrapv", "-O2", "-I" + str(directory), test,
+            *(directory / f for f in sources), "-lm", "-pthread", "-ldl", "-o", binary)
+    old_bytecode = work / "legacy-bytecode.bin"
+    run(work / "legacy-js-smoke", "write", old_bytecode)
+    run(work / "modern-js-smoke")
+    result = subprocess.run([str(work / "modern-js-smoke"), "read", str(old_bytecode)],
+                            timeout=30, check=False)
+    dump(evidence / "QUICKJS-ENGINE-COMPATIBILITY.json", {
+        "old_version": "2021-03-27", "candidate_version": version,
+        "candidate_commit": SOURCES["quickjs-engine"][1],
+        "same_engine_smoke": True, "legacy_bytecode_fixture_compatible": result.returncode == 0,
+        "legacy_bytecode_test_exit": result.returncode,
+        "note": "Legacy serialized bytecode must be reviewed/migrated before integration; host fixture is not JNI/device verification."})
+    # Keep the original wrapper and its Java-facing JNI contract. Replace
+    # embedded engine sources explicitly, not by recursively globbing tools.
+    shutil.move(str(legacy), str(work / "legacy-embedded-engine"))
+    legacy.mkdir()
+    for f in sorted(engine.glob("*.h")):
+        shutil.copy2(f, legacy / f.name)
+    for name in (*engine_sources, "LICENSE", "VERSION"):
+        shutil.copy2(engine / name, legacy / name)
+    recipe = '''cmake_minimum_required(VERSION 3.4.1)
+project(quickjs LANGUAGES C CXX)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 11)
+set(NATIVE ../common/native)
+add_library(quickjs SHARED
+  ${NATIVE}/Context.cpp ${NATIVE}/ExceptionThrowers.cpp
+  ${NATIVE}/JavaMethodProxy.cpp ${NATIVE}/JavaObjectProxy.cpp
+  ${NATIVE}/JsMethodProxy.cpp ${NATIVE}/JsObjectProxy.cpp
+  ${NATIVE}/quickjs-jni.cpp
+  ${NATIVE}/quickjs/quickjs.c ${NATIVE}/quickjs/dtoa.c
+  ${NATIVE}/quickjs/libregexp.c ${NATIVE}/quickjs/libunicode.c
+  ${NATIVE}/quickjs/cutils.c)
+target_compile_definitions(quickjs PRIVATE _GNU_SOURCE CONFIG_VERSION="2026-06-04")
+target_compile_options(quickjs PRIVATE -fwrapv -fstrict-aliasing -fvisibility=hidden)
+target_link_libraries(quickjs PRIVATE m)
+'''
+    checked_file(src, "quickjs/android/CMakeLists.txt", "927d9486e3358c71d7329393c8c024ca173362b3",
+                 lambda _: recipe)
+    (evidence / "QUICKJS-MODERN-CMAKE.txt").write_text(recipe)
+    dump(evidence / "QUICKJS-ENGINE-FILES.json",
+         {f.name: hash_file(f) for f in sorted(legacy.iterdir()) if f.is_file()})
+    cmake(src / "quickjs/android", build, "quickjs", "-DANDROID_STL=c++_static")
+    unique_output(build, "libquickjs.so", stage)
 
 
 def source_build(kind, work, evidence):
@@ -362,6 +520,8 @@ def source_build(kind, work, evidence):
     build = work / "build"
     if kind == "ffmpegkit":
         env = dict(os.environ, NIMIVUE_BUILD_FFMPEGKIT_WRAPPERS="1")
+        if os.environ.get("NIMIVUE_EXP_1143") == "1":
+            env["NIMIVUE_LIBXML2_MODERN"] = "1"
         env.pop("NIMIVUE_BUILD_MPV", None)
         run("bash", HERE / "nimivue_ffmpeg_716_probe.sh", evidence / "ffmpeg", stage, env=env)
         return
@@ -378,10 +538,13 @@ def source_build(kind, work, evidence):
                      lambda text: edit_exact(text, "#include <string>", "#include <string>\n#include <functional>"))
         (evidence / "QUICKJS-NDK-COMPATIBILITY.patch").write_text(
             run("git", "-C", src, "diff", "--binary", capture=True))
-        flags = '-fstrict-aliasing -g0 -Os -fomit-frame-pointer -DNDEBUG -fvisibility=hidden -DCONFIG_VERSION=\\"' + version + '\\"'
-        cmake(src / "quickjs/android", build, "quickjs",
-              "-DANDROID_STL=c++_static", "-DCMAKE_C_FLAGS=" + flags, "-DCMAKE_CXX_FLAGS=" + flags)
-        unique_output(build, "libquickjs.so", stage)
+        if os.environ.get("NIMIVUE_EXP_1143") == "1":
+            modern_quickjs(src, root, build, stage, evidence, work)
+        else:
+            flags = '-fstrict-aliasing -g0 -Os -fomit-frame-pointer -DNDEBUG -fvisibility=hidden -DCONFIG_VERSION=\\"' + version + '\\"'
+            cmake(src / "quickjs/android", build, "quickjs",
+                  "-DANDROID_STL=c++_static", "-DCMAKE_C_FLAGS=" + flags, "-DCMAKE_CXX_FLAGS=" + flags)
+            unique_output(build, "libquickjs.so", stage)
     elif kind == "image":
         build_modern_image(src, root, build, stage, evidence, work)
     elif kind == "sqlite":
@@ -465,7 +628,10 @@ def verify(kind, work, evidence):
     ndk = SDK / "ndk/27.2.12479018" if kind == "ffmpegkit" else NDK
     tool = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin"
     rows = []
-    for name in INPUTS[kind][-1]:
+    names = list(INPUTS[kind][-1])
+    if kind == "ffmpegkit" and os.environ.get("NIMIVUE_EXP_1143") == "1":
+        names.append("libxml2.so")
+    for name in names:
         old, new = work / "original" / name, work / "candidate" / name
         row = {"library": name, "passed": False}
         try:
@@ -565,6 +731,7 @@ def main():
                    for group in SUBMODULE_UPDATES.values() for old, url, new in group.values())
         assert SOURCES["libpng"][1] == SUBMODULE_UPDATES["libjxl"]["third_party/libpng"][2]
         assert SOURCES["zlib"][1] == SUBMODULE_UPDATES["libjxl"]["third_party/zlib"][2]
+        assert SOURCES["lcms2"][1] == SUBMODULE_UPDATES["libjxl"]["third_party/lcms"][2]
         print("Reviewed candidate input pins, gitlink overrides and six target libraries verified.")
     else:
         kind, work, evidence = args[0], pathlib.Path(args[1]), pathlib.Path(args[2])
