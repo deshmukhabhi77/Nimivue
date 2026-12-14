@@ -28,6 +28,7 @@ jobs:
     env:
       BETA_COMMIT: '1341c18fddd814b80db9df806ab513c64471e57a'
       PRODUCTION_PARENT: '169ccaeb010098a41bd18af92757e92f54061286'
+      NIMIVUE_GRADLE_RECOVERY_EVIDENCE: ${{ github.workspace }}/nimivue-hybrid-evidence/gradle-recovery
       GIT_TERMINAL_PROMPT: '0'
       GIT_CONFIG_COUNT: '2'
       GIT_CONFIG_KEY_0: protocol.file.allow
@@ -69,8 +70,11 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
+        with:
+          cache-read-only: false
+          cache-cleanup: never
 
-      - name: Run offline regression checks and formatting
+      - name: Run offline regression checks
         run: |
           set -euo pipefail
           python3 -m py_compile scripts/nimivue_hybrid_recovery.py scripts/nimivue_16k_candidates.py scripts/nimivue_abi_consumer_audit.py
@@ -79,7 +83,11 @@ jobs:
           python3 scripts/nimivue_abi_consumer_audit.py --self-test
           python3 scripts/nimivue_elf_alignment.py --self-test
           python3 scripts/nimivue_resilient_download.py --self-test
-          ./gradlew spotlessCheck --no-daemon
+          python3 -m py_compile scripts/nimivue_gradle_recovery.py
+          python3 scripts/nimivue_gradle_recovery.py --self-test 2>&1 | tee nimivue-hybrid-evidence/GRADLE-RECOVERY-SELF-TEST.log
+
+      - name: Check formatting with bounded Gradle recovery
+        run: python3 scripts/nimivue_gradle_recovery.py formatting spotlessCheck --no-daemon
 
       - name: Resolve exact working beta dependency baseline
         run: |
@@ -87,7 +95,7 @@ jobs:
           git worktree add --detach "$RUNNER_TEMP/nimivue-beta-source" "$BETA_COMMIT"
           (
             cd "$RUNNER_TEMP/nimivue-beta-source"
-            ./gradlew -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence --no-daemon --console=plain -Pnimivue-version=1.0.0 -Pnimivue-version-code=133
+            python3 "$GITHUB_WORKSPACE/scripts/nimivue_gradle_recovery.py" beta-baseline -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence --no-daemon --console=plain -Pnimivue-version=1.0.0 -Pnimivue-version-code=133
           )
           cp "$RUNNER_TEMP/nimivue-beta-source/nimivue-preflight/EXTERNAL-ARTIFACTS.tsv" nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv
           printf '%s  %s\n' 897586037d1ed874d472dcf0afa19b8a4e54e7a26b5ed3f153c084ab79250c7d nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv | sha256sum -c
@@ -95,7 +103,7 @@ jobs:
       - name: Build control ARM64 APK with unchanged native dependencies
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleRelease -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-hybrid-arm64=true -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --stacktrace --console=plain
+          python3 scripts/nimivue_gradle_recovery.py control-apk :app:assembleRelease -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-hybrid-arm64=true -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --stacktrace --console=plain
           apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
           test -s "$apk"
           test "$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | wc -l)" -eq 1
@@ -111,8 +119,8 @@ jobs:
       - name: Build fresh unsigned ARM64 hybrid with only SQLite overridden
         run: |
           set -euo pipefail
-          ./gradlew :app:clean --no-daemon
-          ./gradlew :app:assembleRelease -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --stacktrace --console=plain
+          python3 scripts/nimivue_gradle_recovery.py clean-app :app:clean --no-daemon
+          python3 scripts/nimivue_gradle_recovery.py hybrid-apk :app:assembleRelease -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --stacktrace --console=plain
           apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
           test -s "$apk"
           test "$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | wc -l)" -eq 1
@@ -138,7 +146,7 @@ jobs:
           done
 
       - name: Run application regression tests using the hybrid dependency graph
-        run: ./gradlew testReleaseUnitTest -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon
+        run: python3 scripts/nimivue_gradle_recovery.py hybrid-unit-tests testReleaseUnitTest -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon
 
       - name: Recheck current resolved Maven security and dependency pins
         if: ${{ !cancelled() && hashFiles('nimivue-hybrid-evidence/EXTERNAL-ARTIFACTS.tsv') != '' }}
