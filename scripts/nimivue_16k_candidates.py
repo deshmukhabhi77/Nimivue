@@ -376,8 +376,12 @@ target_link_libraries(imagedecoder heif)
     checked_file(cpp, "libpng/CMakeLists.txt", "67316b54bd99a6ee7f1c6254bf07bc11cb3ec23a",
                  lambda text: edit_exact(text, "target_link_libraries(imagedecoder png_static z)",
                                              "target_link_libraries(imagedecoder png_static)"))
+    from nimivue_jxl_public_abi import prepare as prepare_jxl, verify as verify_jxl
+    jxl_tool = NDK / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+    jxl_link_options = prepare_jxl(deps["libjxl"], work, evidence, jxl_tool,
+                                   work / "original" / "libimagedecoder.so")
     checked_file(cpp, "libjxl/CMakeLists.txt", "6c4724d18cf1f731373df5253355155e8e7aee82",
-                 lambda text: edit_exact(text, "  -Wl,--allow-multiple-definition\n", ""))
+                 lambda text: edit_exact(text, "  -Wl,--allow-multiple-definition\n", "") + jxl_link_options)
     # Freeze all source overrides and require the original six decoder flags.
     (evidence / "IMAGE-RECIPE-CORRECTIONS.patch").write_text(
         run("git", "-C", src, "diff", "--binary", capture=True))
@@ -434,7 +438,8 @@ target_link_libraries(imagedecoder heif)
          {"required_formats": ["JPEG", "PNG", "WebP", "HEIF", "AVIF", "JXL"],
           "pinned_static_inputs": {name: hash_file(prefix / "lib" / name)
                                   for name in ("libdav1d.a", "libde265.a", "libz.a", "libjpeg.a")}})
-    unique_output(build, "libimagedecoder.so", stage)
+    image_candidate = unique_output(build, "libimagedecoder.so", stage)
+    verify_jxl(image_candidate, evidence, jxl_tool)
 
 
 def modern_quickjs(src, root, build, stage, evidence, work):
