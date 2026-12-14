@@ -199,9 +199,14 @@ def require(ok, msg):
 def run(*args, capture=False, timeout=1200, env=None):
     cmd = [str(x) for x in args]
     print("+", " ".join(cmd), flush=True)
-    return subprocess.run(cmd, check=True, timeout=timeout, env=env, text=True,
-                          stdout=subprocess.PIPE if capture else None,
-                          stderr=subprocess.STDOUT if capture else None).stdout
+    result = subprocess.run(cmd, check=False, timeout=timeout, env=env, text=True,
+                            stdout=subprocess.PIPE if capture else None,
+                            stderr=subprocess.STDOUT if capture else None)
+    if result.returncode:
+        if capture and result.stdout:
+            print(result.stdout[-12000:], flush=True)
+        result.check_returncode()
+    return result.stdout
 
 
 def cmake_install(source, build, prefix, target, *extra):
@@ -295,7 +300,9 @@ def main(work, evidence):
             for name in CODECS if name not in ("libjpeg-turbo","zlib","libde265","dav1d")]
     java_home = Path(os.environ["JAVA_HOME"])
     require((java_home / "include/jni.h").is_file(), "Host JNI declarations unavailable")
+    host_env = dict(os.environ, PKG_CONFIG_PATH=str(prefix / "lib/pkgconfig"))
     run(CMAKE, "-S", root, "-B", root / "build", "-G", "Ninja",
+        "-DCMAKE_PREFIX_PATH=" + str(prefix),
         "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_COMPILER=clang",
         "-DCMAKE_CXX_COMPILER=clang++", "-DBUILD_SHARED_LIBS=OFF",
         "-DLCMS2_BUILD_SHARED=OFF", "-DLCMS2_BUILD_STATIC=ON",
@@ -310,9 +317,15 @@ def main(work, evidence):
         "-DLIBDE265_LIBRARY=" + str(prefix / "lib/libde265.a"),
         "-DLIBDE265_INCLUDE_DIR=" + str(prefix / "include"),
         "-DDAV1D_LIBRARY=" + str(prefix / "lib/libdav1d.a"),
-        "-DDAV1D_INCLUDE_DIR=" + str(prefix / "include"), *opts)
+        "-DDAV1D_INCLUDE_DIR=" + str(prefix / "include"), *opts, env=host_env)
     run(CMAKE, "--build", root / "build", "--target", "imagedecoder", "--parallel", "2")
     binary = root / "build/imagedecoder"
+    linkage = run("ldd", binary, capture=True, timeout=30)
+    (evidence / "IMAGE-HOST-LINKAGE.txt").write_text(linkage)
+    require(not any(lib in linkage for lib in
+                    ("libjpeg.so", "libpng", "libwebp", "libheif.so",
+                     "libjxl.so", "libde265.so", "libdav1d.so", "liblcms2.so", "libz.so")),
+            "Host regression accidentally linked distribution codec libraries")
     env = dict(os.environ, ASAN_OPTIONS="detect_leaks=1:halt_on_error=1",
                UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
     proc = subprocess.run([str(binary), str(root / "fixtures")], env=env, text=True,
