@@ -10,6 +10,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -209,11 +210,10 @@ class MainActivity : BaseActivity() {
                     this@MainActivity.navigator = navigator
 
                     if (isLaunch) {
-                        // Set start screen
-                        handleIntentAction(intent, navigator)
-
-                        // Reset Incognito Mode on relaunch
-                        preferences.incognitoMode().set(false)
+                        ready = completeInitialLaunch(
+                            handleIntent = { handleIntentAction(intent, navigator) },
+                            resetIncognito = { preferences.incognitoMode().set(false) },
+                        )
                     }
                 }
                 LaunchedEffect(navigator.lastItem) {
@@ -314,10 +314,9 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        val startTime = System.currentTimeMillis()
+        val startTime = SystemClock.uptimeMillis()
         splashScreen?.setKeepOnScreenCondition {
-            val elapsed = System.currentTimeMillis() - startTime
-            elapsed <= SPLASH_MIN_DURATION || !ready && elapsed <= SPLASH_MAX_DURATION
+            shouldKeepLaunchSplash(ready, SystemClock.uptimeMillis() - startTime)
         }
         setSplashScreenExitAnimation(splashScreen)
 
@@ -662,6 +661,4 @@ class MainActivity : BaseActivity() {
 }
 
 // Splash screen
-private const val SPLASH_MIN_DURATION = 500 // ms
-private const val SPLASH_MAX_DURATION = 5000 // ms
 private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms

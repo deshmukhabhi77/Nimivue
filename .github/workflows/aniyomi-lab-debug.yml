@@ -6,6 +6,7 @@ on:
     branches:
       - experiment-ui
       - experiment-13.1-stability
+      - experiment-13.2-startup
     paths-ignore:
       - 'docs/**'
       - 'scripts/**'
@@ -26,7 +27,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/experiment-ui' || github.ref == 'refs/heads/experiment-13.1-stability'
+    if: github.ref == 'refs/heads/experiment-ui' || github.ref == 'refs/heads/experiment-13.1-stability' || github.ref == 'refs/heads/experiment-13.2-startup'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
 
@@ -58,12 +59,16 @@ jobs:
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b # v4.3.0
 
       - name: Validate experiment regression tests before building
-        if: github.ref == 'refs/heads/experiment-13.1-stability'
+        if: github.ref == 'refs/heads/experiment-13.1-stability' || github.ref == 'refs/heads/experiment-13.2-startup'
         run: |
           set -euo pipefail
           test "$GITHUB_RUN_NUMBER" -gt 15
+          if [ "$GITHUB_REF" = "refs/heads/experiment-13.2-startup" ]; then
+            test "$GITHUB_RUN_NUMBER" -gt 17
+          fi
           ./gradlew spotlessCheck :app:testReleaseUnitTest -Pnimivue-version-code="$((1000 + GITHUB_RUN_NUMBER))" --no-daemon --stacktrace
           python3 - <<'PY'
+          import os
           import pathlib
           import xml.etree.ElementTree as ET
           report = pathlib.Path("app/build/test-results/testReleaseUnitTest/TEST-eu.kanade.tachiyomi.ui.library.anime.AnimeDiscoveryLoadOutcomeTest.xml")
@@ -71,6 +76,12 @@ jobs:
           assert int(root.attrib["tests"]) == 6, "Expected all six discovery regression tests"
           assert all(int(root.attrib.get(key, "0")) == 0 for key in ("failures", "errors", "skipped"))
           print("All six discovery regression tests executed successfully.")
+          if os.environ["GITHUB_REF"] == "refs/heads/experiment-13.2-startup":
+              report = report.parent / "TEST-eu.kanade.tachiyomi.ui.main.LaunchSplashPolicyTest.xml"
+              root = ET.parse(report).getroot()
+              assert int(root.attrib["tests"]) == 6, "Expected all six startup regression tests"
+              assert all(int(root.attrib.get(key, "0")) == 0 for key in ("failures", "errors", "skipped"))
+              print("All six startup regression tests executed successfully.")
           PY
 
       - name: Restore beta signing key when configured
