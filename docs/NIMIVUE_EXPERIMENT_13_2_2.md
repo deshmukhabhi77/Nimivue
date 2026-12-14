@@ -53,3 +53,42 @@ No dependency/native-library/signing configuration, production workflow, main br
 or prior beta branch is changed. These targeted repairs do not constitute native
 security clearance or Android device/runtime validation. CI results must be assessed
 from the exact resulting commit and Actions run before claiming a completed build.
+
+## Verified Beta #20 result
+
+Source commit: `40269b0eb6eba8ab022d4435ff79bdae60f9e5aa`.
+[Actions run 49343710390](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49343710390)
+and job `151845668921` completed successfully.
+
+- Baseline ancestry and the exact repair-file allowlist passed.
+- All 18 retry-classification/Bash behavior test methods executed and passed.
+- Spotless and all 29 application JVM tests across six suites passed, with zero
+  failures, errors or skipped tests. The required 6 + 6 + 4 targeted cases passed.
+  The app test task executed in the fresh workspace with task-output caching disabled.
+- The optimized universal, ARM64, ARMv7, x86 and x86_64 beta APKs built successfully.
+- Package identity, non-debuggable status, APK signatures, consistent certificates
+  across architectures and checksum generation passed.
+- The existing beta keystore was not configured, so this run used temporary beta
+  signing. Production signing configuration and release approval were not changed.
+- Main, Beta #17/13.1 and Beta #19/13.2 branch heads remained unchanged.
+
+### Downloadable evidence
+
+- [ARM64 beta bundle](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49343710390/artifacts/16785713593)
+  (artifact 16785713593, 42,812,721-byte ZIP; archive SHA-256
+  `eb4a6007df16daa631c9fb757c76eab83056d846ffbce688331dbfc940b5d32b`).
+- [All architectures](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49343710390/artifacts/16787782500)
+  (artifact 16787782500; archive SHA-256
+  `43fccd2bcd8346f0a6bb536797eb7a161ca335af899a44f862263b061a7d07f7`).
+- [JUnit reports](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49343710390/artifacts/16788192892)
+  (artifact 16788192892; archive SHA-256
+  `badd636701ba5f2d7130a7958daa3df6d96543b11c98936f57a50fd2eb657dde`).
+
+The archive digests above identify the uploaded ZIPs. Per-APK digests and the
+actual signing certificate are supplied inside the bundles in SHA256SUMS.txt
+and SIGNING.txt. Artifact retention ends 28 December 2026.
+
+No production release or merge was performed. Device behavior, playback and
+update installation over an older temporary-key beta remain unverified.
+This results-only documentation update does not change the validated application
+source or trigger a redundant APK rebuild.
