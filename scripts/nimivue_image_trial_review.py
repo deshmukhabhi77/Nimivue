@@ -17,8 +17,9 @@ from nimivue_16k_candidates import INPUTS, NDK
 from nimivue_native_integration import symbols
 
 LIB = "libimagedecoder.so"
-BASELINE_ARCHIVE_SHA = "a09993c5bd2374d8bcb16639a0ade9091ac2a4e9f013d025f9313e1f1ae5ad02"
-BASELINE_ABI_SHA = "740dcc7605bd3362c5aa1b4238a161a615980d3c4312e31d39a639f94cd9e0ff"
+BASELINE_ARCHIVE_SHA = "5c72a2e5eff8d36056574f857fc8e25d01ddb1d3ab8e28f431bf590ef007285a"
+BASELINE_ABI_SHA = "4b07cf9e7dbb1df66a2f24aafa00f848050cd1475ce21c23ba9213a408e11cfd"
+BASELINE_COMPARISON_SHA = "837a7c9e1890e292737332ee2e19d50cd6c3f9c3e2e7d450bd46afcfe07399b0"
 STREAM_SYMBOLS = set("""
 _ZNSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEED0Ev
 _ZNSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEED2Ev
@@ -82,6 +83,12 @@ def complete_symbols(path):
 def compare(work, evidence, previous_archive, hybrid_archive):
     prev = historical(previous_archive, BASELINE_ARCHIVE_SHA,
                       "CANDIDATE-ABI-16K.json", BASELINE_ABI_SHA)
+    recovery = historical(previous_archive, BASELINE_ARCHIVE_SHA,
+                          "IMAGE-TRIAL-COMPARISON.json", BASELINE_COMPARISON_SHA)
+    require(recovery["targeted_stream_abi_passed"] is True and
+            set(recovery["stream_symbols_restored"]) == STREAM_SYMBOLS and
+            recovery["current_missing_exports"] == 880 and
+            recovery["release_approved"] is False, "Unexpected 12.2.1 recovery evidence")
     h = historical(hybrid_archive, HYBRID_ARCHIVE_SHA,
                    "QUICKJS-HYBRID-INTEGRATION.json", HYBRID_REPORT_SHA)
     require(h["status"] == "two_component_unsigned_trial_verified" and
@@ -107,7 +114,7 @@ def compare(work, evidence, previous_archive, hybrid_archive):
     missing = set(row["missing_exports"])
     old_exports = symbols(TOOL, original, True)
     new_exports = symbols(TOOL, candidate, True)
-    require(len(old_missing) == 885 and STREAM_SYMBOLS <= old_missing and
+    require(len(old_missing) == 880 and not STREAM_SYMBOLS & old_missing and
             len(old_exports) == old["prior_export_count"] ==
             row["prior_export_count"] == 4147 and
             missing == old_exports - new_exports, "Unexpected image symbol inventory")
@@ -155,8 +162,11 @@ def compare(work, evidence, previous_archive, hybrid_archive):
         "original_exports": 4147, "previous_missing_exports": len(old_missing),
         "current_missing_exports": len(missing), "delta": delta,
         "stream_symbols_restored": sorted(STREAM_SYMBOLS - missing),
+        "stream_symbols_preserved_from_12_2_1": sorted(STREAM_SYMBOLS & new_exports),
         "stream_symbols_still_missing": sorted(STREAM_SYMBOLS & missing),
         "targeted_stream_abi_passed": STREAM_SYMBOLS <= new_exports and not delta["newly_missing"],
+        "previous_candidate_sha256": old["candidate_sha256"],
+        "previous_candidate_digest_matches": old["candidate_sha256"] == candidate_sha,
         "missing_export_families": dict(collections.Counter(family(x) for x in missing)),
         "linked_but_not_exported": sorted(linked), "static_archive_only": dict(providers),
         "absent_from_current_symbols_and_archives": sorted(absent),
