@@ -20,7 +20,8 @@ HTTP = re.compile(r"Could not (?:GET|HEAD) 'https://[^'\r\n]+'.*Received status 
 HARD = re.compile(
     r"dependency verification failed|checksum verification failed|checksum mismatch|"
     r"hash mismatch|signature verification failed|artifact integrity|"
-    r"compilation failed|compilation error|format violations|"
+    r"compilation failed|compilation error|could not compile initialization script|"
+    r"startup failed|token recognition error|format violations|"
     r"spotless\w*.*formatting violations|assertionerror|"
     r"received status code (?:401|403)\b", re.I
 )
@@ -40,6 +41,7 @@ def selected = allowed[System.getenv("NIMIVUE_GRADLE_CENTRAL_ORIGIN")]
 if (selected == null) {
     throw new GradleException("Unrecognized Nimivue Maven Central endpoint")
 }
+def selectedHost = new java.net.URI(selected).host
 def central = { repo ->
     if (repo instanceof MavenArtifactRepository && repo.url != null) {
         def url = repo.url
@@ -47,7 +49,9 @@ def central = { repo ->
             (url.host in ["repo.maven.apache.org", "repo1.maven.org"]) &&
             (url.path in ["/maven2", "/maven2/"]) &&
             url.userInfo == null && url.query == null && url.fragment == null) {
-            if (url.toString().replaceAll("/+$", "") != selected.replaceAll("/+$", "")) {
+            // Both paths above are valid Central paths; compare parsed hosts.
+            // Avoid regex/GString interpolation and redundant repository mutation.
+            if (url.host != selectedHost) {
                 repo.setUrl(selected)
             }
         }
@@ -162,6 +166,92 @@ def main(stage, args):
         return code
 
 
+def smoke_test():
+    """Exercise the actual init script in Gradle 8.13, offline, on both routes."""
+    wrapper = Path("./gradlew").resolve()
+    if not wrapper.is_file():
+        raise SystemExit("Run the initialization smoke test from the repository root")
+    evidence = Path(os.environ["NIMIVUE_GRADLE_RECOVERY_EVIDENCE"]).resolve()
+    evidence.mkdir(parents=True, exist_ok=True)
+    results = []
+    # A dependency-free build checks real settings callbacks and repository
+    # configuration without needing Maven, Android SDK or project plugins.
+    with tempfile.TemporaryDirectory(prefix="nimivue-gradle-smoke-") as tmp:
+        root = Path(tmp)
+        init = root / "central.init.gradle"
+        init.write_text(INIT)
+        fixture = root / "fixture"
+        fixture.mkdir()
+        (fixture / "settings.gradle").write_text('''
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+        maven { name = "FixtureJitPack"; url = uri("https://www.jitpack.io") }
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+        google()
+        maven { name = "FixtureLocal"; url = uri(new File(settingsDir, "mirror")) }
+    }
+}
+rootProject.name = "nimivue-recovery-smoke"
+def expected = System.getenv("NIMIVUE_GRADLE_CENTRAL_ORIGIN") == "alternate" ?
+    "repo1.maven.org" : "repo.maven.apache.org"
+def centralHosts = { rs ->
+    rs.findAll { it.hasProperty("url") && (it.url.host in ["repo.maven.apache.org", "repo1.maven.org"]) }
+      .collect { it.url.host }
+}
+assert pluginManagement.repositories.findByName("NimivueDirectCentralGson").url.host == expected
+assert centralHosts(pluginManagement.repositories).size() == 2
+assert centralHosts(pluginManagement.repositories).every { it == expected }
+assert centralHosts(dependencyResolutionManagement.repositories) == [expected]
+assert pluginManagement.repositories.findByName("FixtureJitPack").url.host == "www.jitpack.io"
+assert dependencyResolutionManagement.repositories.findByName("FixtureLocal").url.scheme == "file"
+assert pluginManagement.repositories.any { it.hasProperty("url") && it.url.host == "plugins.gradle.org" }
+''')
+        (fixture / "build.gradle").write_text('''
+repositories { mavenCentral() }
+tasks.register("verifyRecovery") {
+    doLast {
+        def expected = System.getenv("NIMIVUE_GRADLE_CENTRAL_ORIGIN") == "alternate" ?
+            "repo1.maven.org" : "repo.maven.apache.org"
+        assert project.repositories.findByName("MavenRepo").url.host == expected
+        println("NIMIVUE_GRADLE_INIT_SMOKE_OK")
+    }
+}
+''')
+        # The real buildSrc has no explicit pluginManagement block. Check
+        # that adding our filtered repository preserves the default portal.
+        buildsrc = fixture / "buildSrc"
+        buildsrc.mkdir()
+        (buildsrc / "settings.gradle").write_text('''
+rootProject.name = "nimivue-buildsrc-smoke"
+assert pluginManagement.repositories.findByName("NimivueDirectCentralGson") != null
+assert pluginManagement.repositories.any { it.hasProperty("url") && it.url.host == "plugins.gradle.org" }
+''')
+        (buildsrc / "build.gradle").write_text('repositories { mavenCentral() }\n')
+        for origin in ORIGINS:
+            print("Testing real Gradle initialization:", origin, flush=True)
+            env = dict(os.environ, NIMIVUE_GRADLE_CENTRAL_ORIGIN=origin)
+            completed = subprocess.run(
+                [str(wrapper), "--project-dir", str(fixture), "--init-script", str(init),
+                 "--offline", "--no-daemon", "--console=plain", "verifyRecovery"],
+                env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, encoding="utf-8", errors="replace", timeout=300)
+            print(completed.stdout, end="", flush=True)
+            (evidence / ("init-smoke-" + origin + ".log")).write_text(completed.stdout)
+            passed = completed.returncode == 0 and "NIMIVUE_GRADLE_INIT_SMOKE_OK" in completed.stdout
+            results.append({"origin": origin, "passed": passed, "exit_code": completed.returncode})
+            (evidence / "init-smoke.json").write_text(json.dumps(results, indent=2) + "\n")
+            if not passed:
+                raise SystemExit("Real Gradle initialization failed on " + origin)
+    print("Both Gradle initialization routes passed the offline fixture.")
+
+
 class Tests(unittest.TestCase):
     rate = ("Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/"
             "gson/2.10.1/gson-2.10.1.pom'. Received status code 429 from server: Too Many Requests")
@@ -204,6 +294,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(waits, list(DELAYS))
         self.assertFalse(events[-1]["retry"])
 
+    def test_init_compile_error_not_retried(self):
+        self.assertFalse(retry_decision(self.rate + "\nCould not compile initialization script", 30)[0])
+
     def test_no_retry_on_build_failure(self):
         events, waits = [], []
         result = execute(["help"], "primary", lambda a, o: (1, "Compilation failed"),
@@ -216,5 +309,7 @@ class Tests(unittest.TestCase):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         unittest.main(argv=[sys.argv[0]])
+    elif sys.argv[1:] == ["--smoke-test"]:
+        smoke_test()
     else:
         raise SystemExit(main(sys.argv[1], sys.argv[2:]))
