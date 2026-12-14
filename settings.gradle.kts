@@ -55,6 +55,32 @@ dependencyResolutionManagement {
                 }
             }
         }
+        // Experiment 12.1: QuickJS trial only, alongside the verified SQLite mirror.
+        providers.gradleProperty("nimivue-hybrid-quickjs-repo").orNull?.let { path ->
+            require(providers.gradleProperty("nimivue-hybrid-arm64").orNull == "true") {
+                "QuickJS hybrid requires explicit ARM64 experiment mode."
+            }
+            require(providers.gradleProperty("nimivue-hybrid-sqlite-repo").isPresent) {
+                "QuickJS trial must preserve the SQLite hybrid."
+            }
+            require(!providers.gradleProperty("nimivue-native-probe-repo").isPresent) {
+                "Do not combine independent native integration experiments."
+            }
+            exclusiveContent {
+                forRepository {
+                    maven {
+                        url = uri(path)
+                        metadataSources {
+                            mavenPom()
+                            ignoreGradleMetadataRedirection()
+                        }
+                    }
+                }
+                filter {
+                    includeModule("app.cash.quickjs", "quickjs-android")
+                }
+            }
+        }
         // Opt-in local mirror for the isolated ARM64 native integration only.
         providers.gradleProperty("nimivue-native-probe-repo").orNull?.let { path ->
             exclusiveContent {
