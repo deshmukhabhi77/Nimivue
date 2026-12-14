@@ -15,6 +15,7 @@ import zipfile
 
 from nimivue_16k_candidates import INPUTS, NDK
 from nimivue_native_integration import symbols
+from nimivue_image_lcms_abi import NAMES as LCMS_FUNCTIONS, INTERNAL as LCMS_HEADER
 
 LIB = "libimagedecoder.so"
 BASELINE_ARCHIVE_SHA = "5c72a2e5eff8d36056574f857fc8e25d01ddb1d3ab8e28f431bf590ef007285a"
@@ -149,6 +150,11 @@ def compare(work, evidence, previous_archive, hybrid_archive):
             providers[name].append(str(archive.relative_to(work.resolve())))
     absent = unresolved - providers.keys()
     delta = changes(old_missing, missing)
+    lcms = load(evidence / "LCMS-ABI.json")
+    require(lcms["candidate_sha256"] == candidate_sha and
+            lcms["patched_header_sha256"] == sha((work / "src/lcms2" / LCMS_HEADER).read_bytes()) and
+            lcms["restored_functions"] == delta["restored"] == sorted(LCMS_FUNCTIONS),
+            "Little CMS recovery differs from the actual historical export comparison")
     sources = load(evidence / "SOURCE-SECURITY-REVIEW.json")
     advisories = {entry["name"]: entry.get("advisories", []) for entry in sources.get("sources", [])
                   if entry.get("advisories")}

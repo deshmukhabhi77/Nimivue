@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - experiment-12.2.2-image-linker-validation
+      - fix/nimivue-12.2.2-lcms-linker
     paths:
       - '.github/workflows/nimivue-image-hybrid.yml'
       - 'scripts/**'
@@ -19,7 +20,7 @@ concurrency:
 
 jobs:
   image-native:
-    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-12.2.2-image-linker-validation'
+    if: github.repository == 'deshmukhabhi77/Nimivue' && (github.ref == 'refs/heads/experiment-12.2.2-image-linker-validation' || github.ref == 'refs/heads/fix/nimivue-12.2.2-lcms-linker')
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -72,6 +73,7 @@ jobs:
           python3 scripts/nimivue_resilient_download.py --self-test
           python3 scripts/nimivue_abi_consumer_audit.py --self-test
           python3 scripts/nimivue_image_trial_review.py --self-test
+          python3 scripts/nimivue_image_lcms_abi.py --self-test
           python3 scripts/nimivue_image_adapter_fixes.py nimivue-image-evidence
 
       - name: Set up Java 17
@@ -107,6 +109,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/nimivue_16k_candidates.py build image "$RUNNER_TEMP/nimivue-image" "$(realpath nimivue-image-evidence)" 2>&1 | tee nimivue-image-evidence/BUILD.log
+
+      - name: Verify Little CMS declarations and relink only reviewed ARM64 functions
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_image_lcms_abi.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence 2>&1 | tee nimivue-image-evidence/LCMS-RELINK.log
 
       - name: Require every original dynamic export and 16 KB ELF load segment
         run: python3 scripts/nimivue_16k_candidates.py verify image "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence
