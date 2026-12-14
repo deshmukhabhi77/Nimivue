@@ -163,7 +163,71 @@ static void entropy() {
     assert(estimate.getFracBits() > 0);
 }
 
+#include "libde265/legacy-state.h"
+#include <cstring>
+
+// Exercise base and complete constructor/destructor variants.
+template<class T> struct Child : T { using T::T; };
+static void state() {
+    Child<de265_progress_lock> derived;
+    de265_progress_lock lock;
+    de265_thread thread;
+    assert(de265_thread_create(&thread, [](void* arg) -> void* {
+        auto* gate = static_cast<de265_progress_lock*>(arg);
+        gate->wait_for_progress(2);
+        gate->increase_progress(1);
+        return nullptr;
+    }, &lock) == 0);
+    lock.set_progress(2);
+    lock.wait_for_progress(3);
+    lock.set_progress(1);
+    de265_thread_join(thread);
+    assert(lock.get_progress() == 3 && derived.get_progress() == 0);
+
+    Child<error_queue> child_queue;
+    error_queue queue;
+    for (int i = 0; i < 2; ++i)
+        queue.add_warning(DE265_WARNING_SPS_HEADER_INVALID, true);
+    assert(queue.get_warning() == DE265_WARNING_SPS_HEADER_INVALID);
+    assert(queue.get_warning() == DE265_OK && child_queue.get_warning() == DE265_OK);
+    for (int i = 0; i <= MAX_WARNINGS; ++i)
+        queue.add_warning(DE265_WARNING_SPS_HEADER_INVALID, false);
+    for (int i = 1; i < MAX_WARNINGS; ++i)
+        assert(queue.get_warning() == DE265_WARNING_SPS_HEADER_INVALID);
+    assert(queue.get_warning() == DE265_WARNING_WARNING_BUFFER_FULL);
+
+    raw_hash_data rows(2, 3);
+    Child<raw_hash_data> child_rows(2, 3);
+    uint8_t samples[12] = {1,2,3,4,5,6,7,8,9,10,11,12};
+    auto bytes = rows.prepare_8bit(samples, 1);
+    auto words = child_rows.prepare_16bit(samples, 1);
+    assert(bytes.data == samples+3 && bytes.len == 2);
+    assert(words.len == 4 && !std::memcmp(words.data, samples+6, 4));
+
+    Child<NAL_unit> child_unit;
+    NAL_unit unit;
+    uint8_t packet[] = {0x42,1,0,0,3,3,0,0,3,2};
+    assert(unit.resize(4) && unit.set_data(packet, 4) && unit.append(packet+4, 6));
+    unit.remove_stuffing_bytes();
+    assert(unit.size() == 8 && unit.data()[4] == 3 && unit.data()[7] == 2);
+    assert(unit.num_skipped_bytes() == 2 && unit.num_skipped_bytes_before(3, 2) == 1);
+    child_unit.insert_skipped_byte(2);
+    assert(child_unit.num_skipped_bytes() == 1);
+    bitreader reader;
+    bitreader_init(&reader, unit.data(), unit.size());
+    unit.header.read(&reader);
+    assert(unit.header.nal_unit_type == 33 && unit.header.nuh_temporal_id == 0);
+    CABAC_encoder_bitstream output;
+    output.reset();
+    unit.header.write(output);
+    output.flush_VLC();
+    assert(output.size() == 2 && !std::memcmp(output.data(), packet, 2));
+    unit.clear();
+    assert(unit.size() == 0 && unit.num_skipped_bytes() == 0 && !unit.header.nal_unit_type);
+}
+
 int main() {
+    state();
     entropy();
     bits();
     threads();

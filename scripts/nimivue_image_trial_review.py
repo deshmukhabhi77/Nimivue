@@ -177,7 +177,7 @@ def compare(work, evidence, previous_archive, hybrid_archive):
             codecs["restored"] == sorted(wanted) and
             codecs["tests"]["host_asan_ubsan_passed"] is True and
             codecs["tests"]["jpeg"]["arm64_prototypes"] == sorted(groups["jpeg_compat"]) and
-            codecs["tests"]["arm64_imports"] == sorted(groups["compat"]) and
+            codecs["tests"]["arm64_imports"] == sorted(groups["compat"] | groups["hevc_state"]) and
             lcms["patched_header_sha256"] == sha((work / "src/lcms2" / LCMS_HEADER).read_bytes()) and
             lcms["restored_functions"] == sorted(LCMS_FUNCTIONS) and
             delta["restored"] == sorted(LCMS_FUNCTIONS | wanted),

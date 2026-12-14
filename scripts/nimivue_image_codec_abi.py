@@ -35,7 +35,8 @@ def inventory():
     require({k: len(v) for k, v in groups.items()} ==
             {"libde265": 117, "libjpeg": 53, "lcms": 2, "compat": 46, "jpeg_compat": 53,
              "cabac": 42, "cabac_inline": 22, "cabac_rtti": 12,
-             "lcms_data": 15, "lcms_plugins": 47, "hevc_pixels": 8, "hevc_tables": 3}, "Incorrect codec inventory")
+             "lcms_data": 15, "lcms_plugins": 47, "hevc_pixels": 8, "hevc_tables": 3,
+             "hevc_state": 31}, "Incorrect codec inventory")
     names = [s for group in groups.values() for s in group]
     require(len(set(names)) == len(names) and all(re.fullmatch(r"\w+", s, re.ASCII) for s in names),
             "Duplicate or invalid codec symbol")
@@ -156,6 +157,10 @@ def private_jpeg_dispatch(archive, expected):
     collisions = sorted(n for n in expected if n.startswith(
         ("jsimd_h1v", "jsimd_h2v", "jsimd_idct_", "jsimd_huff_encode_one_block_neon")))
     require(len(collisions) == 14, "Unexpected JPEG dispatch surface")
+    return private_symbols(archive, collisions)
+
+
+def private_symbols(archive, collisions):
     mapping = {name: "nimivue_" + name for name in collisions}
     output = archive.with_name("private.a")
     reverse = archive.with_name("roundtrip.a")
@@ -163,7 +168,7 @@ def private_jpeg_dispatch(archive, expected):
                               (output, reverse, [(b, a) for a, b in mapping.items()])):
         flags = ["--redefine-sym=" + a + "=" + b for a, b in renames]
         run(TOOL / "llvm-objcopy", *flags, src, dst)
-    require(hash_file(archive) == hash_file(reverse), "JPEG archive rename is not reversible")
+    require(hash_file(archive) == hash_file(reverse), "Codec archive rename is not reversible")
 
     def globals_by_member(path):
         lines = run(TOOL / "llvm-nm", "-g", "--no-sort", "--format=posix", path, capture=True)
@@ -171,10 +176,10 @@ def private_jpeg_dispatch(archive, expected):
 
     before = globals_by_member(archive)
     require(sorted(row[0] for row in before if len(row) > 1 and row[1] == "T"
-                   and row[0] in mapping) == collisions, "Missing private JPEG definitions")
-    require(all(row[0] not in mapping.values() for row in before), "JPEG name collision")
+                   and row[0] in mapping) == collisions, "Missing private codec definitions")
+    require(all(row[0] not in mapping.values() for row in before), "Private codec name collision")
     renamed = [[mapping.get(name, name), *rest] for name, *rest in before]
-    require(renamed == globals_by_member(output), "JPEG internal references changed unexpectedly")
+    require(renamed == globals_by_member(output), "Codec internal references changed unexpectedly")
     return output, mapping
 
 
@@ -252,8 +257,25 @@ def probe(work, root, expected):
              "threads.h": "2c743bcd66c6c7794cc450301ec38fee7c73aba8",
              "bitstream.h": "3100b431b73d2abefed670a5910db3b3ae03e367",
              "fallback-motion.h": "353ff772c5f5a43f281fb6fec295a962c4bb78fa"}
+    blobs.update({"nal.h": "2bd85db1fd3b5e905898ab422a512aa3c8a1c0f7",
+                  "nal-parser.h": "a63a7fd36511f035dc4610a61d5953da89bf5871",
+                  "sei.cc": "978f7fb7f17e511f7f81506284e230a526d45079",
+                  "decctx.h": "b2b63dea280da65ee67748cbd41981c6b27bb58f"})
     headers = root / "client/libde265"
     fetch_headers(src, old, blobs, headers, "libde265/")
+    # Extract declarations only. In particular never compile the 1.0.9
+    # parser, motion code or decoder as part of the current image.
+    declarations = ['#define LIBDE265_CHECK_RESULT [[nodiscard]]', '#include "libde265/de265.h"', '#include "libde265/threads.h"',
+                    '#include "libde265/nal.h"', '#include <vector>']
+    for file, cls in (("nal-parser.h", "NAL_unit"), ("sei.cc", "raw_hash_data"),
+                      ("decctx.h", "error_queue")):
+        text = (headers / file).read_text()
+        if cls == "error_queue":
+            require("#define MAX_WARNINGS 20" in text, "Changed historical warning queue")
+            declarations.append("#define MAX_WARNINGS 20")
+        start = text.index("class " + cls + (" {" if cls == "NAL_unit" else "\n{"))
+        declarations.append(text[start:text.index("\n};", start) + 3])
+    (headers / "legacy-state.h").write_text("\n".join(declarations) + "\n")
     client = ["-std=c++17", "-I", headers.parent, "-I", work / "libde265-build",
               "-c", HERE / "nimivue_image_hevc_test.cpp", "-o"]
     arm = root / "consumer.o"
@@ -261,8 +283,8 @@ def probe(work, root, expected):
     imports = run(TOOL / "llvm-nm", "-u", "--format=posix", arm, capture=True)
     require(expected <= {line.split()[0] for line in imports.splitlines()},
             "Historical ARM64 caller does not reference every adapter")
-    constructor = HERE / "nimivue_image_context_ctor.cpp"
-    ctor_flags = ["-I", headers.parent, "-I", work / "libde265-build", "-c", constructor, "-o"]
+    constructor = HERE / "nimivue_image_hevc_state.cpp"
+    ctor_flags = ["-fvisibility-inlines-hidden", "-fno-exceptions", "-I", headers.parent, "-I", work / "libde265-build", "-c", constructor, "-o"]
     run(TOOL / "aarch64-linux-android21-clang++", "-std=c++17", "-fPIC", "-O2",
         *ctor_flags, root / "table.o")
     flags = ["-O1", "-g", "-fno-omit-frame-pointer", "-fno-pie", "-fsanitize=address,undefined"]
@@ -309,7 +331,7 @@ def main(work, evidence):
     for codec, revision in PINS.items():
         require(SOURCES[codec][1] == revision == run("git", "-C", work / "src" / codec,
                 "rev-parse", "HEAD", capture=True).strip(), "Codec pin changed: " + codec)
-    tests = probe(work, root, groups["compat"])
+    tests = probe(work, root, groups["compat"] | groups["hevc_state"])
     jpeg, tests["jpeg"] = jpeg_probe(work, root, groups["jpeg_compat"])
     prefix = work / "image-static-prefix/lib"
     inputs = {"libde265": prefix / "libde265.a", "libjpeg": prefix / "libjpeg.a",
@@ -319,7 +341,14 @@ def main(work, evidence):
     selected["libde265"] = (groups["libde265"] | groups["cabac"] | groups["cabac_inline"] |
                              groups["cabac_rtti"] | groups["hevc_pixels"] | groups["hevc_tables"])
     archives = {src: restore(src, root / key, selected[key], groups) for key, src in inputs.items()}
-    tests["pixels"] = pixel_runtime(root, archives[inputs["libde265"]],
+    # Isolate the modern methods whose C++ names survived a layout change.
+    current = inputs["libde265"]
+    new_adapters = ("_ZN11error_queueC", "_ZN13raw_hash_dataC", "_ZN8NAL_unitC",
+                    "_ZN8NAL_unit5clear", "_ZN8NAL_unit19insert", "_ZNK8NAL_unit24num")
+    overlaps = sorted(n for n in groups["hevc_state"] if not n.startswith(new_adapters))
+    require(len(overlaps) == 22, "Unexpected HEVC state collisions")
+    archives[current], tests["private_state"] = private_symbols(archives[current], overlaps)
+    tests["pixels"] = pixel_runtime(root, archives[current],
                                     groups["hevc_pixels"] | groups["hevc_tables"])
     src = inputs["libjpeg"]
     archives[src], tests["jpeg"]["private_dispatch"] = private_jpeg_dispatch(
@@ -333,9 +362,18 @@ def main(work, evidence):
         "-o", adapter)
     exported = set()
     for obj in (adapter, root / "table.o"):
-        out = run(TOOL / "llvm-nm", "-g", "--defined-only", "--format=posix", obj, capture=True)
-        exported.update(row.split()[0] for row in out.splitlines())
-    require(exported == groups["compat"], "Adapter exports differ")
+        out = run(TOOL / "llvm-readelf", "--symbols", "--wide", obj, capture=True)
+        for row in out.splitlines():
+            f = row.split()
+            if len(f) < 8 or not f[6].isdigit() or f[4] == "LOCAL":
+                continue
+            if f[4:6] == ["WEAK", "HIDDEN"] and "__throw_" in f[7]:
+                continue  # Inline libc++ allocation helpers in the caller's vector.
+            require(f[3] == "FUNC" and f[4] in ("GLOBAL", "WEAK") and f[5] == "DEFAULT",
+                    "Unexpected adapter symbol: " + f[7])
+            exported.add(f[7])
+    expected = groups["compat"] | groups["hevc_state"]
+    require(exported == expected, "Adapter exports differ: " + str(sorted(exported ^ expected)))
     rebuilt = root / LIB
     cmd = link_command(build, archives, [adapter, jpeg, root / "table.o"], rebuilt, wanted)
     subprocess.run(cmd, check=True, cwd=build, timeout=180)

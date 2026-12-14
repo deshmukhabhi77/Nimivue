@@ -358,6 +358,38 @@ def test_cases(binary, fixture_dir, evidence):
     print("IMAGE_HOST_CODEC_CHECKS=" + str(sum(row["passed"] for row in rows)) + "/23", flush=True)
     return rows
 
+def test_codec_paths(root, src, evidence):
+    # Reuse the pinned Linux archives. Only the extra client is instrumented.
+    source = Path(__file__).resolve().with_name("nimivue_image_paths.cpp")
+    build, prefix = root / "build", root / "prefix"
+    heif, jxl = build / "libheif/build", build / "libjxl/build"
+    inputs = [heif / "libheif/libheif.a", jxl / "lib/libjxl_dec.a",
+              jxl / "third_party/brotli/libbrotlidec.a", jxl / "third_party/brotli/libbrotlicommon.a",
+              jxl / "third_party/highway/libhwy.a", prefix / "lib/libde265.a",
+              prefix / "lib/libdav1d.a", prefix / "lib/libz.a"]
+    binary = root / "codec-paths"
+    run("clang++", "-std=c++17", "-O1", "-fno-pie", "-no-pie", "-fno-omit-frame-pointer",
+        "-fsanitize=address,undefined", "-I", src / "libheif/libheif/api", "-I", heif,
+        "-I", jxl / "lib/include", "-I", prefix / "include", source, *inputs,
+        "-pthread", "-lm", "-o", binary)
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        media = [source.parent / "image_fixtures" / name for name in ("alpha.jxl", "square.hevc")]
+        media.append(root / "fixtures/image.jxl")
+        for path in media:
+            shutil.copyfile(path, Path(tmp) / path.name)
+        out = subprocess.run([binary], check=True, cwd=tmp, timeout=60, env=sanitizer_env(),
+                             stdout=subprocess.PIPE, text=True).stdout
+    print(out, end="")
+    require(out.count("matched 6 frames") == 2 and out.count("pass offset") == 3 and
+            out.count("pass alpha=") == 16 and out.strip().endswith("CODEC_PATHS_OK"),
+            "Incomplete codec regression coverage")
+    report = {"passed": True, "checks": 21, "results": out.splitlines(),
+              "client_sha256": hash_file(source), "release_approved": False,
+              "inputs": {p.name: hash_file(p) for p in [*media, *inputs]},
+              "scope": "Ordinary synthetic Linux codec tests only. No advisory waiver."}
+    (evidence / "IMAGE-CODEC-PATHS.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
 def main(work, evidence, fixture_archive):
     work, evidence = work.resolve(), evidence.resolve()
     src = work / "src"
@@ -449,6 +481,7 @@ def main(work, evidence, fixture_archive):
     }
     (evidence / "IMAGE-HOST-DECODE.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     require(ok, "Host image runtime checks failed")
+    test_codec_paths(root, src, evidence)
 
 
 if __name__ == "__main__":

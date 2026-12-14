@@ -184,3 +184,24 @@ test runtime. Protected visibility keeps local references bound to the
 codec for the data objects and both residual function pointers. The tests
 do not establish Android device behavior. The complete export and raw
 source gates remain required.
+
+## Caller-owned HEVC objects and source-review tests
+
+A further 31 entry points handle historical progress locks, warnings, hash
+rows, NAL headers and NAL units. The client and compatibility code use
+declarations from the pinned 1.0.9 files. The archive isolates 22 colliding
+modern definitions and their internal references. A reverse rename must
+recreate the input archive byte for byte. Modern decoder objects must stay
+within the modern decoder. The legacy progress reset remains a caller-side
+inline operation that requires quiescent workers.
+
+The Linux build runs 21 extra checks on ordinary synthetic inputs. Six
+lossless 96×64 HEVC frames of a moving square must match the expected YUV
+samples with zero and two worker threads. Three HEIF overlays must match
+their source pixels at positive, zero and cropped horizontal offsets.
+JPEG XL buffer and callback output must agree for four sample types, two
+alpha settings and two fixtures, including an associated-alpha ramp.
+The small additional fixtures are in scripts/image_fixtures. The host
+client uses the same static archives as the Linux decoder. These tests
+exercise the affected components without establishing a security disposition.
+All four raw advisory matches remain blocking.
