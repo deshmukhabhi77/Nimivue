@@ -173,7 +173,7 @@ def trial_gate(abi, scan, engine, jni, migration):
             row.get("original_sha256") == LIBS[LIB] and
             re.fullmatch(r"[0-9a-f]{64}", row.get("candidate_sha256", "")) and
             row.get("missing_exports") == [] and row.get("new_needed") == [] and
-            row.get("old_dynamic", {}).get("soname") == row.get("new_dynamic", {}).get("soname") == LIB and
+            row.get("old_dynamic", {}).get("soname") == row.get("new_dynamic", {}).get("soname") == [LIB] and
             row.get("segments") and all(x.get("passed") is True for x in row["segments"]),
             "QuickJS strict native ABI/ELF gate failed")
     sources = scan.get("sources", [])
@@ -347,6 +347,32 @@ class Tests(unittest.TestCase):
     def test_incomplete_evidence_fails_closed(self):
         with self.assertRaises(ValueError):
             trial_gate({}, {}, {}, {}, {})
+
+    def test_trial_requires_and_preserves_legacy_block(self):
+        row = {"library": LIB, "passed": True, "prior_export_count": 393,
+               "original_sha256": LIBS[LIB], "candidate_sha256": "a"*64,
+               "missing_exports": [], "new_needed": [], "segments": [{"passed": True}],
+               "old_dynamic": {"soname": [LIB]}, "new_dynamic": {"soname": [LIB]}}
+        abi = {"libraries": [row]}
+        scan = {"status": "completed_review_required", "sources": [
+            {"commit": SOURCES[key][1], "advisories": []}
+            for key in ("quickjs", "quickjs-engine")]}
+        engine = {"legacy_bytecode_fixture_compatible": False, "legacy_bytecode_test_exit": 20}
+        jni = {"behavioral_assertions_passed": True, "behavior_checks": 52,
+               "exception_lifetime_checks": 65, "jni_diagnostics_clean": True,
+               "check_jni_warning_count": 0, "original_aar_sha256": SHA,
+               "original_java_classes_sha256": "b"*64}
+        migration = {"source_recompilation_passed": True, "legacy_fixture_rejected": True,
+                     "raw_legacy_bytecode_compatible": False, "checks": 6,
+                     "jni_warning_count": 0, "java_classes_sha256": "b"*64}
+        self.assertEqual(trial_gate(abi, scan, engine, jni, migration), row)
+        with self.assertRaisesRegex(ValueError, "Legacy QuickJS bytecode"):
+            require_readiness(abi, scan, "quickjs", engine, jni)
+        for bad in (dict(migration, checks=5), dict(migration, legacy_fixture_rejected=False)):
+            with self.assertRaises(ValueError):
+                trial_gate(abi, scan, engine, jni, bad)
+        with self.assertRaises(ValueError):
+            trial_gate(abi, scan, engine, dict(jni, check_jni_warning_count=1), migration)
 
     def test_legacy_fixture_scope(self):
         self.assertIn("js.execute(old)", JAVA_FIXTURE)
