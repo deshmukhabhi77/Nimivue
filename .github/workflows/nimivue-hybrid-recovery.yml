@@ -1,9 +1,9 @@
-name: Nimivue - Experiment 12 Hybrid Recovery
+name: Nimivue - Experiment 12.1 QuickJS Hybrid
 
 on:
   push:
     branches:
-      - experiment-12-hybrid-recovery
+      - experiment-12.1-quickjs-hybrid
     paths:
       - '.github/workflows/nimivue-hybrid-recovery.yml'
       - 'scripts/**'
@@ -21,14 +21,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  sqlite-hybrid:
-    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-12-hybrid-recovery'
-    name: Compare verified beta and production; integrate SQLite only
+  quickjs-hybrid:
+    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-12.1-quickjs-hybrid'
+    name: Rebuild SQLite baseline and test QuickJS source migration
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       BETA_COMMIT: '1341c18fddd814b80db9df806ab513c64471e57a'
       PRODUCTION_PARENT: '169ccaeb010098a41bd18af92757e92f54061286'
+      SQLITE_BASELINE: '2a0645f1caf46a7e5419f2bb83b3a8600572d6a4'
       NIMIVUE_GRADLE_RECOVERY_EVIDENCE: ${{ github.workspace }}/nimivue-hybrid-evidence/gradle-recovery
       GIT_TERMINAL_PROMPT: '0'
       GIT_CONFIG_COUNT: '2'
@@ -49,6 +50,8 @@ jobs:
           mkdir -p nimivue-hybrid-evidence
           git merge-base --is-ancestor "$BETA_COMMIT" HEAD
           git merge-base --is-ancestor "$PRODUCTION_PARENT" HEAD
+          git merge-base --is-ancestor "$SQLITE_BASELINE" HEAD
+          git diff --exit-code "$SQLITE_BASELINE" HEAD -- scripts/nimivue_abi_consumer_audit.py scripts/nimivue_16k_candidates.py scripts/nimivue_hybrid_recovery.py
           git diff --name-status "$BETA_COMMIT" HEAD > nimivue-hybrid-evidence/BETA-TO-HYBRID-SOURCE.tsv
           git diff --name-status "$PRODUCTION_PARENT" HEAD > nimivue-hybrid-evidence/PRODUCTION-TO-HYBRID-SOURCE.tsv
           git diff --exit-code "$BETA_COMMIT" HEAD -- ':(glob)**/src/main/**'
@@ -67,7 +70,12 @@ jobs:
           packages: ''
 
       - name: Install pinned Android tools
-        run: sdkmanager --install "platforms;android-36" "build-tools;35.0.1" "platform-tools" "ndk;27.1.12297006" "ndk;28.2.13676358"
+        run: |
+          sdkmanager --install "platforms;android-36" "build-tools;35.0.1" "platform-tools" "ndk;27.1.12297006" "ndk;28.2.13676358" "cmake;3.22.1"
+          command -v cc
+          command -v c++
+          command -v ninja
+          command -v javac
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
@@ -86,6 +94,8 @@ jobs:
           python3 scripts/nimivue_resilient_download.py --self-test
           python3 -m py_compile scripts/nimivue_gradle_recovery.py
           python3 scripts/nimivue_gradle_recovery.py --self-test 2>&1 | tee nimivue-hybrid-evidence/GRADLE-RECOVERY-SELF-TEST.log
+          python3 -m py_compile scripts/nimivue_quickjs_hybrid.py scripts/nimivue_quickjs_compat.py scripts/nimivue_quickjs_preflight.py scripts/nimivue_quickjs_runtime.py
+          python3 scripts/nimivue_quickjs_hybrid.py --self-test 2>&1 | tee nimivue-hybrid-evidence/QUICKJS-HYBRID-SELF-TEST.log
 
       - name: Compile and exercise real Gradle initialization before application build
         run: python3 scripts/nimivue_gradle_recovery.py --smoke-test
@@ -171,25 +181,73 @@ jobs:
       - name: Run application regression tests using the hybrid dependency graph
         run: python3 scripts/nimivue_gradle_recovery.py hybrid-unit-tests testReleaseUnitTest -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon
 
-      - name: Recheck current resolved Maven security and dependency pins
-        if: ${{ !cancelled() && hashFiles('nimivue-hybrid-evidence/EXTERNAL-ARTIFACTS.tsv') != '' }}
+      - name: Preserve verified SQLite-only APK and manifest
         run: |
           set -euo pipefail
-          python3 scripts/nimivue_osv_audit.py nimivue-hybrid-evidence/EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/OSV-REPORT.json
-          python3 scripts/nimivue_verify_dependency_fixes.py nimivue-hybrid-evidence
+          cp "$RUNNER_TEMP/nimivue-hybrid.apk" "$RUNNER_TEMP/nimivue-sqlite-hybrid.apk"
+          cp nimivue-hybrid-evidence/EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/SQLITE-HYBRID-EXTERNAL-ARTIFACTS.tsv
+          cp nimivue-hybrid-evidence/HYBRID-INTEGRATION.json nimivue-hybrid-evidence/SQLITE-HYBRID-INTEGRATION.json
+
+      - name: Build QuickJS source trial and prove known-source bytecode recovery
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_quickjs_hybrid.py prepare "$RUNNER_TEMP/nimivue-quickjs-work" "$RUNNER_TEMP/nimivue-quickjs-maven" nimivue-hybrid-evidence "$RUNNER_TEMP/nimivue-sqlite-hybrid.apk"
+
+      - name: Build unsigned SQLite plus QuickJS hybrid
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_gradle_recovery.py quickjs-clean :app:clean --no-daemon
+          python3 scripts/nimivue_gradle_recovery.py quickjs-apk :app:assembleRelease -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-hybrid-quickjs-repo="$RUNNER_TEMP/nimivue-quickjs-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --stacktrace --console=plain
+          apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
+          test -s "$apk"
+          test "$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | wc -l)" -eq 1
+          cp "$apk" "$RUNNER_TEMP/nimivue-quickjs-hybrid.apk"
+          cp nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/QUICKJS-HYBRID-EXTERNAL-ARTIFACTS.tsv
+
+      - name: Verify exact two-library APK changes and identity
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/nimivue-quickjs-hybrid.apk"
+          python3 scripts/nimivue_quickjs_hybrid.py verify "$RUNNER_TEMP/nimivue-sqlite-hybrid.apk" "$apk" nimivue-hybrid-evidence/SQLITE-HYBRID-EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/QUICKJS-HYBRID-EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > nimivue-hybrid-evidence/quickjs-hybrid-APK-BADGING.txt
+          grep -Fq "package: name='com.dhiyugata.nimivue' versionCode='133' versionName='1.0.0'" nimivue-hybrid-evidence/quickjs-hybrid-APK-BADGING.txt
+          grep -Fq "application-label:'Nimivue'" nimivue-hybrid-evidence/quickjs-hybrid-APK-BADGING.txt
+          ! grep -q '^application-debuggable' nimivue-hybrid-evidence/quickjs-hybrid-APK-BADGING.txt
+          "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c 4 "$apk"
+          if "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 -v 4 "$apk" > nimivue-hybrid-evidence/quickjs-hybrid-ZIPALIGN-16K.txt 2>&1; then
+            echo passed > nimivue-hybrid-evidence/quickjs-hybrid-ZIPALIGN-16K-STATUS.txt
+          else
+            echo blocked > nimivue-hybrid-evidence/quickjs-hybrid-ZIPALIGN-16K-STATUS.txt
+          fi
+
+      - name: Run regression tests using both replacements
+        run: python3 scripts/nimivue_gradle_recovery.py quickjs-unit-tests testReleaseUnitTest -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-hybrid-quickjs-repo="$RUNNER_TEMP/nimivue-quickjs-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon
+
+      - name: Recheck current resolved Maven security and dependency pins
+        if: ${{ !cancelled() && hashFiles('nimivue-hybrid-evidence/QUICKJS-HYBRID-EXTERNAL-ARTIFACTS.tsv') != '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p nimivue-hybrid-evidence/quickjs-hybrid-security
+          cp nimivue-hybrid-evidence/QUICKJS-HYBRID-EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/quickjs-hybrid-security/EXTERNAL-ARTIFACTS.tsv
+          python3 scripts/nimivue_osv_audit.py nimivue-hybrid-evidence/quickjs-hybrid-security/EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/quickjs-hybrid-security/OSV-REPORT.json
+          python3 scripts/nimivue_verify_dependency_fixes.py nimivue-hybrid-evidence/quickjs-hybrid-security
 
       - name: Retain evidence and enforce full production alignment separately
-        if: ${{ !cancelled() && hashFiles('nimivue-hybrid-evidence/HYBRID-INTEGRATION.json') != '' }}
+        if: ${{ !cancelled() && hashFiles('nimivue-hybrid-evidence/QUICKJS-HYBRID-INTEGRATION.json') != '' }}
         run: |
           set -euo pipefail
-          python3 scripts/nimivue_elf_alignment.py "$RUNNER_TEMP/nimivue-hybrid.apk" nimivue-hybrid-evidence/FULL-APK-ELF-16K.json
-          test "$(cat nimivue-hybrid-evidence/hybrid-ZIPALIGN-16K-STATUS.txt)" = passed
+          python3 scripts/nimivue_elf_alignment.py "$RUNNER_TEMP/nimivue-quickjs-hybrid.apk" nimivue-hybrid-evidence/FULL-APK-ELF-16K.json
+          test "$(cat nimivue-hybrid-evidence/quickjs-hybrid-ZIPALIGN-16K-STATUS.txt)" = passed
+
+      - name: Enforce unchanged production QuickJS legacy-bytecode readiness gate
+        if: ${{ !cancelled() && hashFiles('nimivue-hybrid-evidence/QUICKJS-HYBRID-INTEGRATION.json') != '' }}
+        run: python3 scripts/nimivue_abi_consumer_audit.py readiness nimivue-hybrid-evidence/quickjs-isolated quickjs
 
       - name: Upload review evidence only (no APKs, AARs or signing credentials)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nimivue-hybrid-recovery-evidence
+          name: nimivue-quickjs-hybrid-evidence
           path: nimivue-hybrid-evidence/
           if-no-files-found: warn
           retention-days: 30
@@ -198,7 +256,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nimivue-hybrid-regression-tests
+          name: nimivue-quickjs-hybrid-regression-tests
           path: '**/build/test-results/testReleaseUnitTest/*.xml'
           if-no-files-found: warn
           retention-days: 30
