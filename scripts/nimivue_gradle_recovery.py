@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Retry transient Gradle transport failures, not build or integrity failures."""
+import collections
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+ORIGINS = {
+    "primary": "https://repo.maven.apache.org/maven2/",
+    "alternate": "https://repo1.maven.org/maven2/",
+}
+DELAYS = (30, 60, 120)
+HTTP = re.compile(r"Could not (?:GET|HEAD) 'https://[^'\r\n]+'.*Received status code (408|429|500|502|503|504)\b", re.I)
+HARD = re.compile(
+    r"dependency verification failed|checksum verification failed|checksum mismatch|"
+    r"hash mismatch|signature verification failed|artifact integrity|"
+    r"compilation failed|compilation error|format violations|"
+    r"spotless\w*.*formatting violations|assertionerror|"
+    r"received status code (?:401|403)\b", re.I
+)
+AFTER = re.compile(r"\bRetry-After\s*[:=]\s*(\d+)\b", re.I)
+
+# This CI-only init script is loaded before settings plugins resolve. In
+# particular, Foojay's Gson dependency must not depend on a redirect through
+# the plugin portal when Maven Central is temporarily rate-limiting it.
+INIT = r'''
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def allowed = [
+    primary: "https://repo.maven.apache.org/maven2/",
+    alternate: "https://repo1.maven.org/maven2/"
+]
+def selected = allowed[System.getenv("NIMIVUE_GRADLE_CENTRAL_ORIGIN")]
+if (selected == null) {
+    throw new GradleException("Unrecognized Nimivue Maven Central endpoint")
+}
+def central = { repo ->
+    if (repo instanceof MavenArtifactRepository && repo.url != null) {
+        def url = repo.url
+        if (url.scheme == "https" &&
+            url.host in ["repo.maven.apache.org", "repo1.maven.org"] &&
+            url.path in ["/maven2", "/maven2/"] &&
+            url.userInfo == null && url.query == null && url.fragment == null) {
+            repo.setUrl(selected)
+        }
+    }
+}
+gradle.beforeSettings { settings ->
+    def plugins = settings.pluginManagement.repositories
+    plugins.maven {
+        name = "NimivueDirectCentralGson"
+        url = uri(selected)
+        content { includeGroup("com.google.code.gson") }
+    }
+    // buildSrc originally relies on Gradle's implicit plugin portal.
+    // Preserve that portal when adding the narrowly filtered repository.
+    if (settings.settingsDir.name == "buildSrc") {
+        plugins.gradlePluginPortal()
+    }
+    plugins.all { repo -> central(repo) }
+    settings.dependencyResolutionManagement.repositories.all { repo -> central(repo) }
+}
+gradle.settingsEvaluated { settings ->
+    settings.pluginManagement.repositories.each { repo -> central(repo) }
+    settings.dependencyResolutionManagement.repositories.each { repo -> central(repo) }
+}
+gradle.beforeProject { project ->
+    project.buildscript.repositories.all { repo -> central(repo) }
+    project.repositories.all { repo -> central(repo) }
+}
+'''
+
+
+def retry_decision(output, delay):
+    """Retry only explicit transient HTTPS errors with a bounded wait."""
+    if HARD.search(output):
+        return False, 0, "nonretryable_build_or_integrity_error"
+    codes = sorted(set(HTTP.findall(output)))
+    if not codes:
+        return False, 0, "nonretryable_failure"
+    # Do not retry earlier than a numeric Retry-After printed by Gradle.
+    # An unrecognized/date-based Retry-After is not safe to guess.
+    requested = AFTER.findall(output)
+    if "retry-after" in output.lower() and not requested:
+        return False, 0, "retry_after_requires_manual_review"
+    wait = max([delay, *(int(x) for x in requested)])
+    if wait > 120:
+        return False, 0, "retry_after_exceeds_budget"
+    return True, wait, "transient_http_" + "_".join(codes)
+
+
+def execute(args, initial, runner, sleeper, record):
+    origin = initial
+    for attempt in range(1, len(DELAYS) + 2):
+        code, output = runner(args, origin)
+        event = {"attempt": attempt, "origin": origin, "exit_code": code}
+        if code == 0:
+            event.update(status="success", retry=False)
+            record(event)
+            return 0, origin
+        allowed, wait, reason = retry_decision(output, DELAYS[min(attempt - 1, len(DELAYS) - 1)])
+        will_retry = allowed and attempt <= len(DELAYS)
+        event.update(status=reason, retry=will_retry, delay_seconds=wait if will_retry else 0)
+        record(event)
+        if not will_retry:
+            return code, origin
+        print("Nimivue: transient dependency failure; retry in", wait,
+              "seconds using the other official Central endpoint.", flush=True)
+        sleeper(wait)
+        origin = "alternate" if origin == "primary" else "primary"
+    raise AssertionError("Retry budget unexpectedly exceeded")
+
+
+def main(stage, args):
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", stage) or not args:
+        raise SystemExit("Usage: nimivue_gradle_recovery.py STAGE GRADLE_ARGS...")
+    if any(arg in ("--offline", "--refresh-dependencies") for arg in args):
+        raise SystemExit("Offline/forced-refresh flags are not used in recovery mode")
+    evidence = Path(os.environ["NIMIVUE_GRADLE_RECOVERY_EVIDENCE"]).resolve()
+    evidence.mkdir(parents=True, exist_ok=True)
+    preferred = evidence / "preferred-origin.txt"
+    initial = preferred.read_text().strip() if preferred.exists() else "primary"
+    if initial not in ORIGINS:
+        raise SystemExit("Invalid recorded repository endpoint")
+    history = []
+    report = evidence / (stage + ".json")
+
+    def record(event):
+        history.append(event)
+        report.write_text(json.dumps({"stage": stage, "attempts": history,
+                                      "release_approved": False}, indent=2) + "\n")
+
+    with tempfile.TemporaryDirectory(prefix="nimivue-gradle-init-") as tmp:
+        init = Path(tmp) / "central.init.gradle"
+        init.write_text(INIT)
+        def runner(arguments, origin):
+            # No cache purge, version substitution, certificate bypass, or
+            # dependency-verification override. Both worktrees use this init.
+            env = dict(os.environ, NIMIVUE_GRADLE_CENTRAL_ORIGIN=origin)
+            tail = collections.deque(maxlen=3000)
+            print("Nimivue:", stage, "Maven Central endpoint:", ORIGINS[origin], flush=True)
+            with subprocess.Popen(["./gradlew", "--init-script", str(init), *arguments],
+                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  text=True, encoding="utf-8", errors="replace", bufsize=1) as process:
+                for line in process.stdout:
+                    print(line, end="", flush=True)
+                    tail.append(line)
+                code = process.wait()
+            return code, "".join(tail)
+
+        code, used = execute(args, initial, runner, time.sleep, record)
+        if code == 0:
+            preferred.write_text(used + "\n")
+        return code
+
+
+class Tests(unittest.TestCase):
+    rate = ("Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/"
+            "gson/2.10.1/gson-2.10.1.pom'. Received status code 429 from server: Too Many Requests")
+
+    def test_exact_observed_failure(self):
+        self.assertEqual(retry_decision(self.rate, 30), (True, 30, "transient_http_429"))
+
+    def test_retry_after(self):
+        self.assertEqual(retry_decision(self.rate + "\nRetry-After: 90", 30)[:2], (True, 90))
+        self.assertFalse(retry_decision(self.rate + "\nRetry-After: 300", 30)[0])
+        self.assertFalse(retry_decision(self.rate + "\nRetry-After: Wed, 16 Dec 2026", 30)[0])
+
+    def test_integrity_failure_not_retried(self):
+        self.assertFalse(retry_decision(self.rate + "\nDependency verification failed", 30)[0])
+
+    def test_compile_and_nontransient_errors_not_retried(self):
+        self.assertFalse(retry_decision("Compilation error", 30)[0])
+        self.assertFalse(retry_decision(self.rate.replace("429", "404"), 30)[0])
+        self.assertFalse(retry_decision(self.rate + "\nReceived status code 403", 30)[0])
+
+    def test_fallback_and_success(self):
+        calls, events, waits = [], [], []
+        def run(args, origin):
+            calls.append((args, origin))
+            return (1, self.rate) if len(calls) == 1 else (0, "")
+        result = execute(["help"], "primary", run, waits.append, events.append)
+        self.assertEqual(result, (0, "alternate"))
+        self.assertEqual(calls, [(["help"], "primary"), (["help"], "alternate")])
+        self.assertEqual(waits, [30])
+        self.assertEqual(len(events), 2)
+
+    def test_bounded_attempts(self):
+        calls, events, waits = [], [], []
+        def run(args, origin):
+            calls.append(origin)
+            return 1, self.rate
+        result = execute(["help"], "primary", run, waits.append, events.append)
+        self.assertEqual(result[0], 1)
+        self.assertEqual(calls, ["primary", "alternate", "primary", "alternate"])
+        self.assertEqual(waits, list(DELAYS))
+        self.assertFalse(events[-1]["retry"])
+
+    def test_no_retry_on_build_failure(self):
+        events, waits = [], []
+        result = execute(["help"], "primary", lambda a, o: (1, "Compilation failed"),
+                         waits.append, events.append)
+        self.assertEqual(result, (1, "primary"))
+        self.assertEqual(len(events), 1)
+        self.assertFalse(waits)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        unittest.main(argv=[sys.argv[0]])
+    else:
+        raise SystemExit(main(sys.argv[1], sys.argv[2:]))
