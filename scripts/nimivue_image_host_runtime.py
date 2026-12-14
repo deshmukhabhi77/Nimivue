@@ -3,15 +3,19 @@
 
 Rebuild the reviewed codec sources for Linux in a separate build tree.
 The Android ELF is not executed on the host. Distribution encoder tools
-generate ordinary synthetic fixtures only; none is a production dependency.
+generated ordinary synthetic fixtures in 12.2.1. Reuse their exact bytes.
 """
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 
 from nimivue_16k_candidates import CMAKE, SOURCES, hash_file
 from nimivue_image_adapter_fixes import sha
@@ -81,60 +85,47 @@ void color(const Bytes& data, uint32_t w, uint32_t x, uint32_t y, bool red) {
 }
 int main(int argc, char** argv) {
   try {
-    need(argc == 2, "pass fixture folder");
-    int checks = 0;
-    for (const std::string kind : {"jpeg","png","webp","heic","avif","jxl"}) {
-      std::string path = std::string(argv[1]) + "/image." + kind;
-      std::ifstream input(path, std::ios::binary);
-      Bytes data((std::istreambuf_iterator<char>(input)), {});
-      need(!data.empty(), "missing fixture");
-      {
-        auto d = make(kind, data, false);
-        need(d->info.imageWidth == W && d->info.imageHeight == H &&
-             !d->info.isAnimated, "wrong image metadata");
-        auto pixels = render(*d, {0,0,W,H}, 1);
-        color(pixels,W,16,20,true);
-        color(pixels,W,48,20,false);
-        ++checks;
-      }
-      {
-        auto d = make(kind, data, false);
-        auto pixels = render(*d,{12,12,16,16},1);
-        color(pixels,16,8,8,true);
-        ++checks;
-      }
-      {
-        auto d = make(kind, data, false);
-        auto pixels = render(*d,{42,12,16,16},2);
-        color(pixels,8,4,4,false);
-        ++checks;
-      }
-      if (kind == "webp" || kind == "heic" || kind == "avif" || kind == "jxl") {
-        auto d = make(kind,data,true);
-        Rect b = d->info.bounds;
-        need(b.width > 0 && b.height > 0 && b.x < W && b.y < H &&
-             b.width <= W-b.x && b.height <= H-b.y &&
-             b.width < W && b.height < H, "invalid or missing crop bounds");
-        need(b.x <= 12 && b.y <= 12 && b.x+b.width >= 28 && b.y+b.height >= 28,
-             "crop discarded fixture content");
-        color(render(*d,{12,12,16,16},1),16,8,8,true);
-        ++checks;
-      }
-      if (kind == "webp") {
-        // Exercise the same bounded 32-byte, non-owning Stream and genuine
-        // WebpDecoder type-detection path as the JNI header inspection.
-        need(data.size() >= 32, "WebP fixture prefix missing");
-        Bytes prefix(data.begin(), data.begin()+32);
-        auto d = std::make_unique<WebpDecoder>(
-            std::make_shared<Stream>(prefix.data(),32),false,nullptr);
-        need(!d->info.isAnimated && d->info.imageWidth == W &&
-             d->info.imageHeight == H, "bounded WebP header probe");
-        ++checks;
-      }
-      std::cout << "IMAGE_HOST_FORMAT_OK=" << kind << std::endl;
+    need(argc == 4, "pass fixture folder, image format and test case");
+    std::string kind = argv[2], scenario = argv[3];
+    std::string path = std::string(argv[1]) + "/image." + kind;
+    std::ifstream input(path, std::ios::binary);
+    Bytes data((std::istreambuf_iterator<char>(input)), {});
+    need(!data.empty(), "missing fixture");
+    if (scenario == "full") {
+      auto d = make(kind, data, false);
+      need(d->info.imageWidth == W && d->info.imageHeight == H &&
+           !d->info.isAnimated, "wrong image metadata");
+      auto pixels = render(*d, {0,0,W,H}, 1);
+      color(pixels,W,16,20,true);
+      color(pixels,W,48,20,false);
+    } else if (scenario == "region") {
+      auto d = make(kind, data, false);
+      color(render(*d,{12,12,16,16},1),16,8,8,true);
+    } else if (scenario == "sample") {
+      auto d = make(kind, data, false);
+      color(render(*d,{42,12,16,16},2),8,4,4,false);
+    } else if (scenario == "crop") {
+      need(kind == "webp" || kind == "heic" || kind == "avif" || kind == "jxl",
+           "unexpected crop case");
+      auto d = make(kind,data,true);
+      Rect b = d->info.bounds;
+      need(b.width > 0 && b.height > 0 && b.x < W && b.y < H &&
+           b.width <= W-b.x && b.height <= H-b.y &&
+           b.width < W && b.height < H, "invalid or missing crop bounds");
+      need(b.x <= 12 && b.y <= 12 && b.x+b.width >= 28 && b.y+b.height >= 28,
+           "crop discarded fixture content");
+      color(render(*d,{12,12,16,16},1),16,8,8,true);
+    } else if (scenario == "header") {
+      need(kind == "webp" && data.size() >= 32, "WebP fixture prefix missing");
+      Bytes prefix(data.begin(), data.begin()+32);
+      auto d = std::make_unique<WebpDecoder>(
+          std::make_shared<Stream>(prefix.data(),32),false,nullptr);
+      need(!d->info.isAnimated && d->info.imageWidth == W &&
+           d->info.imageHeight == H, "bounded WebP header probe");
+    } else {
+      throw std::runtime_error("unexpected test case");
     }
-    need(checks == 23, "fixture check inventory");
-    std::cout << "IMAGE_HOST_CODEC_CHECKS=" << checks << std::endl;
+    std::cout << "IMAGE_HOST_CHECK_OK=" << kind << ":" << scenario << std::endl;
     return 0;
   } catch (const std::exception& e) {
     std::cerr << "Image fixture failure: " << e.what() << std::endl;
@@ -143,12 +134,28 @@ int main(int argc, char** argv) {
 }
 '''
 
+# One exact target policy is used by the preflight and complete host build.
+# Static codec archives retain PIC. Explicitly turn off CMake's executable
+# POSITION_INDEPENDENT_CODE property so CMP0083 cannot append -pie.
+LINKER_POLICY = r'''
+include(CheckPIESupported)
+check_pie_supported(OUTPUT_VARIABLE NIMIVUE_PIE_CHECK LANGUAGES CXX)
+if(NOT CMAKE_CXX_LINK_NO_PIE_SUPPORTED)
+  message(FATAL_ERROR "Host toolchain cannot link non-PIE sanitizer executable: ${NIMIVUE_PIE_CHECK}")
+endif()
+function(nimivue_host_executable target)
+  set_property(TARGET ${target} PROPERTY POSITION_INDEPENDENT_CODE OFF)
+  target_compile_options(${target} PRIVATE -include cstdint -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie)
+  target_link_options(${target} PRIVATE -fsanitize=address,undefined -no-pie)
+endfunction()
+'''
 # Host-only harness; use the exact already-patched per-codec build recipes.
 HOST_CMAKE = r'''
 cmake_minimum_required(VERSION 3.22)
 project(nimivue_image_host LANGUAGES C CXX ASM)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+''' + LINKER_POLICY + r'''
 include(FetchContent)
 set(FETCHCONTENT_FULLY_DISCONNECTED ON)
 set(FETCHCONTENT_BASE_DIR "${CMAKE_BINARY_DIR}/_deps")
@@ -162,9 +169,7 @@ add_executable(imagedecoder
 target_include_directories(imagedecoder PRIVATE
   "${a}" "${CMAKE_CURRENT_SOURCE_DIR}/host-include"
   "${NIMIVUE_JAVA_HOME}/include" "${NIMIVUE_JAVA_HOME}/include/linux")
-target_compile_options(imagedecoder PRIVATE
-  -include cstdint -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie)
-target_link_options(imagedecoder PRIVATE -fsanitize=address,undefined -no-pie)
+nimivue_host_executable(imagedecoder)
 set(WITH_JPEG ON)
 set(WITH_PNG ON)
 set(WITH_WEBP ON)
@@ -218,45 +223,142 @@ def cmake_install(source, build, prefix, target, *extra):
     run(CMAKE, "--install", build)
 
 
-def fixtures(root, evidence):
+FIXTURE_ARCHIVE_SHA = "5c72a2e5eff8d36056574f857fc8e25d01ddb1d3ab8e28f431bf590ef007285a"
+FIXTURE_MANIFEST_SHA = "841f35e7a7f0d512a757e99c6b824d1de45351c9dde41e73332c69c84ce23479"
+
+def fixtures(root, evidence, archive):
     root.mkdir()
-    # RGB synthetic two-color image with a white border; no third-party
-    # media, malformed test inputs, or vulnerability reproduction corpus.
-    script = """from PIL import Image
-import sys
-from pathlib import Path
-root = Path(sys.argv[1])
-im = Image.new("RGB", (65,49), (255,255,255))
-for y in range(6,43):
-    for x in range(6,59):
-        im.putpixel((x,y), (220,35,35) if x < 32 else (35,35,220))
-im.save(root / "image.png")
-im.save(root / "image.jpeg", quality=95, subsampling=0)
-im.save(root / "image.webp", lossless=True)
-"""
-    run("/usr/bin/python3", "-c", script, root, timeout=30)
-    for tool in ("heif-enc", "cjxl"):
-        require(shutil.which(tool), "Missing fixture encoder: " + tool)
-    run("heif-enc", "-q", "95", "-o", root / "image.heic", root / "image.png",
-        timeout=120, capture=True)
-    run("heif-enc", "-A", "-q", "95", "-o", root / "image.avif", root / "image.png",
-        timeout=120, capture=True)
-    run("cjxl", root / "image.png", root / "image.jxl", "-d", "0", "-e", "3",
-        timeout=120, capture=True)
-    files = {kind: root / ("image." + kind) for kind in FORMATS}
-    require(all(0 < p.stat().st_size <= 1024*1024 for p in files.values()),
-            "Unexpected encoded fixture size")
-    (evidence / "IMAGE-HOST-FIXTURES.json").write_text(json.dumps({
-        "dimensions": [65,49], "origin": "synthetic two-color image with white borders",
-        "files": {name: {"sha256": sha(path), "bytes": path.stat().st_size}
-                  for name,path in files.items()},
-        "fixture_generation_tools": "Distribution Pillow, heif-enc and cjxl; not production decoder inputs"
-    }, indent=2) + "\n")
-    for path in files.values():
-        shutil.copyfile(path, evidence / path.name)
+    require(hash_file(archive) == FIXTURE_ARCHIVE_SHA, "Previous runtime evidence archive hash mismatch")
+    with zipfile.ZipFile(archive) as z:
+        require(len(z.namelist()) == len(set(z.namelist())), "Duplicate fixture archive entries")
+        manifest_bytes = z.read("IMAGE-HOST-FIXTURES.json")
+        require(hashlib.sha256(manifest_bytes).hexdigest() == FIXTURE_MANIFEST_SHA,
+                "Fixture manifest hash mismatch")
+        manifest = json.loads(manifest_bytes)
+        require(manifest["dimensions"] == [65,49] and set(manifest["files"]) == set(FORMATS),
+                "Unexpected fixture inventory")
+        for kind in FORMATS:
+            name = "image." + kind
+            info = z.getinfo(name)
+            entry = manifest["files"][kind]
+            require(0 < info.file_size <= 1024*1024 and info.file_size == entry["bytes"],
+                    "Fixture size mismatch: " + name)
+            payload = z.read(info)
+            require(hashlib.sha256(payload).hexdigest() == entry["sha256"],
+                    "Fixture checksum mismatch: " + name)
+            (root / name).write_bytes(payload)
+            shutil.copyfile(root / name, evidence / name)
+    (evidence / "IMAGE-HOST-FIXTURES.json").write_bytes(manifest_bytes)
+    print("Six exact archived image fixtures verified; no encoding or package download required.")
 
 
-def main(work, evidence):
+def sanitizer_env():
+    return dict(os.environ, ASAN_OPTIONS="detect_leaks=1:halt_on_error=1",
+                UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
+
+
+def verify_linker(build, evidence, label):
+    binary = build / "imagedecoder"
+    commands = run("ninja", "-C", build, "-t", "commands", "imagedecoder", capture=True, timeout=30)
+    link = [line for line in commands.splitlines() if " -o imagedecoder " in line and " -c " not in line]
+    require(len(link) == 1, "Cannot identify exact host executable link command")
+    flags = shlex.split(link[0])
+    require("-no-pie" in flags and "-fsanitize=address,undefined" in flags and
+            not set(flags) & {"-pie", "-fPIE", "-fpie"}, "Contradictory host link flags")
+    compiled = [shlex.split(line) for line in commands.splitlines()
+                if "CMakeFiles/imagedecoder.dir/" in line and " -c " in line]
+    require(compiled and all("-fno-pie" in row and "-fsanitize=address,undefined" in row and
+                            not set(row) & {"-fPIE", "-fpie"} for row in compiled),
+            "Contradictory host compiler flags")
+    header = run("readelf", "-h", binary, capture=True, timeout=30)
+    require(re.search(r"Type:\s+EXEC\b", header) and re.search(r"Machine:.*X86-64", header),
+            "Host executable must be non-PIE x86_64 ELF")
+    syms = run("nm", binary, capture=True, timeout=60)
+    require("__asan_init" in syms and "__ubsan_handle_" in syms,
+            "Host executable sanitizer runtime symbols missing")
+    (evidence / (label + "-LINKER.txt")).write_text(link[0] + "\n\n" + header)
+    return {"elf_type": "EXEC", "machine": "x86_64", "sanitizers_linked": True,
+            "compiled_translation_units": len(compiled), "binary_sha256": hash_file(binary),
+            "linker_policy_sha256": hashlib.sha256(LINKER_POLICY.encode()).hexdigest()}
+
+
+def linker_preflight(evidence):
+    evidence.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="nimivue-host-link-") as tmp:
+        root = Path(tmp)
+        (root / "CMakeLists.txt").write_text(r'''
+cmake_minimum_required(VERSION 3.22)
+project(nimivue_linker_preflight LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+''' + LINKER_POLICY + r'''
+add_library(pinned_fixture STATIC fixture.cpp)
+add_executable(imagedecoder main.cpp)
+target_link_libraries(imagedecoder PRIVATE pinned_fixture)
+nimivue_host_executable(imagedecoder)
+''')
+        (root / "fixture.cpp").write_text("int fixture_value(int n) { return n + 2; }\n")
+        (root / "main.cpp").write_text(r'''
+#include <memory>
+#include <stdexcept>
+#include <iostream>
+#include <vector>
+extern int fixture_value(int);
+int main() {
+  std::vector<int> values{40};
+  try { throw std::runtime_error("preflight"); }
+  catch(const std::runtime_error&) { if (fixture_value(values.at(0)) != 42) return 1; }
+  std::cout << "NIMIVUE_HOST_LINKER_PREFLIGHT_OK\n";
+}
+''')
+        run(CMAKE, "-S", root, "-B", root / "build", "-G", "Ninja",
+            "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_COMPILER=clang",
+            "-DCMAKE_CXX_COMPILER=clang++", timeout=90)
+        run(CMAKE, "--build", root / "build", "--verbose", timeout=90)
+        proof = verify_linker(root / "build", evidence, "IMAGE-HOST-PREFLIGHT")
+        out = run(root / "build/imagedecoder", capture=True, timeout=30, env=sanitizer_env())
+        require(out.strip() == "NIMIVUE_HOST_LINKER_PREFLIGHT_OK", "Host preflight execution failed")
+        proof.update(passed=True, cmake_version=run(CMAKE, "--version", capture=True).splitlines()[0],
+                     compiler_version=run("clang++", "--version", capture=True).splitlines()[0])
+        (evidence / "IMAGE-HOST-LINKER-PREFLIGHT.json").write_text(json.dumps(proof, indent=2) + "\n")
+        print(out, end="")
+
+
+def test_cases(binary, fixture_dir, evidence):
+    cases = [(kind, scenario) for kind in FORMATS for scenario in
+             (("full", "region", "sample", "crop", "header") if kind == "webp"
+              else ("full", "region", "sample", "crop") if kind in {"heic","avif","jxl"}
+              else ("full", "region", "sample"))]
+    require(len(cases) == 23 and len(set(cases)) == 23, "Unexpected runtime test inventory")
+    rows = []
+    logs = evidence / "host-runtime-cases"
+    logs.mkdir(exist_ok=False)
+    for kind, scenario in cases:
+        label = kind + ":" + scenario
+        try:
+            proc = subprocess.run([str(binary), str(fixture_dir), kind, scenario],
+                                  env=sanitizer_env(), text=True, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=90)
+            output, code = proc.stdout, proc.returncode
+        except subprocess.TimeoutExpired as error:
+            output = (error.stdout or b"")
+            if isinstance(output, bytes):
+                output = output.decode("utf-8", "replace")
+            output += "\nRuntime test timed out.\n"
+            code = 124
+        (logs / (kind + "-" + scenario + ".log")).write_text(output)
+        marker = "IMAGE_HOST_CHECK_OK=" + label
+        passed = code == 0 and output.splitlines().count(marker) == 1 and not re.search(
+            r"AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|runtime error:", output)
+        rows.append({"format": kind, "case": scenario, "passed": passed, "exit_code": code})
+        print(("PASS " if passed else "FAIL ") + label + "\n" + output, end="", flush=True)
+    for kind in FORMATS:
+        if all(row["passed"] for row in rows if row["format"] == kind):
+            print("IMAGE_HOST_FORMAT_OK=" + kind, flush=True)
+    print("IMAGE_HOST_CODEC_CHECKS=" + str(sum(row["passed"] for row in rows)) + "/23", flush=True)
+    return rows
+
+def main(work, evidence, fixture_archive):
     work, evidence = work.resolve(), evidence.resolve()
     src = work / "src"
     cpp = src / "image/library/src/main/cpp"
@@ -272,7 +374,10 @@ def main(work, evidence):
     adapter = json.loads((evidence / "IMAGE-ADAPTER-CORRECTNESS.json").read_text())
     for name, digest in adapter["patched_source_sha256"].items():
         require(sha(cpp / name) == digest, "Host adapter differs from Android build: " + name)
-    fixtures(root / "fixtures", evidence)
+    preflight = json.loads((evidence / "IMAGE-HOST-LINKER-PREFLIGHT.json").read_text())
+    require(preflight.get("passed") is True and preflight["linker_policy_sha256"] ==
+            hashlib.sha256(LINKER_POLICY.encode()).hexdigest(), "Missing matching linker preflight")
+    fixtures(root / "fixtures", evidence, fixture_archive)
     # Same source pins and build recipes as Android, independent native build.
     cmake_install(src / "libjpeg-turbo", root / "jpeg-build", prefix, "jpeg-static",
                   "-DENABLE_SHARED=OFF", "-DENABLE_STATIC=ON", "-DWITH_JPEG8=ON",
@@ -320,23 +425,19 @@ def main(work, evidence):
         "-DDAV1D_INCLUDE_DIR=" + str(prefix / "include"), *opts, env=host_env)
     run(CMAKE, "--build", root / "build", "--target", "imagedecoder", "--parallel", "2")
     binary = root / "build/imagedecoder"
+    linker = verify_linker(root / "build", evidence, "IMAGE-HOST-FINAL")
     linkage = run("ldd", binary, capture=True, timeout=30)
     (evidence / "IMAGE-HOST-LINKAGE.txt").write_text(linkage)
     require(not any(lib in linkage for lib in
                     ("libjpeg.so", "libpng", "libwebp", "libheif.so",
                      "libjxl.so", "libde265.so", "libdav1d.so", "liblcms2.so", "libz.so")),
             "Host regression accidentally linked distribution codec libraries")
-    env = dict(os.environ, ASAN_OPTIONS="detect_leaks=1:halt_on_error=1",
-               UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1")
-    proc = subprocess.run([str(binary), str(root / "fixtures")], env=env, text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
-    (evidence / "IMAGE-HOST-DECODE.log").write_text(proc.stdout)
-    print(proc.stdout, end="")
-    lines = proc.stdout.splitlines()
-    ok = proc.returncode == 0 and "IMAGE_HOST_CODEC_CHECKS=23" in lines and all(
-        lines.count("IMAGE_HOST_FORMAT_OK=" + name) == 1 for name in FORMATS)
+    cases = test_cases(binary, root / "fixtures", evidence)
+    ok = all(row["passed"] for row in cases)
     report = {
-        "passed": ok, "checks": 23 if ok else None, "formats": list(FORMATS),
+        "passed": ok, "checks": sum(row["passed"] for row in cases), "total_checks": 23,
+        "cases": cases, "formats": list(FORMATS), "linker": linker,
+        "fixture_archive_sha256": FIXTURE_ARCHIVE_SHA,
         "sources": revisions, "adapter_hashes": adapter["patched_source_sha256"],
         "host_binary_sha256": hash_file(binary),
         "host_static_inputs": {name: hash_file(prefix / "lib" / name) for name in host_inputs},
@@ -351,4 +452,9 @@ def main(work, evidence):
 
 
 if __name__ == "__main__":
-    main(*map(Path, sys.argv[1:]))
+    if len(sys.argv) == 3 and sys.argv[1] == "--linker-preflight":
+        linker_preflight(Path(sys.argv[2]))
+    elif len(sys.argv) == 4:
+        main(*map(Path, sys.argv[1:]))
+    else:
+        raise SystemExit("Use --linker-preflight EVIDENCE or WORK EVIDENCE FIXTURE_ARCHIVE")
