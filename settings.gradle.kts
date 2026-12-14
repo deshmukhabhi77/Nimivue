@@ -32,6 +32,29 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Experiment 12: a single verified SQLite AAR, never a default dependency.
+        providers.gradleProperty("nimivue-hybrid-sqlite-repo").orNull?.let { path ->
+            require(providers.gradleProperty("nimivue-hybrid-arm64").orNull == "true") {
+                "The hybrid SQLite mirror requires explicit ARM64 experiment mode."
+            }
+            require(!providers.gradleProperty("nimivue-native-probe-repo").isPresent) {
+                "Do not combine the independent native integration experiments."
+            }
+            exclusiveContent {
+                forRepository {
+                    maven {
+                        url = uri(path)
+                        metadataSources {
+                            mavenPom()
+                            ignoreGradleMetadataRedirection()
+                        }
+                    }
+                }
+                filter {
+                    includeModule("com.github.requery", "sqlite-android")
+                }
+            }
+        }
         // Opt-in local mirror for the isolated ARM64 native integration only.
         providers.gradleProperty("nimivue-native-probe-repo").orNull?.let { path ->
             exclusiveContent {
