@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: nimivue-hybrid-recovery-${{ github.ref }}
@@ -24,7 +25,7 @@ jobs:
     if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-12-hybrid-recovery'
     name: Compare verified beta and production; integrate SQLite only
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 120
     env:
       BETA_COMMIT: '1341c18fddd814b80db9df806ab513c64471e57a'
       PRODUCTION_PARENT: '169ccaeb010098a41bd18af92757e92f54061286'
@@ -86,10 +87,30 @@ jobs:
           python3 -m py_compile scripts/nimivue_gradle_recovery.py
           python3 scripts/nimivue_gradle_recovery.py --self-test 2>&1 | tee nimivue-hybrid-evidence/GRADLE-RECOVERY-SELF-TEST.log
 
+      - name: Compile and exercise real Gradle initialization before application build
+        run: python3 scripts/nimivue_gradle_recovery.py --smoke-test
+
       - name: Check formatting with bounded Gradle recovery
         run: python3 scripts/nimivue_gradle_recovery.py formatting spotlessCheck --no-daemon
 
-      - name: Resolve exact working beta dependency baseline
+      - name: Retrieve exact archived beta dependency baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/nimivue-beta-preflight.zip"
+          if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --retry-max-time 90 --max-time 120 --max-filesize 1048576 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' --output "$archive" "https://api.github.com/repos/deshmukhabhi77/Nimivue/actions/artifacts/15831261292/zip"; then
+            unset GH_TOKEN
+            python3 scripts/nimivue_hybrid_recovery.py archived-baseline "$archive" nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv
+            printf '%s\n' 'Verified original preflight artifact 15831261292' > nimivue-hybrid-evidence/BETA-EVIDENCE-ORIGIN.txt
+          else
+            unset GH_TOKEN
+            rm -f "$archive"
+            printf '%s\n' 'Historical artifact unavailable; resolve exact pinned beta graph.' > nimivue-hybrid-evidence/BETA-EVIDENCE-ORIGIN.txt
+          fi
+
+      - name: Resolve historical beta only if the original archive is unavailable
+        if: ${{ success() && hashFiles('nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv') == '' }}
         run: |
           set -euo pipefail
           git worktree add --detach "$RUNNER_TEMP/nimivue-beta-source" "$BETA_COMMIT"
@@ -98,7 +119,9 @@ jobs:
             python3 "$GITHUB_WORKSPACE/scripts/nimivue_gradle_recovery.py" beta-baseline -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence --no-daemon --console=plain -Pnimivue-version=1.0.0 -Pnimivue-version-code=133
           )
           cp "$RUNNER_TEMP/nimivue-beta-source/nimivue-preflight/EXTERNAL-ARTIFACTS.tsv" nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv
-          printf '%s  %s\n' 897586037d1ed874d472dcf0afa19b8a4e54e7a26b5ed3f153c084ab79250c7d nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv | sha256sum -c
+
+      - name: Verify exact original beta dependency digest
+        run: printf '%s\n' '897586037d1ed874d472dcf0afa19b8a4e54e7a26b5ed3f153c084ab79250c7d  nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv' | sha256sum -c
 
       - name: Build control ARM64 APK with unchanged native dependencies
         run: |
