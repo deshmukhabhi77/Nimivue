@@ -274,9 +274,10 @@ internal fun classifyDiscoveryLoad(
     supportsLatest: Boolean,
 ): DiscoveryLoadOutcome {
     val noMainCatalogue = popular == null && (!supportsLatest || latest == null)
+    val anyShelfFailed = popular == null || (supportsLatest && latest == null) || trending == null
     return when {
         noMainCatalogue && trending.isNullOrEmpty() -> DiscoveryLoadOutcome.FAILURE
-        popular == null || (supportsLatest && latest == null) || trending == null -> DiscoveryLoadOutcome.PARTIAL_FAILURE
+        anyShelfFailed -> DiscoveryLoadOutcome.PARTIAL_FAILURE
         else -> DiscoveryLoadOutcome.SUCCESS
     }
 }
