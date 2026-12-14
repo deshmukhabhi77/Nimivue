@@ -369,8 +369,14 @@ target_include_directories(heif INTERFACE
   "$<BUILD_INTERFACE:${libheif_BINARY_DIR}>")
 target_link_libraries(imagedecoder heif)
 '''
+    from nimivue_heif_public_abi import (prepare as prepare_heif,
+                                         preflight as preflight_heif,
+                                         verify as verify_heif)
+    heif_tool = NDK / "toolchains/llvm/prebuilt/linux-x86_64/bin"
+    heif_link_options = prepare_heif(deps["libheif"], work, evidence, heif_tool,
+                                     work / "original" / "libimagedecoder.so")
     checked_file(cpp, "libheif/CMakeLists.txt", "acaa5aaefb7c0b2cb641c1a78810b5467c51c0ed",
-                 lambda _: heif_recipe)
+                 lambda _: heif_recipe + heif_link_options)
     # libpng uses the one verified cross-built zlib; avoid an extra platform
     # zlib dependency and duplicate bundled png/zlib targets in libjxl.
     checked_file(cpp, "libpng/CMakeLists.txt", "67316b54bd99a6ee7f1c6254bf07bc11cb3ec23a",
@@ -388,6 +394,7 @@ target_link_libraries(imagedecoder heif)
     opts = ["-DFETCHCONTENT_SOURCE_DIR_" + n.upper() + "=" + str(p)
             for n, p in deps.items() if n not in {"dav1d", "libde265", "zlib", "libjpeg-turbo"}]
     def verify_decoder_configuration(build):
+        preflight_heif(deps["libheif"], build, work, evidence, heif_tool)
         cache = (build / "CMakeCache.txt").read_text()
         for key in ("WITH_JPEG", "WITH_PNG", "WITH_WEBP", "WITH_HEIF", "WITH_AVIF", "WITH_JXL",
                     "WITH_LIBDE265", "WITH_DAV1D"):
@@ -440,6 +447,7 @@ target_link_libraries(imagedecoder heif)
                                   for name in ("libdav1d.a", "libde265.a", "libz.a", "libjpeg.a")}})
     image_candidate = unique_output(build, "libimagedecoder.so", stage)
     verify_jxl(image_candidate, evidence, jxl_tool)
+    verify_heif(image_candidate, evidence, heif_tool)
 
 
 def modern_quickjs(src, root, build, stage, evidence, work):
