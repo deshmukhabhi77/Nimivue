@@ -26,6 +26,10 @@ HARD = re.compile(
     r"received status code (?:401|403)\b", re.I
 )
 AFTER = re.compile(r"\bRetry-After\s*[:=]\s*(\d+)\b", re.I)
+CACHE_MISS = re.compile(
+    r"no cached (?:version|resource|artifact|metadata)[^\r\n]*available for offline mode|"
+    r"not available in offline mode|not available for offline mode", re.I
+)
 
 # This CI-only init script is loaded before settings plugins resolve. In
 # particular, Foojay's Gson dependency must not depend on a redirect through
@@ -123,11 +127,24 @@ def execute(args, initial, runner, sleeper, record):
     raise AssertionError("Retry budget unexpectedly exceeded")
 
 
+def cache_first(args, origin, runner, record):
+    """Read the restored cache first; only an explicit cache miss may go online."""
+    code, output = runner(["--offline", *args], origin)
+    fallback = code != 0 and not HARD.search(output) and bool(CACHE_MISS.search(output))
+    record({"attempt": 0, "mode": "offline-cache", "origin": origin,
+            "exit_code": code, "retry": fallback,
+            "status": "cache_hit" if code == 0 else
+                      "cache_miss" if fallback else "nonretryable_offline_failure"})
+    if fallback:
+        print("Nimivue: explicit cache miss; using bounded online recovery.", flush=True)
+    return code, fallback
+
+
 def main(stage, args):
     if not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", stage) or not args:
         raise SystemExit("Usage: nimivue_gradle_recovery.py STAGE GRADLE_ARGS...")
     if any(arg in ("--offline", "--refresh-dependencies") for arg in args):
-        raise SystemExit("Offline/forced-refresh flags are not used in recovery mode")
+        raise SystemExit("Offline and refresh policy is controlled by the recovery wrapper")
     evidence = Path(os.environ["NIMIVUE_GRADLE_RECOVERY_EVIDENCE"]).resolve()
     evidence.mkdir(parents=True, exist_ok=True)
     preferred = evidence / "preferred-origin.txt"
@@ -160,6 +177,12 @@ def main(stage, args):
                 code = process.wait()
             return code, "".join(tail)
 
+        if os.environ.get("NIMIVUE_GRADLE_CACHE_FIRST") == "true":
+            code, fallback = cache_first(args, initial, runner, record)
+            if not fallback:
+                if code == 0:
+                    preferred.write_text(initial + "\n")
+                return code
         code, used = execute(args, initial, runner, time.sleep, record)
         if code == 0:
             preferred.write_text(used + "\n")
@@ -296,6 +319,31 @@ class Tests(unittest.TestCase):
 
     def test_init_compile_error_not_retried(self):
         self.assertFalse(retry_decision(self.rate + "\nCould not compile initialization script", 30)[0])
+
+    def test_cache_hit_no_network(self):
+        events = []
+        calls = []
+        def run(args, origin):
+            calls.append((args, origin))
+            return 0, ""
+        self.assertEqual(cache_first(["help"], "primary", run, events.append), (0, False))
+        self.assertEqual(calls, [(["--offline", "help"], "primary")])
+        self.assertEqual(events[0]["status"], "cache_hit")
+
+    def test_explicit_cache_miss_permits_online(self):
+        events = []
+        miss = "No cached version of com.google.code.gson:gson:2.10.1 available for offline mode."
+        self.assertEqual(cache_first(["help"], "primary", lambda a, o: (1, miss), events.append), (1, True))
+        self.assertEqual(events[0]["status"], "cache_miss")
+
+    def test_offline_integrity_failure_never_falls_back(self):
+        events = []
+        msg = "No cached resource available for offline mode. Dependency verification failed"
+        self.assertEqual(cache_first(["help"], "primary", lambda a, o: (1, msg), events.append), (1, False))
+
+    def test_offline_compile_failure_never_falls_back(self):
+        events = []
+        self.assertEqual(cache_first(["help"], "primary", lambda a, o: (1, "Compilation failed"), events.append), (1, False))
 
     def test_no_retry_on_build_failure(self):
         events, waits = [], []

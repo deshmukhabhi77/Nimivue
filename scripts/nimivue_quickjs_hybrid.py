@@ -24,7 +24,7 @@ from nimivue_16k_candidates import INPUTS, SOURCES, NDK, original, source_build,
 from nimivue_abi_consumer_audit import require_readiness
 from nimivue_elf_alignment import inspect_elf
 from nimivue_native_integration import gradle_candidates, symbols, dynamic
-from nimivue_resilient_download import ensure_verified_file
+from nimivue_resilient_download import ensure_verified_file, maven_artifact_urls
 
 LIB = "libquickjs.so"
 ENTRY = "jni/arm64-v8a/" + LIB
@@ -218,13 +218,14 @@ def copy_pom(destination):
     return file_sha(destination)
 
 
-def prepare(work, mirror, evidence, sqlite_apk):
+def prepare_native(work, evidence):
+    """Build and independently verify QuickJS before any Gradle app build."""
     work.mkdir(parents=True, exist_ok=False)
     isolated = evidence / "quickjs-isolated"
     isolated.mkdir(parents=True)
-    audit = source_audit(evidence)
+    source_audit(evidence)
     aar = work / AAR
-    ensure_verified_file(aar, SHA, SIZE, [], exact_size=SIZE,
+    ensure_verified_file(aar, SHA, SIZE, maven_artifact_urls(COORD, REMOTE), exact_size=SIZE,
                          candidates=gradle_candidates(GROUP, ARTIFACT, VERSION, AAR))
     # The modern source path is selected explicitly, never the old engine.
     os.environ["NIMIVUE_EXP_1143"] = "1"
@@ -239,9 +240,45 @@ def prepare(work, mirror, evidence, sqlite_apk):
     migration = migration_test(work, isolated, engine)
     row = trial_gate(abi, scan, engine, jni, migration)
     candidate = work / "candidate" / LIB
-    data = candidate.read_bytes()
     require(file_sha(candidate) == row["candidate_sha256"] and
-            all(s["passed"] for s in inspect_elf(data)), "Candidate bytes do not match passed native gate")
+            all(s["passed"] for s in inspect_elf(candidate.read_bytes())),
+            "Candidate bytes do not match passed native gate")
+    report(evidence / "QUICKJS-NATIVE-TRIAL.json", {
+        "status": "isolated_source_and_jni_trial_passed",
+        "candidate_sha256": file_sha(candidate), "original_aar_sha256": file_sha(aar),
+        "abi_evidence_sha256": file_sha(isolated / "CANDIDATE-ABI-16K.json"),
+        "source_evidence_sha256": file_sha(isolated / "SOURCE-SECURITY-REVIEW.json"),
+        "engine_evidence_sha256": file_sha(isolated / "QUICKJS-ENGINE-COMPATIBILITY.json"),
+        "jni_evidence_sha256": file_sha(isolated / "QUICKJS-HOST-JNI.json"),
+        "migration_evidence_sha256": file_sha(isolated / "QUICKJS-SOURCE-MIGRATION.json"),
+        "raw_legacy_bytecode_compatible": False, "release_approved": False})
+    print("Isolated native trial complete; strict legacy-bytecode production gate remains blocked.")
+
+
+def prepare(work, mirror, evidence, sqlite_apk):
+    """Bind the already-tested native candidate to the actual SQLite APK."""
+    isolated = evidence / "quickjs-isolated"
+    proof = load(evidence / "QUICKJS-NATIVE-TRIAL.json")
+    require(proof.get("status") == "isolated_source_and_jni_trial_passed" and
+            proof.get("release_approved") is False, "No verified native trial")
+    names = {
+        "abi": "CANDIDATE-ABI-16K.json",
+        "source": "SOURCE-SECURITY-REVIEW.json",
+        "engine": "QUICKJS-ENGINE-COMPATIBILITY.json",
+        "jni": "QUICKJS-HOST-JNI.json",
+        "migration": "QUICKJS-SOURCE-MIGRATION.json",
+    }
+    for key, name in names.items():
+        require(file_sha(isolated / name) == proof[key + "_evidence_sha256"],
+                "Native trial evidence changed: " + name)
+    abi, scan, engine, jni, migration = (load(isolated / name) for name in names.values())
+    row = trial_gate(abi, scan, engine, jni, migration)
+    candidate = work / "candidate" / LIB
+    aar = work / AAR
+    data = candidate.read_bytes()
+    require(file_sha(aar) == SHA == proof["original_aar_sha256"] and
+            file_sha(candidate) == proof["candidate_sha256"] == row["candidate_sha256"] and
+            all(s["passed"] for s in inspect_elf(data)), "Candidate or original AAR changed since native trial")
     # Use the actual previous hybrid APK, not additional network downloads,
     # for all original consumer inspections. Every library hash is checked.
     sqlite = load(evidence / "LOCAL-SQLITE-MIRROR.json")
@@ -384,6 +421,8 @@ if __name__ == "__main__":
     mode, *args = sys.argv[1:]
     if mode == "--self-test":
         unittest.main(argv=[sys.argv[0]])
+    elif mode == "prepare-native":
+        prepare_native(*map(Path, args))
     elif mode == "prepare":
         prepare(*map(Path, args))
     elif mode == "verify":
