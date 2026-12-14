@@ -17,8 +17,15 @@ from nimivue_16k_candidates import INPUTS, NDK
 from nimivue_native_integration import symbols
 
 LIB = "libimagedecoder.so"
-BASELINE_ARCHIVE_SHA = "b89adc41249226924a150e63a06e846f163f7ebe1719ce575157c01f6528fd7f"
-BASELINE_ABI_SHA = "8467235058fbfc60934dd20b57183dd039d44ce6cdbe8e759ab2381568f240da"
+BASELINE_ARCHIVE_SHA = "a09993c5bd2374d8bcb16639a0ade9091ac2a4e9f013d025f9313e1f1ae5ad02"
+BASELINE_ABI_SHA = "740dcc7605bd3362c5aa1b4238a161a615980d3c4312e31d39a639f94cd9e0ff"
+STREAM_SYMBOLS = set("""
+_ZNSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEED0Ev
+_ZNSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEED2Ev
+_ZTINSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEEE
+_ZTSNSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEEE
+_ZTVNSt6__ndk120__shared_ptr_emplaceI6StreamNS_9allocatorIS1_EEEE
+""".split())
 HYBRID_ARCHIVE_SHA = "d22d024698a63268541fb6a0259058d3b9120c53857c9d0136456cb9da0ba031"
 HYBRID_REPORT_SHA = "c9f99e1049daa913d295001204cd41925ed323090a89628a0b189787ba1abc01"
 TOOL = NDK / "toolchains/llvm/prebuilt/linux-x86_64/bin"
@@ -100,7 +107,8 @@ def compare(work, evidence, previous_archive, hybrid_archive):
     missing = set(row["missing_exports"])
     old_exports = symbols(TOOL, original, True)
     new_exports = symbols(TOOL, candidate, True)
-    require(len(old_missing) == 880 and len(old_exports) == old["prior_export_count"] ==
+    require(len(old_missing) == 885 and STREAM_SYMBOLS <= old_missing and
+            len(old_exports) == old["prior_export_count"] ==
             row["prior_export_count"] == 4147 and
             missing == old_exports - new_exports, "Unexpected image symbol inventory")
     jxl = load(evidence / "JXL-PUBLIC-ABI.json")
@@ -146,6 +154,9 @@ def compare(work, evidence, previous_archive, hybrid_archive):
         "candidate_sha256": candidate_sha, "original_sha256": original_sha,
         "original_exports": 4147, "previous_missing_exports": len(old_missing),
         "current_missing_exports": len(missing), "delta": delta,
+        "stream_symbols_restored": sorted(STREAM_SYMBOLS - missing),
+        "stream_symbols_still_missing": sorted(STREAM_SYMBOLS & missing),
+        "targeted_stream_abi_passed": STREAM_SYMBOLS <= new_exports and not delta["newly_missing"],
         "missing_export_families": dict(collections.Counter(family(x) for x in missing)),
         "linked_but_not_exported": sorted(linked), "static_archive_only": dict(providers),
         "absent_from_current_symbols_and_archives": sorted(absent),
@@ -164,6 +175,8 @@ def compare(work, evidence, previous_archive, hybrid_archive):
     print("Image candidate:", len(missing), "missing exports; restored", len(delta["restored"]),
           "newly missing", len(delta["newly_missing"]), "source findings",
           sum(len(x) for x in advisories.values()))
+    require(STREAM_SYMBOLS <= new_exports and not delta["newly_missing"],
+            "Targeted Stream ABI recovery incomplete or additional export regression")
 
 
 class Tests(unittest.TestCase):
