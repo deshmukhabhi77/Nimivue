@@ -1,0 +1,19 @@
+{
+  "source_run": 49256422551,
+  "source_job": 151539141130,
+  "source_commit": "259834f4a9fb99bfed11b614287b92a79dedb4d0",
+  "artifact_id": 16736089333,
+  "artifact_sha256": "e2b3240c42c0d41e5045dfa8c2434c854b6edc98ce95d785b2ddf6d77671fceb",
+  "diagnostic_run": 49264867344,
+  "diagnostic_job": 151567856383,
+  "diagnostic_commit": "cceeaa6bd1f02eaa472244aac05c1688b9dcf4fb",
+  "original_library_sha256": "5aeb25583d20171ac32025313018b59e04035c040a43841b3fd5a289e1a137f7",
+  "candidate_library_sha256": "e94666198a64cfea2de821909bd1aacbe3feb03bc0c6527396f99bb50fcd1edc",
+  "original_export_count": 69,
+  "candidate_export_count": 69,
+  "missing_original_exports": [],
+  "aligned_load_segments": 4,
+  "evidence_scope": "ABI JSON canonicalized from the verified diagnostic log; declaration excerpt from the generated header. First run stopped before packaging the third candidate.",
+  "release_approved": false,
+  "device_tested": false
+}

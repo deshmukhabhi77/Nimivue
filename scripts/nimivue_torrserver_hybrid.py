@@ -30,6 +30,19 @@ AAR = ARTIFACT + "-" + VERSION + ".aar"
 POM = ARTIFACT + "-" + VERSION + ".pom"
 ENTRY = "jni/arm64-v8a/" + LIB
 KEY = (COORD, AAR)
+BRIDGE_EXPORTS = frozenset({
+    "freeStr", "tsStart", "tsWait", "tsStop", "tsAddTrackers", "tsInitLogCallback",
+})
+BRIDGE_CONTRACT = r"""#include "libtorrserver.h"
+#define CHECK_TYPE(name, type) _Static_assert(__builtin_types_compatible_p(__typeof__(&(name)), type), #name " signature changed")
+_Static_assert(__builtin_types_compatible_p(LogCallback, void (*)(const char*)), "LogCallback signature changed");
+CHECK_TYPE(freeStr, void (*)(char*));
+CHECK_TYPE(tsStart, int (*)(char*, char*, char*, char*));
+CHECK_TYPE(tsWait, char* (*)(void));
+CHECK_TYPE(tsStop, void (*)(void));
+CHECK_TYPE(tsAddTrackers, void (*)(char*));
+CHECK_TYPE(tsInitLogCallback, void (*)(LogCallback));
+"""
 SDK = Path(os.environ.get("ANDROID_HOME", "/nonexistent"))
 TOOL = SDK / "ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
 require, report, file_sha = base.require, base.report, base.file_sha
@@ -74,12 +87,56 @@ def require_native_delta(before, after, sqlite, javascript, candidate_sha):
 
 def require_exports(original_exports, candidate_exports, consumer_imports=()):
     require(original_exports, "Original TorrServer export set is empty")
-    public = {s for s in original_exports
-              if re.fullmatch(r"[A-Z][A-Za-z0-9_]*", s.split("@")[0])}
-    require(public, "No original TorrServer public bridge")
+    require(BRIDGE_EXPORTS <= original_exports,
+            "Original TorrServer is missing a reviewed lowercase bridge entrypoint")
     needed = set(consumer_imports) & original_exports
-    missing = sorted((public | needed) - candidate_exports)
-    require(not missing, "TorrServer is missing original public or consumed exports: " + ", ".join(missing))
+    missing = sorted((original_exports | needed) - candidate_exports)
+    require(not missing, "TorrServer is missing original exports: " + ", ".join(missing))
+
+
+def verify_bridge_header(stage, evidence, work):
+    header = stage / "libtorrserver.h"
+    text = header.read_text()
+    require(file_sha(header) == file_sha(evidence / "TORRSERVER-BRIDGE-HEADER.txt"),
+            "Generated bridge header does not match retained build evidence")
+    source = evidence / "TORRSERVER-BRIDGE-CONTRACT.c"
+    source.write_text(BRIDGE_CONTRACT)
+    compiler = TOOL / "aarch64-linux-android21-clang"
+
+    def compile_contract(include, label):
+        result = subprocess.run(
+            [str(compiler), "-std=c11", "-fsyntax-only", "-Werror", "-I", str(include), str(source)],
+            check=False, capture_output=True, text=True, timeout=90)
+        (evidence / ("TORRSERVER-BRIDGE-CONTRACT-" + label + ".log")).write_text(
+            result.stdout + result.stderr)
+        return result.returncode
+
+    require(compile_contract(stage, "positive") == 0,
+            "TorrServer C bridge signature contract failed")
+    mutations = {
+        "return-type": ("extern char* tsWait(void);", "extern int tsWait(void);"),
+        "callback-type": ("typedef void (*LogCallback)(const char* msg);",
+                          "typedef void (*LogCallback)(char* msg);"),
+    }
+    rejected = []
+    for label, (before, after) in mutations.items():
+        require(text.count(before) == 1, "Unrecognized generated header fixture: " + label)
+        include = work / ("negative-bridge-" + label)
+        include.mkdir()
+        (include / header.name).write_text(text.replace(before, after))
+        require(compile_contract(include, label) != 0,
+                "C bridge checker accepted changed " + label)
+        rejected.append(label)
+    result = {
+        "header_sha256": file_sha(header), "contract_sha256": file_sha(source),
+        "public_entrypoints": sorted(BRIDGE_EXPORTS),
+        "android_arm64_type_assertions": 7,
+        "negative_signature_controls_rejected": rejected,
+        "scope": "Compile-only C interface contract; no Android runtime execution",
+    }
+    report(evidence / "TORRSERVER-BRIDGE-CONTRACT.json", result)
+    print("Verified six TorrServer C bridge signatures and callback type; both drift controls rejected.")
+    return result
 
 
 def embedded_metadata(library):
@@ -161,6 +218,7 @@ def prepare(work, mirror, evidence, previous_apk):
     verify_scan(load(isolated / "HYBRID-GO-OSV.json"), candidate_hash)
     segments = inspect_elf(candidate.read_bytes())
     before_dynamic, after_dynamic = dynamic(TOOL, original_library), dynamic(TOOL, candidate)
+    bridge_contract = verify_bridge_header(stage, isolated, work)
     original_exports = symbols(TOOL, original_library, True)
     candidate_exports = symbols(TOOL, candidate, True)
     header = command(TOOL / "llvm-readelf", "-h", candidate)
@@ -180,15 +238,15 @@ def prepare(work, mirror, evidence, previous_apk):
             missing = sorted((imports & original_exports) - candidate_exports)
             consumers.append({"library": name, "sha256": row["sha256"],
                               "needed": needed, "missing_imported_exports": missing})
-    public = sorted(s for s in original_exports
-                    if re.fullmatch(r"[A-Z][A-Za-z0-9_]*", s.split("@")[0]))
+    public = sorted(BRIDGE_EXPORTS)
     abi = {
         "original_sha256": base.BETA_NATIVE[LIB], "candidate_sha256": candidate_hash,
         "original_exports": sorted(original_exports), "candidate_exports": sorted(candidate_exports),
         "missing_original_exports": sorted(original_exports - candidate_exports),
-        "public_bridge_exports": public, "before": before_dynamic, "after": after_dynamic,
+        "public_bridge_exports": public, "bridge_contract": bridge_contract,
+        "before": before_dynamic, "after": after_dynamic,
         "segments": segments, "arm64": "AArch64" in header, "consumers": consumers,
-        "scope": "Original public Go C bridge and actual APK consumers; complete export delta retained for review; no device coverage",
+        "scope": "All original exports, six exact C bridge functions and actual APK consumers; no device coverage",
         "release_approved": False,
     }
     report(isolated / "TORRSERVER-ABI-16K.json", abi)
@@ -223,7 +281,7 @@ def prepare(work, mirror, evidence, previous_apk):
         "source_evidence": evidence_receipt(isolated),
         "previous_apk_sha256": file_sha(previous_apk), "release_approved": False,
     })
-    print("TorrServer source rebuild, embedded Go scan, public/consumed exports and 16 KiB segments passed.")
+    print("TorrServer source rebuild, embedded Go scan, all original exports, exact C bridge and 16 KiB segments passed.")
 
 
 def verify_hybrid(previous_apk, new_apk, previous_manifest, new_manifest, evidence):
@@ -272,15 +330,19 @@ def verify_hybrid(previous_apk, new_apk, previous_manifest, new_manifest, eviden
 
 
 class Tests(unittest.TestCase):
-    def test_original_public_and_consumed_exports_required(self):
-        original = {"StartServer", "StopServer", "_crosscall2", "_private_impl"}
+    def test_exact_lowercase_bridge_and_all_original_exports_required(self):
+        original = set(BRIDGE_EXPORTS) | {"_crosscall2", "_private_impl"}
         require_exports(original, original | {"NewExport"}, {"_crosscall2"})
-        for missing in ("StartServer", "StopServer", "_crosscall2"):
+        for missing in original:
             with self.assertRaises(ValueError):
                 require_exports(original, original - {missing}, {"_crosscall2"})
-        require_exports(original, original - {"_private_impl"}, {"_crosscall2"})
+        for missing in BRIDGE_EXPORTS:
+            with self.assertRaises(ValueError):
+                require_exports(original - {missing}, original, {"_crosscall2"})
         with self.assertRaises(ValueError):
-            require_exports({"_crosscall2"}, {"_crosscall2"})
+            require_exports(set(), original)
+        with self.assertRaises(ValueError):
+            require_exports({"StartServer", "StopServer"}, {"StartServer", "StopServer"})
 
     def test_preserves_sqlite_quickjs_and_other_native_bytes(self):
         sqlite, javascript = {"candidate_sha256": "a"*64}, {"candidate_sha256": "b"*64}

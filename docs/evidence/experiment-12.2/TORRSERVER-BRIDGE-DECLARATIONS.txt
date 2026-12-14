@@ -1,0 +1,7 @@
+typedef void (*LogCallback)(const char* msg);
+extern void freeStr(char* ptr);
+extern int tsStart(char* port, char* path, char* proxyMode, char* proxyUrl);
+extern char* tsWait(void);
+extern void tsStop(void);
+extern void tsAddTrackers(char* trackers);
+extern void tsInitLogCallback(LogCallback cb);

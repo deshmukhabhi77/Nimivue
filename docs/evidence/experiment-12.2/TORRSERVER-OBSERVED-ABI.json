@@ -1,0 +1,496 @@
+{
+  "after": {
+    "needed": [
+      "libc.so",
+      "libdl.so",
+      "liblog.so"
+    ],
+    "soname": []
+  },
+  "arm64": true,
+  "before": {
+    "needed": [
+      "libc.so",
+      "libdl.so",
+      "liblog.so"
+    ],
+    "soname": []
+  },
+  "candidate_exports": [
+    "_cgo_205790df4291_Cfunc__Cmalloc",
+    "_cgo_205790df4291_Cfunc_callLogCb",
+    "_cgo_205790df4291_Cfunc_free",
+    "_cgo_205790df4291_Cfunc_setLogCb",
+    "_cgo_90c9abb7659c_C2func_getaddrinfo",
+    "_cgo_90c9abb7659c_C2func_getnameinfo",
+    "_cgo_90c9abb7659c_Cfunc__Cmalloc",
+    "_cgo_90c9abb7659c_Cfunc_free",
+    "_cgo_90c9abb7659c_Cfunc_freeaddrinfo",
+    "_cgo_90c9abb7659c_Cfunc_gai_strerror",
+    "_cgo_90c9abb7659c_Cfunc_getaddrinfo",
+    "_cgo_90c9abb7659c_Cfunc_getnameinfo",
+    "_cgo_90c9abb7659c_Cfunc_res_search",
+    "_cgo_cd36ad6ed424_Cfunc_android_get_device_api_level",
+    "_cgo_get_context_function",
+    "_cgo_get_symbolizer_function",
+    "_cgo_get_traceback_function",
+    "_cgo_libc_setegid",
+    "_cgo_libc_seteuid",
+    "_cgo_libc_setgid",
+    "_cgo_libc_setgroups",
+    "_cgo_libc_setregid",
+    "_cgo_libc_setresgid",
+    "_cgo_libc_setresuid",
+    "_cgo_libc_setreuid",
+    "_cgo_libc_setuid",
+    "_cgo_panic",
+    "_cgo_release_context",
+    "_cgo_set_stacklo",
+    "_cgo_sys_thread_start",
+    "_cgo_topofstack",
+    "_cgo_try_pthread_create",
+    "_cgo_wait_runtime_init_done",
+    "_cgo_yield",
+    "_cgoexp_205790df4291_freeStr",
+    "_cgoexp_205790df4291_tsAddTrackers",
+    "_cgoexp_205790df4291_tsInitLogCallback",
+    "_cgoexp_205790df4291_tsStart",
+    "_cgoexp_205790df4291_tsStop",
+    "_cgoexp_205790df4291_tsWait",
+    "crosscall1",
+    "crosscall2",
+    "fatalf",
+    "freeStr",
+    "main.main",
+    "tsAddTrackers",
+    "tsInitLogCallback",
+    "tsStart",
+    "tsStop",
+    "tsWait",
+    "x_cgo_bindm",
+    "x_cgo_call_symbolizer_function",
+    "x_cgo_call_traceback_function",
+    "x_cgo_callers",
+    "x_cgo_clearenv",
+    "x_cgo_getstackbound",
+    "x_cgo_init",
+    "x_cgo_inittls",
+    "x_cgo_mmap",
+    "x_cgo_munmap",
+    "x_cgo_notify_runtime_init_done",
+    "x_cgo_pthread_key_created",
+    "x_cgo_set_traceback_functions",
+    "x_cgo_setenv",
+    "x_cgo_sigaction",
+    "x_cgo_sys_thread_create",
+    "x_cgo_thread_start",
+    "x_cgo_unsetenv",
+    "x_crosscall2_ptr"
+  ],
+  "candidate_sha256": "e94666198a64cfea2de821909bd1aacbe3feb03bc0c6527396f99bb50fcd1edc",
+  "consumers": [
+    {
+      "library": "libandroidx.graphics.path.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "libm.so"
+      ],
+      "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6"
+    },
+    {
+      "library": "libarchive-jni.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so"
+      ],
+      "sha256": "c7fb053fa75c6b051d9bfd642ca84fe536327eb988fcf6e11c48749e5e8fbdf0"
+    },
+    {
+      "library": "libavcodec.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libandroid.so",
+        "libavutil.so",
+        "libc.so",
+        "libdl.so",
+        "libm.so",
+        "libmediandk.so",
+        "libswresample.so",
+        "libz.so"
+      ],
+      "sha256": "964d01180cb02984e7831d92f8e3c13e2f7d2edf0efad988000c9b282a4a77f8"
+    },
+    {
+      "library": "libavdevice.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libavformat.so",
+        "libavutil.so",
+        "libc.so"
+      ],
+      "sha256": "6d741a8c1f0f04ba15334c69cf3ed38241eca6a15dfc0a08605a4e53f402c283"
+    },
+    {
+      "library": "libavfilter.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libavcodec.so",
+        "libavformat.so",
+        "libavutil.so",
+        "libc.so",
+        "libm.so",
+        "libpostproc.so",
+        "libswresample.so",
+        "libswscale.so"
+      ],
+      "sha256": "d078b7b470c7c6b96753abbf4c4e889d57fbfc980bf9ce3d5883f96b3f5e71e9"
+    },
+    {
+      "library": "libavformat.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libavcodec.so",
+        "libavutil.so",
+        "libc.so",
+        "libm.so",
+        "libxml2.so",
+        "libz.so"
+      ],
+      "sha256": "41d7008e14405aad116694dafde0025ddbc6884294cbb5994c4f2e1c6251770a"
+    },
+    {
+      "library": "libavutil.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libandroid.so",
+        "libc.so",
+        "libdl.so",
+        "libm.so"
+      ],
+      "sha256": "70b36eba85bdd92847b42b01ceffa7d13c6f8a7c56c94ba67b3c521f7162c0c3"
+    },
+    {
+      "library": "libc++_shared.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "libm.so"
+      ],
+      "sha256": "f9992c4ba6b7c5a716e3a202fceb1ce029d6a2b0605838ac6b3219f489dd7970"
+    },
+    {
+      "library": "libconscrypt_jni.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so"
+      ],
+      "sha256": "fd5a080ced130e2c2e7982cb9c82b5601fc84df61f41129dd0d3ecdbf2c96155"
+    },
+    {
+      "library": "libffmpegkit.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libandroid.so",
+        "libavcodec.so",
+        "libavdevice.so",
+        "libavfilter.so",
+        "libavformat.so",
+        "libavutil.so",
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libswresample.so",
+        "libswscale.so",
+        "libz.so"
+      ],
+      "sha256": "f51477d37e278c9d57a91ef0f7b7ff7ae32bf74c83dbc692977865fbfd8b1938"
+    },
+    {
+      "library": "libffmpegkit_abidetect.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libandroid.so",
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libz.so"
+      ],
+      "sha256": "80afe8bbab474ca7d03b1fb108ae572fb4a773bf9aa141060d1fc7478caee9a8"
+    },
+    {
+      "library": "libimagedecoder.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libandroid.so",
+        "libc.so",
+        "libdl.so",
+        "libjnigraphics.so",
+        "liblog.so",
+        "libm.so",
+        "libz.so"
+      ],
+      "sha256": "7adecfe1b881254b59c209917460c96e751ede194f50e7fa6a60fa350f86adbf"
+    },
+    {
+      "library": "liblibrary.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libandroid.so",
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libtorrserver.so"
+      ],
+      "sha256": "1d8d378181e49301f506a91a1d7794800de3416dcc7865788a7169957498e6c7"
+    },
+    {
+      "library": "libmpv.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libEGL.so",
+        "libOpenSLES.so",
+        "libandroid.so",
+        "libavcodec.so",
+        "libavdevice.so",
+        "libavfilter.so",
+        "libavformat.so",
+        "libavutil.so",
+        "libc++_shared.so",
+        "libc.so",
+        "libdl.so",
+        "libm.so",
+        "libswresample.so",
+        "libswscale.so",
+        "libz.so"
+      ],
+      "sha256": "f65ee5f5dbe1213d1cbf0e1c2d8778bd2e1aecb6172de2c8b89bbe5f18bb3291"
+    },
+    {
+      "library": "libplayer.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libEGL.so",
+        "libGLESv3.so",
+        "libavcodec.so",
+        "libc++_shared.so",
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so",
+        "libmpv.so",
+        "libswscale.so"
+      ],
+      "sha256": "ab85c696045ffdff4aaee79714f063b686aa5e32d4e4aab8b0579e2500f2c6f3"
+    },
+    {
+      "library": "libpostproc.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libavutil.so",
+        "libc.so"
+      ],
+      "sha256": "f5c8382386a13b6570414cc32a4d44c05068da0deaa6cfd4cf98cb4b3164051d"
+    },
+    {
+      "library": "libquickjs.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "libm.so"
+      ],
+      "sha256": "3c3134cb4076d12a2db77628da511b42869f986e815c9a6c254fa397fa374769"
+    },
+    {
+      "library": "libsqlite3x.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so"
+      ],
+      "sha256": "d1da2904eca3eae99af7ac0ea9483f04d9c9734d95104d05797822fb4929654c"
+    },
+    {
+      "library": "libswresample.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libavutil.so",
+        "libc.so",
+        "libm.so"
+      ],
+      "sha256": "43d0777dada13ed0b1785bf8022a43064ba45ccd5a49dfcd711f135879dcb914"
+    },
+    {
+      "library": "libswscale.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libavutil.so",
+        "libc.so",
+        "libm.so"
+      ],
+      "sha256": "c53ce67f15abf2d4a4429a9c36e2657b6ebe33a02426adef1567e40111125a32"
+    },
+    {
+      "library": "libtorrserver.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "liblog.so"
+      ],
+      "sha256": "5aeb25583d20171ac32025313018b59e04035c040a43841b3fd5a289e1a137f7"
+    },
+    {
+      "library": "libxml2.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "libm.so"
+      ],
+      "sha256": "3973baa357f6d343b074ab26a4f0ef67ae9a1d19bbc374be71dd05e6a88363b0"
+    },
+    {
+      "library": "libzstd-kmp.so",
+      "missing_imported_exports": [],
+      "needed": [
+        "libc.so",
+        "libdl.so",
+        "libm.so"
+      ],
+      "sha256": "10ec47f13bee884450b0911066019ba7aa6b4164a4c1f8c33c9d30dd3fd8868a"
+    }
+  ],
+  "missing_original_exports": [],
+  "original_exports": [
+    "_cgo_205790df4291_Cfunc__Cmalloc",
+    "_cgo_205790df4291_Cfunc_callLogCb",
+    "_cgo_205790df4291_Cfunc_free",
+    "_cgo_205790df4291_Cfunc_setLogCb",
+    "_cgo_90c9abb7659c_C2func_getaddrinfo",
+    "_cgo_90c9abb7659c_C2func_getnameinfo",
+    "_cgo_90c9abb7659c_Cfunc__Cmalloc",
+    "_cgo_90c9abb7659c_Cfunc_free",
+    "_cgo_90c9abb7659c_Cfunc_freeaddrinfo",
+    "_cgo_90c9abb7659c_Cfunc_gai_strerror",
+    "_cgo_90c9abb7659c_Cfunc_getaddrinfo",
+    "_cgo_90c9abb7659c_Cfunc_getnameinfo",
+    "_cgo_90c9abb7659c_Cfunc_res_search",
+    "_cgo_cd36ad6ed424_Cfunc_android_get_device_api_level",
+    "_cgo_get_context_function",
+    "_cgo_get_symbolizer_function",
+    "_cgo_get_traceback_function",
+    "_cgo_libc_setegid",
+    "_cgo_libc_seteuid",
+    "_cgo_libc_setgid",
+    "_cgo_libc_setgroups",
+    "_cgo_libc_setregid",
+    "_cgo_libc_setresgid",
+    "_cgo_libc_setresuid",
+    "_cgo_libc_setreuid",
+    "_cgo_libc_setuid",
+    "_cgo_panic",
+    "_cgo_release_context",
+    "_cgo_set_stacklo",
+    "_cgo_sys_thread_start",
+    "_cgo_topofstack",
+    "_cgo_try_pthread_create",
+    "_cgo_wait_runtime_init_done",
+    "_cgo_yield",
+    "_cgoexp_205790df4291_freeStr",
+    "_cgoexp_205790df4291_tsAddTrackers",
+    "_cgoexp_205790df4291_tsInitLogCallback",
+    "_cgoexp_205790df4291_tsStart",
+    "_cgoexp_205790df4291_tsStop",
+    "_cgoexp_205790df4291_tsWait",
+    "crosscall1",
+    "crosscall2",
+    "fatalf",
+    "freeStr",
+    "main.main",
+    "tsAddTrackers",
+    "tsInitLogCallback",
+    "tsStart",
+    "tsStop",
+    "tsWait",
+    "x_cgo_bindm",
+    "x_cgo_call_symbolizer_function",
+    "x_cgo_call_traceback_function",
+    "x_cgo_callers",
+    "x_cgo_clearenv",
+    "x_cgo_getstackbound",
+    "x_cgo_init",
+    "x_cgo_inittls",
+    "x_cgo_mmap",
+    "x_cgo_munmap",
+    "x_cgo_notify_runtime_init_done",
+    "x_cgo_pthread_key_created",
+    "x_cgo_set_traceback_functions",
+    "x_cgo_setenv",
+    "x_cgo_sigaction",
+    "x_cgo_sys_thread_create",
+    "x_cgo_thread_start",
+    "x_cgo_unsetenv",
+    "x_crosscall2_ptr"
+  ],
+  "original_sha256": "5aeb25583d20171ac32025313018b59e04035c040a43841b3fd5a289e1a137f7",
+  "public_bridge_exports": [],
+  "release_approved": false,
+  "scope": "Original public Go C bridge and actual APK consumers; complete export delta retained for review; no device coverage",
+  "segments": [
+    {
+      "alignment": 16384,
+      "filesz": 9367580,
+      "flags": 4,
+      "index": 1,
+      "memsz": 9367580,
+      "offset": 0,
+      "passed": true,
+      "vaddr": 0
+    },
+    {
+      "alignment": 16384,
+      "filesz": 7606784,
+      "flags": 5,
+      "index": 2,
+      "memsz": 7606784,
+      "offset": 9367584,
+      "passed": true,
+      "vaddr": 9383968
+    },
+    {
+      "alignment": 16384,
+      "filesz": 2322944,
+      "flags": 6,
+      "index": 3,
+      "memsz": 2325984,
+      "offset": 16974368,
+      "passed": true,
+      "vaddr": 17007136
+    },
+    {
+      "alignment": 16384,
+      "filesz": 644832,
+      "flags": 6,
+      "index": 4,
+      "memsz": 34513696,
+      "offset": 19297312,
+      "passed": true,
+      "vaddr": 19346464
+    }
+  ]
+}

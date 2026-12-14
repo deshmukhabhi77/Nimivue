@@ -50,10 +50,9 @@ The isolated helper requires:
 
 1. The exact original AAR, POM and beta native digests.
 2. The actual verified SQLite-plus-QuickJS APK and its exact 23-library inventory.
-3. The existing original public Go C bridge export rule and every original
-   export consumed by an actual packaged native library. The complete dynamic
-   export delta is also recorded; private Go implementation names are not
-   reclassified as a new public contract.
+3. All original dynamic exports and the six exact lowercase C bridge entrypoints.
+   Android Clang checks all six function types plus the callback typedef against
+   the generated header. Changed return/callback prototypes must be rejected.
 4. An unchanged SONAME, no new native dependencies, an ARM64 shared ELF, and
    valid 16 KiB LOAD alignment.
 5. Fresh Go metadata read from the exact candidate matching the builder's
@@ -90,6 +89,8 @@ merge a PR or claim that the GitHub Dependency Review service was enabled.
 The new helper has rejection checks for lost prior replacements, unexpected
 native changes, lost public or consumed exports, invalid package identity,
 and missing/stale/non-clean Go scan receipts. CI runs these before native work.
+The native stage adds compiler-checked C interface assertions and negative
+signature controls.
 
 The final full-APK alignment and QuickJS legacy-bytecode gates remain mandatory.
 If the third replacement succeeds, the expected alignment count is 19 of 23,
@@ -100,3 +101,33 @@ Only review evidence and test reports are uploaded. APKs/AARs, signing material,
 production release publication and merging are outside this experiment.
 Application source, version identity and permanent signing are preserved.
 Android device, playback/network and external-extension testing remain pending.
+
+
+## Observed first run and bridge-check correction
+
+[Run 49256422551](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49256422551)
+completed all earlier APK builds, the two-library comparison, application tests,
+Maven checks, the new TorrServer source rebuild, host Go vet/tests and the
+57-component embedded Go scan. The PR's replacement dependency review also
+[passed](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49256422426).
+
+The TorrServer staging check then correctly stopped because its inherited
+uppercase-name heuristic found no public bridge functions. The actual C bridge
+uses freeStr, tsStart, tsWait, tsStop, tsAddTrackers and tsInitLogCallback.
+
+[Diagnostic run 49264867344](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49264867344)
+read the exact completed artifact after checking its SHA-256 and original beta
+library digest. It established that the original and candidate have the same
+69 dynamic exports, identical native dependencies/SONAME, and four passing
+16 KiB LOAD segments. The generated header provided the six exact function
+prototypes. The unchanged liblibrary.so is the actual native wrapper and has
+a direct DT_NEEDED dependency on libtorrserver.so.
+
+The correction replaces the unsupported naming heuristic with those six actual
+entrypoints and requires every original export. Seven Android C11 static type
+assertions check the callback and functions; altered return/callback types
+must fail compilation. No empty-set waiver is accepted.
+
+The retained evidence under docs/evidence/experiment-12.2/ comes from this
+hash-verified diagnostic. The corrected full APK integration still requires its
+next actual run; the first run did not reach third-APK packaging.
