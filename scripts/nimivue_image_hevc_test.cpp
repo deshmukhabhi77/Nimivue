@@ -1,0 +1,112 @@
+// Compile this consumer separately with the 1.0.9 declarations only.
+#include <algorithm>
+#include <cassert>
+#include "libde265/threads.h"
+#include "libde265/bitstream.h"
+#include "libde265/fallback-motion.h"
+
+static_assert(sizeof(bitreader) == 32 && offsetof(bitreader, data) == 0 &&
+              offsetof(bitreader, bytes_remaining) == 8 && offsetof(bitreader, nextbits) == 16 &&
+              offsetof(bitreader, nextbits_cnt) == 24);
+
+static void bits() {
+    bitreader r;
+    uint8_t data[] = {0xaa, 0x55, 0x31, 1, 2, 3, 4, 5, 6, 7};
+    bitreader_init(&r, data, sizeof data);
+    assert(peek_bits(&r, 8) == 0xaa && get_bits(&r, 4) == 10);
+    skip_bits_fast(&r, 4);
+    assert(get_bits_fast(&r, 8) == 0x55);
+    bitreader_refill(&r);
+    assert(r.nextbits_cnt == 64 && r.bytes_remaining == 0);
+    skip_bits(&r, 2);
+    skip_to_byte_boundary(&r);
+    assert(peek_bits(&r, 16) == 0x0102);
+    prepare_for_CABAC(&r);
+    assert(r.data == data+3 && r.bytes_remaining == 7 && r.nextbits_cnt == 0);
+    assert(get_bits(&r, 32) == 0x01020304);
+    uint8_t codes[] = {0xa6};
+    bitreader_init(&r, codes, 1);
+    assert(get_uvlc(&r) == 0 && get_svlc(&r) == 1 && get_svlc(&r) == -1);
+    assert(get_uvlc(&r) == UVLC_ERROR);
+    for (uint8_t v : {0x80, 0x81, 0x00}) {
+        bitreader_init(&r, &v, 1);
+        assert(check_rbsp_trailing_bits(&r) == (v == 0x80));
+    }
+}
+
+struct Sync {
+    de265_mutex mutex;
+    de265_cond cond;
+    bool ready = false;
+};
+
+static void threads() {
+    Sync s;
+    de265_thread t;
+    de265_mutex_init(&s.mutex);
+    de265_cond_init(&s.cond);
+    de265_mutex_lock(&s.mutex);
+    assert(de265_thread_create(&t, [](void* arg) -> void* {
+        auto& q = *static_cast<Sync*>(arg);
+        de265_mutex_lock(&q.mutex);
+        q.ready = true;
+        de265_cond_signal(&q.cond);
+        de265_mutex_unlock(&q.mutex);
+        return nullptr;
+    }, &s) == 0);
+    while (!s.ready) de265_cond_wait(&s.cond, &s.mutex);
+    de265_cond_broadcast(&s.cond, &s.mutex);
+    de265_mutex_unlock(&s.mutex);
+    de265_thread_join(t);
+    de265_cond_destroy(&s.cond);
+    de265_mutex_destroy(&s.mutex);
+}
+
+// The original fractional template was instantiated in fallback-motion.cc.
+template<class Pixel>
+void put_qpel_fallback(int16_t*, ptrdiff_t, const Pixel*, ptrdiff_t,
+                       int, int, int16_t*, int, int, int);
+
+template<class T>
+static void check(T (&block)[16], int value) {
+    for (auto& v : block) {
+        assert(v == value);
+        v = 0;
+    }
+}
+
+template<class Pixel>
+static void predict(int depth) {
+    Pixel src[256];
+    std::fill_n(src, 256, 7);
+    auto p = src + 6*16 + 6;
+    int16_t out[16] = {}, tmp[4096] = {};
+    int value = 7 << (14-depth);
+    put_qpel_fallback(out, 4, p, 16, 4, 4, tmp, 1, 1, depth);
+    check(out, value);
+    put_epel_hv_fallback(out, 4, p, 16, 4, 4, 1, 1, tmp, depth);
+    check(out, value);
+    if constexpr (sizeof(Pixel) == 2) {
+        put_epel_16_fallback(out, 4, p, 16, 4, 4, 1, 1, tmp, depth);
+        check(out, value);
+        put_qpel_0_0_fallback_16(out, 4, p, 16, 4, 4, tmp, depth);
+        check(out, value);
+        std::fill_n(out, 16, value);
+        uint16_t dest[16] = {};
+        put_unweighted_pred_16_fallback(dest, 4, out, 4, 4, 4, depth);
+        check(dest, 7);
+        put_weighted_pred_16_fallback(dest, 4, out, 4, 4, 4, 1, 0, 4, depth);
+        check(dest, 7);
+        put_weighted_pred_avg_16_fallback(dest, 4, out, out, 4, 4, 4, depth);
+        check(dest, 7);
+        put_weighted_bipred_16_fallback(dest, 4, out, out, 4, 4, 4, 1, 0, 1, 0, 4, depth);
+        check(dest, 7);
+    }
+}
+
+int main() {
+    bits();
+    threads();
+    predict<uint8_t>(8);
+    predict<uint16_t>(10);
+}

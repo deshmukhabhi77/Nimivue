@@ -15,6 +15,7 @@ import zipfile
 
 from nimivue_16k_candidates import INPUTS, NDK
 from nimivue_native_integration import symbols
+from nimivue_image_codec_abi import inventory, verify_delta, PINS
 from nimivue_image_lcms_abi import NAMES as LCMS_FUNCTIONS, INTERNAL as LCMS_HEADER
 
 LIB = "libimagedecoder.so"
@@ -151,10 +152,19 @@ def compare(work, evidence, previous_archive, hybrid_archive):
     absent = unresolved - providers.keys()
     delta = changes(old_missing, missing)
     lcms = load(evidence / "LCMS-ABI.json")
-    require(lcms["candidate_sha256"] == candidate_sha and
+    codecs = load(evidence / "CODEC-ABI.json")
+    groups = inventory()
+    wanted = set.union(*groups.values())
+    require(lcms["candidate_sha256"] == codecs["control_sha256"] and
+            codecs["candidate_sha256"] == candidate_sha and codecs["sources"] == PINS and
+            codecs["restored"] == sorted(wanted) and
+            codecs["tests"]["host_asan_ubsan_passed"] is True and
+            codecs["tests"]["jpeg"]["arm64_prototypes"] == sorted(groups["jpeg_compat"]) and
+            codecs["tests"]["arm64_imports"] == sorted(groups["compat"]) and
             lcms["patched_header_sha256"] == sha((work / "src/lcms2" / LCMS_HEADER).read_bytes()) and
-            lcms["restored_functions"] == delta["restored"] == sorted(LCMS_FUNCTIONS),
-            "Little CMS recovery differs from the actual historical export comparison")
+            lcms["restored_functions"] == sorted(LCMS_FUNCTIONS) and
+            delta["restored"] == sorted(LCMS_FUNCTIONS | wanted),
+            "Codec recovery differs from the actual historical export comparison")
     sources = load(evidence / "SOURCE-SECURITY-REVIEW.json")
     advisories = {entry["name"]: entry.get("advisories", []) for entry in sources.get("sources", [])
                   if entry.get("advisories")}
@@ -199,6 +209,16 @@ class Tests(unittest.TestCase):
     def test_delta(self):
         self.assertEqual(changes({"a","b"}, {"b","c"}),
                          {"restored":["a"],"newly_missing":["c"],"still_missing":["b"]})
+
+    def test_codec_delta(self):
+        wanted = set.union(*inventory().values())
+        self.assertFalse(wanted & LCMS_FUNCTIONS)
+        verify_delta({"original"}, {"original"} | wanted, wanted)
+        for invalid in (wanted, {"original"}, {"original", "extra"} | wanted):
+            with self.assertRaises(ValueError):
+                verify_delta({"original"}, invalid, wanted)
+        with self.assertRaises(ValueError):
+            verify_delta(wanted, wanted, wanted)
 
     def test_families(self):
         self.assertEqual(family("heif_get_version"), "HEIF")

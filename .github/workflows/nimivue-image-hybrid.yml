@@ -115,6 +115,11 @@ jobs:
           set -euo pipefail
           python3 scripts/nimivue_image_lcms_abi.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence 2>&1 | tee nimivue-image-evidence/LCMS-RELINK.log
 
+      - name: Test historical HEVC callers and recover reviewed codec exports
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_image_codec_abi.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence 2>&1 | tee nimivue-image-evidence/CODEC-RELINK.log
+
       - name: Require every original dynamic export and 16 KB ELF load segment
         run: python3 scripts/nimivue_16k_candidates.py verify image "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence
 
@@ -125,6 +130,10 @@ jobs:
       - name: Query current source advisories without suppression
         if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/SOURCE-REVISIONS.tsv') != '' }}
         run: python3 scripts/nimivue_16k_candidates.py review nimivue-image-evidence
+
+      - name: Check verified upstream build history against scanned sources
+        if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/SOURCE-SECURITY-REVIEW.json') != '' }}
+        run: python3 scripts/nimivue_image_source_provenance.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence
 
       - name: Compare actual symbols, prior image and two-component hybrid evidence
         if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/CANDIDATE-ABI-16K.json') != '' && hashFiles('nimivue-image-evidence/SOURCE-SECURITY-REVIEW.json') != '' }}

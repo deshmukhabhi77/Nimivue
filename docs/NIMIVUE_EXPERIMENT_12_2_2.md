@@ -72,3 +72,45 @@ The full export and raw advisory checks remain required. The client covers
 ordinary sRGB conversions, profile sequences and stage lifetimes. It exercises
 the RGB rejection path for the CMYK-only black curve. It does not establish
 compatibility for arbitrary callers or replace Android device tests.
+
+## Follow-up on the 858 remaining exports
+
+[Run 49233384881](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49233384881)
+recovered the 22 Little CMS functions. The next link uses that intermediate
+binary as its control and checks both steps against the original AAR.
+
+| Provider | Current definitions | Compatibility functions |
+| --- | ---: | ---: |
+| libde265 | 117 | 33 |
+| libjpeg-turbo | 53 | 23 |
+| Little CMS | 2 | 0 |
+
+The selection in `scripts/nimivue_image_codec_exports.json` comes from an
+offline ARM64 comparison of the 1.0.9, 2.1.90 (JPEG8) and 2.16 reference
+builds against the selected pins. For the 172 existing implementations,
+the comparison used compiler debug information for result and parameter
+types, scalar widths, enums, array extents and accessible record fields and
+offsets. It excluded unresolved layouts and mismatched types such as the
+Huffman table arguments to `jsimd_huff_encode_one_block_neon`. Matching
+types alone cannot establish equivalent behavior. The workflow pins the
+sources and requires one hidden global function definition per selected name.
+It checks every archive member and compares section contents, including
+relocations, allowing only the selected visibility bits to change.
+
+The HEVC client compiles against pinned historical declarations. It references
+all 33 functions on ARM64 and exercises pthread synchronization, bit reading
+and 8/10-bit motion prediction under ASan and UBSan on Linux. The JPEG
+adapter uses the current SIMD selectors and NEON kernels. Compilation checks
+the original declarations, color values and public field offsets. NEON
+execution on Android remains untested. No historical codec is linked.
+
+The comparison requires the exact 228 additional functions, all previous
+exports, unchanged dynamic dependencies and matching intermediate and final
+hashes. The 4,147-name gate still applies. Private decoder objects, internal
+dispatch state and removed PNG routines need separate compatibility work.
+
+`SOURCE-ANCESTRY.json` records independent Git ancestry tests for all four
+[OSS-Fuzz verified builds](NIMIVUE_IMAGE_BUILD_REVIEW.md), the associated
+libde265 revision and the JXL alpha lifetime change. This check binds the
+source checkouts to the live scan. It cannot establish whether a refactored
+code path is safe. The raw OSV results still control source readiness.

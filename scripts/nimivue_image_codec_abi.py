@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Recover selected ARM64 image functions using the current codec objects."""
+import json
+from pathlib import Path
+import re
+import shlex
+import struct
+import subprocess
+import sys
+
+from nimivue_16k_candidates import INPUTS, SOURCES, dump, hash_file, run
+from nimivue_image_lcms_abi import TOOL, LIB, check_functions
+from nimivue_anet_compat import git_blob
+from nimivue_native_integration import dynamic, symbols
+from nimivue_quickjs_runtime import elf_sections
+import nimivue_heif_public_abi as heif
+import nimivue_jxl_public_abi as jxl
+
+HERE = Path(__file__).resolve().parent
+PINS = {
+    "libjpeg-turbo": "7b4993786d856cbccabfc0ed2f923ba000e326cc",
+    "libde265": "ba62bf4cfb3242f3bf0a45617ff09e35236e4d82",
+    "lcms2": "7717fce0d85447ef3b2df0cca2e99207c15eeecd",
+}
+
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def inventory():
+    groups = json.loads((HERE / "nimivue_image_codec_exports.json").read_text())
+    require({k: len(v) for k, v in groups.items()} ==
+            {"libde265": 117, "libjpeg": 53, "lcms": 2, "compat": 33, "jpeg_compat": 23}, "Incorrect codec inventory")
+    names = [s for group in groups.values() for s in group]
+    require(len(set(names)) == len(names) and all(re.fullmatch(r"\w+", s, re.ASCII) for s in names),
+            "Duplicate or invalid codec symbol")
+    return {k: set(v) for k, v in groups.items()}
+
+
+def compare_objects(original, patched, names):
+    # Reconstruct the expected symbol table, changing only STV_HIDDEN bits.
+    # objcopy may relocate sections in the file but all section contents,
+    # flags, symbol bindings, types, sizes and relocations must match.
+    old, new = elf_sections(original), elf_sections(patched)
+    require(len(old) == len(new), "Changed section count")
+    definitions = []
+    for a, b in zip(old, new):
+        x, y = a["header"], b["header"]
+        require(a["name"] == b["name"] and x[:4] + x[5:] == y[:4] + y[5:],
+                "Changed section metadata")
+        expected = bytearray(a["data"])
+        if x[1] == 2:
+            require(x[9] == 24, "Unexpected ELF symbol size")
+            strings = old[x[6]]["data"]
+            for i in range(0, len(expected), 24):
+                off, info, other, section, _, size = struct.unpack_from("<IBBHQQ", expected, i)
+                name = strings[off:strings.index(0, off)].decode()
+                if name not in names:
+                    continue
+                if section:
+                    require(info == 0x12 and other == 2 and size > 0,
+                            "Expected a hidden global function: " + name)
+                    definitions.append(name)
+                if other == 2:
+                    expected[i+5] = 0
+        require(expected == b["data"], "Unexpected object changes in " + a["name"])
+    return definitions
+
+
+def extract(archive, dest):
+    dest.mkdir()
+    members = run(TOOL / "llvm-ar", "t", archive, capture=True).splitlines()
+    require(len(members) == len(set(members)) and
+            all(Path(name).name == name and name.endswith(".o") for name in members),
+            "Invalid codec archive inventory")
+    run(TOOL / "llvm-ar", "x", archive, cwd=dest)
+    return members
+
+
+def restore(archive, directory, names):
+    directory.mkdir()
+    output = directory / archive.name
+    flags = ["--set-symbol-visibility=" + n + "=default" for n in sorted(names)]
+    subprocess.run([TOOL / "llvm-objcopy", *flags, archive, output], check=True, timeout=120)
+    before, after = directory / "before", directory / "after"
+    members = extract(archive, before)
+    require(members == extract(output, after), "Changed codec archive members")
+    definitions = []
+    for member in members:
+        definitions.extend(compare_objects(before / member, after / member, names))
+    require(sorted(definitions) == sorted(names), "Expected one real definition per restored name")
+    return output
+
+
+def link_command(build, archives, adapters, dest, names):
+    # Reuse the configured NDK link, including its SONAME, library order and
+    # 16 KiB flags. Never run the Ninja output through a shell.
+    lines = run("ninja", "-C", build, "-t", "commands", "imagedecoder", capture=True).splitlines()
+    argv = shlex.split(lines[-1])
+    require(argv[:2] == [":", "&&"] and argv[-2:] == ["&&", ":"], "Unexpected link rule")
+    argv = argv[2:-2]
+    require(Path(argv[0]).resolve() == (TOOL / "clang++").resolve() and "-shared" in argv
+            and argv.count("-o") == 1 and argv[argv.index("-o")+1] == LIB,
+            "Expected a single Android decoder link")
+    argv[argv.index("-o")+1] = str(dest)
+    for src, replacement in archives.items():
+        indexes = [i for i, arg in enumerate(argv) if arg.endswith(".a") and (build / arg).resolve() == src]
+        require(len(indexes) == 1, "Missing or repeated static archive: " + str(src))
+        argv[indexes[0]] = str(replacement)
+    return [argv[0], *adapters, *("-Wl,-u," + s for s in sorted(names)), *argv[1:]]
+
+
+def verify_delta(before, after, wanted):
+    require(not before & wanted and after == before | wanted,
+            "Unexpected export delta: missing " + str(sorted((before | wanted) - after)) +
+            ", extra " + str(sorted(after - before - wanted)))
+
+
+def fetch_headers(src, old, blobs, headers, prefix=""):
+    run("git", "fetch", "--depth=1", "--no-tags", "origin", old, cwd=src)
+    headers.mkdir(parents=True)
+    for name, digest in blobs.items():
+        data = subprocess.check_output(["git", "show", old + ":" + prefix + name], cwd=src)
+        require(git_blob(data) == digest, "Changed historical header: " + name)
+        (headers / name).write_bytes(data)
+
+
+def jpeg_probe(work, root, expected):
+    src = work / "src/libjpeg-turbo"
+    old = "fd93d98a959ac3700e2da07310a44867c9c46f03"
+    blobs = {"jsimd.h": "6ae021a651df17ce325df78506d901d4e9c68d9d",
+             "jsimddct.h": "55ee8cf67f56a03a105cf46d3e7500c77c278287",
+             "jpeglib.h": "8c813097378e2a91e44579c0a6a55e5bb8f389fc",
+             "jmorecfg.h": "89c7842c87169b5797b6750ba8c9d694cb2c1662"}
+    fetch_headers(src, old, blobs, root / "legacy")
+    flags = [TOOL / "aarch64-linux-android21-clang", "-I", root, "-I", work / "jpeg-build",
+             "-I", src, "-I", src / "src", "-std=c11", "-Wall", "-Werror"]
+    source = HERE / "nimivue_image_jpeg_compat.c"
+    run(*flags, "-DLEGACY_LAYOUT", "-fsyntax-only", source)
+    obj = root / "jpeg.o"
+    run(*flags, "-Wmissing-prototypes", "-fPIC", "-O2", "-fstack-protector-strong",
+        "-D_FORTIFY_SOURCE=2", "-c", source, "-o", obj)
+    out = run(TOOL / "llvm-nm", "-g", "--defined-only", "--format=posix", obj, capture=True)
+    require({row.split()[0] for row in out.splitlines()} == expected, "JPEG adapter exports differ")
+    return obj, {"revision": old, "headers": blobs, "arm64_prototypes": sorted(expected)}
+
+
+def probe(work, root, expected):
+    # Fetch declarations only for the client. No historical implementation
+    # is built into either the test or the Android shared object.
+    from nimivue_image_host_runtime import sanitizer_env
+
+    src = work / "src/libde265"
+    old = "b578ae56eb2eb257e19158282c2af9d552565c1c"
+    blobs = {"de265.h": "0016238e2725583bfb718acec9ad2151c553a3d7",
+             "threads.h": "2c743bcd66c6c7794cc450301ec38fee7c73aba8",
+             "bitstream.h": "3100b431b73d2abefed670a5910db3b3ae03e367",
+             "fallback-motion.h": "353ff772c5f5a43f281fb6fec295a962c4bb78fa"}
+    headers = root / "client/libde265"
+    fetch_headers(src, old, blobs, headers, "libde265/")
+    client = ["-std=c++17", "-I", headers.parent, "-I", work / "libde265-build",
+              "-c", HERE / "nimivue_image_hevc_test.cpp", "-o"]
+    arm = root / "consumer.o"
+    run(TOOL / "aarch64-linux-android21-clang++", *client, arm)
+    imports = run(TOOL / "llvm-nm", "-u", "--format=posix", arm, capture=True)
+    require(expected <= {line.split()[0] for line in imports.splitlines()},
+            "Historical ARM64 caller does not reference every adapter")
+    flags = ["-O1", "-g", "-fno-omit-frame-pointer", "-fno-pie", "-fsanitize=address,undefined"]
+    host, exe = root / "host.o", root / "test"
+    run("clang++", *flags, *client, host)
+    run("clang++", *flags, "-std=c++17", "-no-pie", "-pthread", "-I", src,
+        "-I", src / "libde265", "-I", work / "libde265-build", host,
+        HERE / "nimivue_image_hevc_compat.cpp", src / "libde265/fallback-motion.cc", "-o", exe)
+    subprocess.run([exe], env=sanitizer_env(), timeout=30, check=True)
+    return {"client_revision": old, "headers": blobs, "arm64_imports": sorted(expected),
+            "host_asan_ubsan_passed": True}
+
+
+def main(work, evidence):
+    root, build = work / "codec-relink", work / "build"
+    root.mkdir()
+    groups = inventory()
+    wanted = set.union(*groups.values())
+    original, candidate = (work / part / LIB for part in ("original", "candidate"))
+    control = hash_file(candidate)
+    require(hash_file(original) == INPUTS["image"][-1][LIB] and
+            control == json.loads((evidence / "LCMS-ABI.json").read_text())["candidate_sha256"],
+            "Unexpected reference or control binary")
+    require(wanted <= symbols(TOOL, original, True), "Target absent in original image")
+    for codec, revision in PINS.items():
+        require(SOURCES[codec][1] == revision == run("git", "-C", work / "src" / codec,
+                "rev-parse", "HEAD", capture=True).strip(), "Codec pin changed: " + codec)
+    tests = probe(work, root, groups["compat"])
+    jpeg, tests["jpeg"] = jpeg_probe(work, root, groups["jpeg_compat"])
+    prefix = work / "image-static-prefix/lib"
+    inputs = {"libde265": prefix / "libde265.a", "libjpeg": prefix / "libjpeg.a",
+              "lcms": build / "lcms/build/liblcms2.a"}
+    archives = {src: restore(src, root / key, groups[key]) for key, src in inputs.items()}
+    adapter = root / "compat.o"
+    run(TOOL / "aarch64-linux-android21-clang++", "-std=c++17", "-fPIC", "-O2",
+        "-fstack-protector-strong", "-D_FORTIFY_SOURCE=2", "-Wall", "-Werror",
+        "-I" + str(work / "src/libde265/libde265"), "-c", HERE / "nimivue_image_hevc_compat.cpp",
+        "-o", adapter)
+    out = run(TOOL / "llvm-nm", "-g", "--defined-only", "--format=posix", adapter, capture=True)
+    require({row.split()[0] for row in out.splitlines()} == groups["compat"], "Adapter exports differ")
+    rebuilt = root / LIB
+    cmd = link_command(build, archives, [adapter, jpeg], rebuilt, wanted)
+    subprocess.run(cmd, check=True, cwd=build, timeout=180)
+    verify_delta(symbols(TOOL, candidate, True), symbols(TOOL, rebuilt, True), wanted)
+    table = run(TOOL / "llvm-readelf", "--dyn-syms", "--wide", rebuilt, capture=True)
+    functions = {f[7] for row in table.splitlines() if len(f := row.split()) >= 8 and
+                 f[3] == "FUNC" and f[4] in ("GLOBAL", "WEAK") and f[5] == "DEFAULT"
+                 and f[6].isdigit() and int(f[2]) > 0}
+    require(wanted <= functions and dynamic(TOOL, candidate) == dynamic(TOOL, rebuilt),
+            "Function exports or dynamic dependencies changed")
+    check_functions(rebuilt)
+    heif.preflight(work / "src/libheif", build, work, evidence, TOOL)
+    heif.verify(rebuilt, evidence, TOOL)
+    jxl.verify(rebuilt, evidence, TOOL)
+    candidate.write_bytes(rebuilt.read_bytes())
+    dump(evidence / "CODEC-ABI.json", {
+        "control_sha256": control, "candidate_sha256": hash_file(candidate),
+        "sources": PINS, "restored": sorted(wanted), "release_approved": False,
+        "archives": {src.name: [hash_file(src), hash_file(dst)] for src, dst in archives.items()},
+        "adapter_sha256": [hash_file(adapter), hash_file(jpeg)], "tests": tests,
+    })
+    print("Restored", len(wanted), "additional functions. All control exports retained.")
+
+
+if __name__ == "__main__":
+    main(*(Path(a).resolve() for a in sys.argv[1:]))
