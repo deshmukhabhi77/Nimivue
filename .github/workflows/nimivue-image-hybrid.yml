@@ -1,10 +1,11 @@
-name: Nimivue - Experiment 12.2.2 Image Linker and Runtime Validation
+name: Nimivue - Experiment 12.3 Native Recovery
 
 on:
   push:
     branches:
       - experiment-12.2.2-image-linker-validation
       - fix/nimivue-12.2.2-lcms-linker
+      - experiment-12.3-native-recovery
     paths:
       - '.github/workflows/nimivue-image-hybrid.yml'
       - 'scripts/**'
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   image-native:
-    if: github.repository == 'deshmukhabhi77/Nimivue' && (github.ref == 'refs/heads/experiment-12.2.2-image-linker-validation' || github.ref == 'refs/heads/fix/nimivue-12.2.2-lcms-linker')
+    if: github.repository == 'deshmukhabhi77/Nimivue' && (github.ref == 'refs/heads/experiment-12.2.2-image-linker-validation' || github.ref == 'refs/heads/fix/nimivue-12.2.2-lcms-linker' || github.ref == 'refs/heads/experiment-12.3-native-recovery')
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -76,6 +77,16 @@ jobs:
           python3 scripts/nimivue_image_lcms_abi.py --self-test
           python3 scripts/nimivue_image_adapter_fixes.py nimivue-image-evidence
 
+      - name: Verify hash-pinned Beta APK reference for consumer audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_beta_consumer_audit.py --self-test
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 4 --retry-max-time 180 --max-time 180 --max-filesize 42813044 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' --output "$RUNNER_TEMP/nimivue-beta-reference.zip" "https://api.github.com/repos/deshmukhabhi77/Nimivue/actions/artifacts/15831022982/zip"
+          unset GH_TOKEN
+          python3 scripts/nimivue_beta_consumer_audit.py --verify-reference "$RUNNER_TEMP/nimivue-beta-reference.zip" nimivue-image-evidence/BETA-CONSUMER-REFERENCE.json
+
       - name: Set up Java 17
         uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
         with:
@@ -125,7 +136,7 @@ jobs:
 
       - name: Check verified original ARM64 native consumers
         if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/CANDIDATE-ABI-16K.json') != '' }}
-        run: python3 scripts/nimivue_abi_consumer_audit.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence
+        run: python3 scripts/nimivue_beta_consumer_audit.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence "$RUNNER_TEMP/nimivue-beta-reference.zip"
 
       - name: Query current source advisories without suppression
         if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/SOURCE-REVISIONS.tsv') != '' }}
