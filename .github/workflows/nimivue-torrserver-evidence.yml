@@ -1,0 +1,48 @@
+name: Nimivue - Inspect pinned TorrServer bridge evidence
+on:
+  push:
+    branches: [diagnostic-12.2-torrserver-bridge]
+    paths: [.github/workflows/nimivue-torrserver-evidence.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    name: Read verified TorrServer ABI and C header evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download exact completed experiment evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --retry-max-time 90 --max-time 120 --max-filesize 10485760 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' --output "$RUNNER_TEMP/torrserver-evidence.zip" https://api.github.com/repos/deshmukhabhi77/Nimivue/actions/artifacts/16736089333/zip
+          unset GH_TOKEN
+          printf '%s  %s\n' e2b3240c42c0d41e5045dfa8c2434c854b6edc98ce95d785b2ddf6d77671fceb "$RUNNER_TEMP/torrserver-evidence.zip" | sha256sum -c
+      - name: Print the original ABI and generated bridge declarations
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"]) / "torrserver-evidence.zip") as z:
+              names = z.namelist()
+              if len(names) != len(set(names)):
+                  raise SystemExit("Duplicate evidence ZIP entries")
+              def read(suffix):
+                  hits = [n for n in names if n == suffix or n.endswith("/" + suffix)]
+                  if len(hits) != 1:
+                      raise SystemExit("Ambiguous or missing evidence " + suffix)
+                  if z.getinfo(hits[0]).file_size > 2097152:
+                      raise SystemExit("Oversized evidence entry")
+                  return z.read(hits[0]).decode("utf-8")
+              abi = json.loads(read("torrserver-isolated/TORRSERVER-ABI-16K.json"))
+              if abi["original_sha256"] != "5aeb25583d20171ac32025313018b59e04035c040a43841b3fd5a289e1a137f7":
+                  raise SystemExit("Unexpected original library")
+              print("VERIFIED_ABI_REPORT=" + json.dumps(abi, sort_keys=True))
+              print("VERIFIED_GENERATED_BRIDGE_HEADER_BEGIN")
+              print(read("torrserver-isolated/TORRSERVER-BRIDGE-HEADER.txt"))
+              print("VERIFIED_GENERATED_BRIDGE_HEADER_END")
+              print("VERIFIED_SOURCE=" + read("torrserver-isolated/TORRSERVER-SOURCE.txt"))
+          PY
