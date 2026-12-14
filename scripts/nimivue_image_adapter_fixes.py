@@ -235,6 +235,14 @@ def webp(text):
 def jxl(text):
     text = edit_exact(text, '#include "row_convert.h"',
                       '#include "row_convert.h"\n#include "nimivue_image_rows.h"\n#include <memory>')
+    text = edit_exact(text, '  this->info = parseInfo();',
+                      '''  try {
+    this->info = parseInfo();
+  } catch (...) {
+    if (mSrcProfile) cmsCloseProfile(mSrcProfile);
+    mSrcProfile = nullptr;
+    throw;
+  }''')
     text = edit_exact(text, '''  auto dec = JxlDecoderMake(nullptr);
   if (JXL_DEC_SUCCESS !=''',
                       '''  auto dec = JxlDecoderMake(nullptr);
@@ -247,7 +255,9 @@ def jxl(text):
                       '''  if (JxlDecoderSetInput(dec.get(), stream->bytes, stream->size) != JXL_DEC_SUCCESS)
     throw std::runtime_error("JXL input rejected");''')
     text = edit_exact(text, '''      JxlResizableParallelRunnerSetThreads(''',
-                      '''      nimivue_rows::bytes(jxl_info.xsize, jxl_info.ysize, 4);
+                      '''      if (nimivue_rows::bytes(jxl_info.xsize, jxl_info.ysize, 4) >
+          static_cast<size_t>(std::numeric_limits<int>::max()))
+        throw std::runtime_error("JXL decoded frame exceeds supported pixel indexing");
       have_basic = true;
       JxlResizableParallelRunnerSetThreads(''')
     text = edit_exact(text, '''      pixels.resize(buffer_size);''',
@@ -352,7 +362,7 @@ def fixture(evidence):
         (root / "nimivue_image_rows.h").write_text(HEADER, encoding="utf-8")
         (root / "fixture.cpp").write_text(FIXTURE, encoding="utf-8")
         subprocess.run(["c++", "-std=c++20", "-Wall", "-Wextra", "-Werror",
-                        "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-O1",
+                        "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie", "-O1",
                         str(root / "fixture.cpp"), "-o", str(root / "fixture")], check=True, timeout=90)
         result = subprocess.run([str(root / "fixture")], check=True, timeout=30,
                                 capture_output=True, text=True)
