@@ -16,7 +16,7 @@ import zipfile
 from nimivue_16k_candidates import INPUTS, NDK
 from nimivue_native_integration import symbols
 from nimivue_image_codec_abi import inventory, verify_delta, PINS
-from nimivue_image_lcms_abi import NAMES as LCMS_FUNCTIONS, INTERNAL as LCMS_HEADER
+from nimivue_image_lcms_abi import NAMES as LCMS_FUNCTIONS, INTERNAL as LCMS_HEADER, PATCHED
 
 LIB = "libimagedecoder.so"
 BASELINE_ARCHIVE_SHA = "5c72a2e5eff8d36056574f857fc8e25d01ddb1d3ab8e28f431bf590ef007285a"
@@ -155,6 +155,18 @@ def compare(work, evidence, previous_archive, hybrid_archive):
     codecs = load(evidence / "CODEC-ABI.json")
     groups = inventory()
     wanted = set.union(*groups.values())
+    pixels = codecs["tests"]["pixels"]
+    require(pixels["qemu_passed"] is True and
+            pixels["archive_sha256"] == codecs["archives"]["libde265.a"][1] and
+            pixels["arm64_imports"] == sorted(groups["hevc_pixels"] | groups["hevc_tables"]),
+            "HEVC pixel probe differs from the linked inputs")
+    require(lcms["sanitized_host_client_passed"] is True and
+            lcms["android_layout_measurements"] == 175 and
+            lcms["patched_sources"] == {name: sha((work / "src/lcms2/src" / name).read_bytes())
+                                        for name in PATCHED} and
+            set(codecs["lcms_objects"]) == groups["lcms_data"] and
+            set(codecs["hevc_tables"]) == groups["hevc_tables"],
+            "Little CMS source, layout or codec data inventory changed")
     runtime = codecs["tests"]["jpeg"]["runtime"]
     require(runtime["qemu_neon"] is True and runtime["qemu_simd_disabled"] is True and
             runtime["archive_sha256"] == codecs["archives"]["libjpeg.a"][1] and

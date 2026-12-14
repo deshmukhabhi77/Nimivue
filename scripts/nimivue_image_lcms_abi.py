@@ -5,6 +5,8 @@ Keep the unmodified 12.2.2 build as a control. Only the current implementation
 is linked. The old headers are used exclusively in a separate ABI probe.
 """
 import hashlib
+import json
+import nimivue_image_lcms_context as context
 from pathlib import Path
 import re
 import subprocess
@@ -41,7 +43,17 @@ _cmsStageGetPtrToCurveSet _cmsStageNormalizeFromLabFloat
 _cmsStageNormalizeFromXyzFloat _cmsStageNormalizeToLabFloat
 _cmsStageNormalizeToXyzFloat _cmsBuildKToneCurve _cmsLinkProfiles
 """.split())
+PATCHED = ("cmslut.c", "cmsio1.c", "cmserr.c", "cmsplugin.c", "cmstypes.c")
 FIELDS = {
+    "cmsInterpParams": "ContextID dwFlags nInputs nOutputs nSamples Domain opta Table Interpolation",
+    "cmsTagDescriptor": "ElemCount nSupportedTypes SupportedTypes DecideType",
+    "cmsTagTypeHandler": "Signature ReadPtr WritePtr DupPtr FreePtr ContextID ICCVersion",
+    "cmsStride": "BytesPerLineIn BytesPerLineOut BytesPerPlaneIn BytesPerPlaneOut",
+    "_cmsTRANSFORM": "InputFormat OutputFormat dwOriginalFlags ContextID",
+    "_cmsMemPluginChunkType": "MallocPtr MallocZeroPtr FreePtr ReallocPtr CallocPtr DupPtr",
+    "_cmsSubAllocator": "ContextID h",
+    "cmsVideoSignalType": "ColourPrimaries TransferCharacteristics MatrixCoefficients VideoFullRangeFlag",
+    "cmsMHC2Type": "CurveEntries RedCurve GreenCurve BlueCurve MinLuminance PeakLuminance XYZ2XYZmatrix",
     "cmsMAT3": "v", "cmsVEC3": "n", "cmsCIEXYZ": "X Y Z", "cmsCIExyY": "x y Y",
     "cmsCIExyYTRIPLE": "Red Green Blue", "cmsSEQ": "n ContextID seq",
     "cmsPSEQDESC": "deviceMfg deviceModel attributes technology ProfileID Manufacturer Model Description",
@@ -72,7 +84,7 @@ def layout(root, headers):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    expr = []
+    expr = context.measurements()
     for typ, fields in FIELDS.items():
         expr.extend([f"sizeof({typ})", f"_Alignof({typ})"])
         expr.extend(f"offsetof({typ}, {field})" for field in fields.split())
@@ -113,11 +125,13 @@ def test_client(root, source):
     flags = ("-O1", "-fno-pie", "-fno-omit-frame-pointer", "-fsanitize=address,undefined")
     run("clang", *flags, "-Iold/src", "-Iold/include", "-c", client, "-o", "client.o", cwd=root)
     imports = run("nm", "-u", "client.o", cwd=root, capture=True)
-    if not NAMES <= {line.split()[-1] for line in imports.splitlines() if line.strip()}:
+    groups = json.loads(client.with_name("nimivue_image_codec_exports.json").read_text())
+    covered = NAMES.union(groups["lcms_data"], groups["lcms_plugins"])
+    if not covered <= {line.split()[-1] for line in imports.splitlines() if line.strip()}:
         raise ValueError("Incomplete Little CMS client coverage")
     run("clang", *flags, "-no-pie", "-DHAVE_FUNC_ATTRIBUTE_VISIBILITY=1", "-fvisibility=hidden",
         "-I" + str(source / "include"), *sorted((source / "src").glob("*.c")),
-        "client.o", "-lm", "-pthread", "-o", "client", cwd=root)
+        client.with_name("nimivue_image_lcms_header_test.c"), "client.o", "-lm", "-pthread", "-o", "client", cwd=root)
     output = run(root / "client", capture=True, env=sanitizer_env())
     if output.strip() != "LCMS_CLIENT_OK":
         raise ValueError("Little CMS client failed")
@@ -134,15 +148,17 @@ def prepare(source, evidence):
         new[name] = (source / name).read_bytes()
         if (git_blob(old[name]), git_blob(new[name])) != pins:
             raise ValueError("Unexpected Little CMS header: " + name)
-    new[INTERNAL] = restore(old[INTERNAL].decode(), new[INTERNAL].decode()).encode()
+    new[INTERNAL] = context.context_header(restore(old[INTERNAL].decode(), new[INTERNAL].decode())).encode()
     with tempfile.TemporaryDirectory() as tmp:
         data = layout(Path(tmp) / "old", old)
         if data != layout(Path(tmp) / "current", new):
             raise ValueError("Little CMS ARM64 layouts differ")
         (source / INTERNAL).write_bytes(new[INTERNAL])
+        context.patch(source)
         fix_ownership(source)
         test_client(Path(tmp), source)
-    patch = run("git", "diff", "--", INTERNAL, "src/cmslut.c", "src/cmsio1.c", cwd=source, capture=True)
+    patch = run("git", "diff", "--", INTERNAL, *("src/" + n for n in PATCHED),
+                cwd=source, capture=True)
     (evidence / "LCMS-EXPORTS.patch").write_text(patch)
     return data
 
@@ -185,7 +201,7 @@ def relink(work, evidence):
         "control_sha256": control_sha, "candidate_sha256": hash_file(candidate),
         "legacy_fixture_commit": OLD, "compiled_source_commit": NEW,
         "patched_header_sha256": hash_file(source / INTERNAL),
-        "patched_sources": {name: hash_file(source / "src" / name) for name in ("cmslut.c", "cmsio1.c")},
+        "patched_sources": {name: hash_file(source / "src" / name) for name in PATCHED},
         "sanitized_host_client_passed": True,
         "android_layout_measurements": len(measurements) // 8,
         "android_layout_sha256": hashlib.sha256(measurements).hexdigest(),

@@ -34,17 +34,31 @@ def inventory():
     groups = json.loads((HERE / "nimivue_image_codec_exports.json").read_text())
     require({k: len(v) for k, v in groups.items()} ==
             {"libde265": 117, "libjpeg": 53, "lcms": 2, "compat": 46, "jpeg_compat": 53,
-             "cabac": 42, "cabac_inline": 22, "cabac_rtti": 12}, "Incorrect codec inventory")
+             "cabac": 42, "cabac_inline": 22, "cabac_rtti": 12,
+             "lcms_data": 15, "lcms_plugins": 47, "hevc_pixels": 8, "hevc_tables": 3}, "Incorrect codec inventory")
     names = [s for group in groups.values() for s in group]
     require(len(set(names)) == len(names) and all(re.fullmatch(r"\w+", s, re.ASCII) for s in names),
             "Duplicate or invalid codec symbol")
     return {k: set(v) for k, v in groups.items()}
 
 
+def objects(groups):
+    return groups["cabac_rtti"] | groups["lcms_data"] | groups["hevc_tables"]
+
+
+def protected(name, groups):
+    # Keep internal references to virtual tables and default plug-in storage
+    # bound to this library even when a consumer defines the same name.
+    return (name.startswith(("_ZTV", "_Z21add_residual_fallback")) or
+            name in groups["lcms_data"] or name in groups["hevc_tables"])
+
+
 def compare_objects(original, patched, names, groups):
     # Reconstruct the expected symbol table, changing only STV_HIDDEN bits.
     # objcopy may relocate sections in the file but all section contents,
     # flags, symbol bindings, types, sizes and relocations must match.
+    data = objects(groups)
+    weak = groups["cabac_inline"] | groups["hevc_pixels"]
     old, new = elf_sections(original), elf_sections(patched)
     require(len(old) == len(new), "Changed section count")
     definitions = []
@@ -62,13 +76,14 @@ def compare_objects(original, patched, names, groups):
                 if name not in names:
                     continue
                 if section:
-                    kind = 0x11 if name in groups["cabac_rtti"] else (
-                        0x22 if name in groups["cabac_inline"] else 0x12)
+                    kind = 0x11 if name in data else (0x22 if name in weak else 0x12)
                     require(info == kind and other == 2 and size > 0,
                             "Unexpected symbol type, binding or visibility: " + name)
                     definitions.append(name)
-                if other == 2:
-                    expected[i+5] = 3 if name.startswith("_ZTV") else 0
+                if not section:
+                    require(other in (0, 2), "Unexpected import visibility: " + name)
+                if other == 2 or protected(name, groups):
+                    expected[i+5] = 3 if protected(name, groups) else 0
         require(expected == b["data"], "Unexpected object changes in " + a["name"])
     return definitions
 
@@ -88,7 +103,7 @@ def restore(archive, directory, names, groups):
     output = directory / archive.name
     # The constructors address the virtual tables directly. STV_PROTECTED
     # keeps these references local while making the tables externally visible.
-    flags = ["--set-symbol-visibility=" + n + ("=protected" if n.startswith("_ZTV") else "=default")
+    flags = ["--set-symbol-visibility=" + n + ("=protected" if protected(n, groups) else "=default")
              for n in sorted(names)]
     subprocess.run([TOOL / "llvm-objcopy", *flags, archive, output], check=True, timeout=120)
     before, after = directory / "before", directory / "after"
@@ -161,6 +176,19 @@ def private_jpeg_dispatch(archive, expected):
     renamed = [[mapping.get(name, name), *rest] for name, *rest in before]
     require(renamed == globals_by_member(output), "JPEG internal references changed unexpectedly")
     return output, mapping
+
+
+def pixel_runtime(root, archive, expected):
+    caller, exe = root / "pixel.o", root / "pixel-test"
+    run(TOOL / "aarch64-linux-android21-clang++", "-O1", "-std=c++17", "-c",
+        HERE / "nimivue_image_hevc_pixels.cpp", "-o", caller)
+    imports = run(TOOL / "llvm-nm", "-u", "--format=posix", caller, capture=True)
+    require(expected == {line.split()[0] for line in imports.splitlines()},
+            "Incomplete ARM64 HEVC pixel client")
+    run("aarch64-linux-gnu-gcc", "-static", "-Wl,--gc-sections", caller, archive, "-o", exe)
+    subprocess.run(["qemu-aarch64", exe], check=True, timeout=30)
+    return {"caller_sha256": hash_file(caller), "archive_sha256": hash_file(archive),
+            "arm64_imports": sorted(expected), "qemu_passed": True}
 
 
 def jpeg_runtime(work, root, obj, archive, expected):
@@ -287,9 +315,12 @@ def main(work, evidence):
     inputs = {"libde265": prefix / "libde265.a", "libjpeg": prefix / "libjpeg.a",
               "lcms": build / "lcms/build/liblcms2.a"}
     selected = {key: groups[key] for key in inputs}
+    selected["lcms"] = groups["lcms"] | groups["lcms_plugins"] | groups["lcms_data"]
     selected["libde265"] = (groups["libde265"] | groups["cabac"] | groups["cabac_inline"] |
-                             groups["cabac_rtti"])
+                             groups["cabac_rtti"] | groups["hevc_pixels"] | groups["hevc_tables"])
     archives = {src: restore(src, root / key, selected[key], groups) for key, src in inputs.items()}
+    tests["pixels"] = pixel_runtime(root, archives[inputs["libde265"]],
+                                    groups["hevc_pixels"] | groups["hevc_tables"])
     src = inputs["libjpeg"]
     archives[src], tests["jpeg"]["private_dispatch"] = private_jpeg_dispatch(
         archives[src], groups["jpeg_compat"])
@@ -311,9 +342,9 @@ def main(work, evidence):
     verify_delta(symbols(TOOL, candidate, True), symbols(TOOL, rebuilt, True), wanted)
     table = run(TOOL / "llvm-readelf", "--dyn-syms", "--wide", rebuilt, capture=True)
     functions = {f[7] for row in table.splitlines() if len(f := row.split()) >= 8 and
-                 f[3] == "FUNC" and f[4] in ("GLOBAL", "WEAK") and f[5] == "DEFAULT"
+                 f[3] == "FUNC" and f[4] in ("GLOBAL", "WEAK") and f[5] == ("PROTECTED" if protected(f[7], groups) else "DEFAULT")
                  and f[6].isdigit() and int(f[2]) > 0}
-    metadata = groups["cabac_rtti"]
+    metadata = objects(groups)
     def exported_objects(path):
         rows = run(TOOL / "llvm-readelf", "--dyn-syms", "--wide", path, capture=True)
         return {f[7]: int(f[2]) for line in rows.splitlines() if len(f := line.split()) >= 8
@@ -322,7 +353,7 @@ def main(work, evidence):
 
     original_objects = exported_objects(original)
     require(set(original_objects) == metadata and exported_objects(rebuilt) == original_objects,
-            "CABAC virtual table or type information changed size")
+            "Codec object missing or changed size")
     slots = virtual_slots(original)
     require(virtual_slots(rebuilt) == slots, "CABAC dispatch changed")
     require(wanted - metadata <= functions and dynamic(TOOL, candidate) == dynamic(TOOL, rebuilt),
@@ -334,7 +365,10 @@ def main(work, evidence):
     candidate.write_bytes(rebuilt.read_bytes())
     dump(evidence / "CODEC-ABI.json", {
         "control_sha256": control, "candidate_sha256": hash_file(candidate),
-        "sources": PINS, "restored": sorted(wanted), "cabac_objects": original_objects,
+        "sources": PINS, "restored": sorted(wanted),
+        "cabac_objects": {n: original_objects[n] for n in groups["cabac_rtti"]},
+        "hevc_tables": {n: original_objects[n] for n in groups["hevc_tables"]},
+        "lcms_objects": {n: original_objects[n] for n in groups["lcms_data"]},
         "cabac_slots": slots, "release_approved": False,
         "archives": {src.name: [hash_file(src), hash_file(dst)] for src, dst in archives.items()},
         "adapter_sha256": [hash_file(adapter), hash_file(jpeg), hash_file(root / "table.o")], "tests": tests,

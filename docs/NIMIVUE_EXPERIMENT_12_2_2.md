@@ -164,3 +164,23 @@ output under ASan and UBSan. It does not establish source compatibility,
 support for third-party subclasses, or device runtime safety. The progress
 lock changed synchronization types and remains excluded. The full original
 export gate and raw OSV gate remain in force.
+
+## Follow-up on the 511 remaining names
+
+[Run 49242880870](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49242880870)
+is the preceding control. This trial adds 47 Little CMS functions and 15
+plug-in objects. The 2.20 header plug-in now stores its pointer after the
+2.16 allocator. The private context and profile retain trailing extensions.
+Current code owns modern allocations. The probe compares 175 ARM64 layout
+values and exercises an old client and a current header plug-in under
+ASan and UBSan. It covers context copying, registration, profile headers,
+interpolation, channel copying, tag duplication and color transforms.
+The MHC2 copy routine checks allocation and byte-count overflow.
+
+The HEVC trial adds eight pixel functions and three constant tables. A
+separate NDK caller exercises 8-bit and 10-bit prediction, inverse transforms
+and residual clipping under QEMU using the relinked archive and a Linux
+test runtime. Protected visibility keeps local references bound to the
+codec for the data objects and both residual function pointers. The tests
+do not establish Android device behavior. The complete export and raw
+source gates remain required.
