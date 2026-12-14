@@ -1,0 +1,173 @@
+name: Nimivue - Experiment 12 Hybrid Recovery
+
+on:
+  push:
+    branches:
+      - experiment-12-hybrid-recovery
+    paths:
+      - '.github/workflows/nimivue-hybrid-recovery.yml'
+      - 'scripts/**'
+      - 'app/build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nimivue-hybrid-recovery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite-hybrid:
+    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-12-hybrid-recovery'
+    name: Compare verified beta and production; integrate SQLite only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      BETA_COMMIT: '1341c18fddd814b80db9df806ab513c64471e57a'
+      PRODUCTION_PARENT: '169ccaeb010098a41bd18af92757e92f54061286'
+      GIT_TERMINAL_PROMPT: '0'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: protocol.file.allow
+      GIT_CONFIG_VALUE_0: never
+      GIT_CONFIG_KEY_1: protocol.ext.allow
+      GIT_CONFIG_VALUE_1: never
+    steps:
+      - name: Checkout exact experiment and preserve source baseline
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify source ancestry and unchanged application implementations
+        run: |
+          set -euo pipefail
+          mkdir -p nimivue-hybrid-evidence
+          git merge-base --is-ancestor "$BETA_COMMIT" HEAD
+          git merge-base --is-ancestor "$PRODUCTION_PARENT" HEAD
+          git diff --name-status "$BETA_COMMIT" HEAD > nimivue-hybrid-evidence/BETA-TO-HYBRID-SOURCE.tsv
+          git diff --name-status "$PRODUCTION_PARENT" HEAD > nimivue-hybrid-evidence/PRODUCTION-TO-HYBRID-SOURCE.tsv
+          git diff --exit-code "$BETA_COMMIT" HEAD -- ':(glob)**/src/main/**'
+          git rev-parse HEAD > nimivue-hybrid-evidence/BUILD-COMMIT.txt
+
+      - name: Set up Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+
+      - name: Install pinned Android tools
+        run: sdkmanager --install "platforms;android-36" "build-tools;35.0.1" "platform-tools" "ndk;27.1.12297006" "ndk;28.2.13676358"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
+
+      - name: Run offline regression checks and formatting
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/nimivue_hybrid_recovery.py scripts/nimivue_16k_candidates.py scripts/nimivue_abi_consumer_audit.py
+          python3 scripts/nimivue_hybrid_recovery.py --self-test 2>&1 | tee nimivue-hybrid-evidence/HYBRID-SELF-TEST.log
+          python3 scripts/nimivue_16k_candidates.py self-test
+          python3 scripts/nimivue_abi_consumer_audit.py --self-test
+          python3 scripts/nimivue_elf_alignment.py --self-test
+          python3 scripts/nimivue_resilient_download.py --self-test
+          ./gradlew spotlessCheck --no-daemon
+
+      - name: Resolve exact working beta dependency baseline
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/nimivue-beta-source" "$BETA_COMMIT"
+          (
+            cd "$RUNNER_TEMP/nimivue-beta-source"
+            ./gradlew -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence --no-daemon --console=plain -Pnimivue-version=1.0.0 -Pnimivue-version-code=133
+          )
+          cp "$RUNNER_TEMP/nimivue-beta-source/nimivue-preflight/EXTERNAL-ARTIFACTS.tsv" nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv
+          printf '%s  %s\n' 897586037d1ed874d472dcf0afa19b8a4e54e7a26b5ed3f153c084ab79250c7d nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv | sha256sum -c
+
+      - name: Build control ARM64 APK with unchanged native dependencies
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleRelease -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-hybrid-arm64=true -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --stacktrace --console=plain
+          apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
+          test -s "$apk"
+          test "$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | wc -l)" -eq 1
+          cp "$apk" "$RUNNER_TEMP/nimivue-control.apk"
+          cp nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/CONTROL-EXTERNAL-ARTIFACTS.tsv
+          python3 scripts/nimivue_hybrid_recovery.py baseline nimivue-hybrid-evidence/BETA-EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/CONTROL-EXTERNAL-ARTIFACTS.tsv "$RUNNER_TEMP/nimivue-control.apk" nimivue-hybrid-evidence
+
+      - name: Rebuild SQLite from reviewed source and pass original strict isolated gates
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_hybrid_recovery.py prepare "$RUNNER_TEMP/nimivue-sqlite-work" "$RUNNER_TEMP/nimivue-sqlite-maven" nimivue-hybrid-evidence
+
+      - name: Build fresh unsigned ARM64 hybrid with only SQLite overridden
+        run: |
+          set -euo pipefail
+          ./gradlew :app:clean --no-daemon
+          ./gradlew :app:assembleRelease -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --stacktrace --console=plain
+          apk=app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
+          test -s "$apk"
+          test "$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | wc -l)" -eq 1
+          cp "$apk" "$RUNNER_TEMP/nimivue-hybrid.apk"
+          cp nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/EXTERNAL-ARTIFACTS.tsv
+
+      - name: Compare both APKs and every resolved external artifact
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_hybrid_recovery.py verify "$RUNNER_TEMP/nimivue-control.apk" "$RUNNER_TEMP/nimivue-hybrid.apk" nimivue-hybrid-evidence/CONTROL-EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence
+          for variant in control hybrid; do
+            apk="$RUNNER_TEMP/nimivue-$variant.apk"
+            "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "nimivue-hybrid-evidence/$variant-APK-BADGING.txt"
+            grep -Fq "package: name='com.dhiyugata.nimivue' versionCode='133' versionName='1.0.0'" "nimivue-hybrid-evidence/$variant-APK-BADGING.txt"
+            grep -Fq "application-label:'Nimivue'" "nimivue-hybrid-evidence/$variant-APK-BADGING.txt"
+            ! grep -q '^application-debuggable' "nimivue-hybrid-evidence/$variant-APK-BADGING.txt"
+            "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c 4 "$apk"
+            if "$ANDROID_HOME/build-tools/35.0.1/zipalign" -c -P 16 -v 4 "$apk" > "nimivue-hybrid-evidence/$variant-ZIPALIGN-16K.txt" 2>&1; then
+              echo passed > "nimivue-hybrid-evidence/$variant-ZIPALIGN-16K-STATUS.txt"
+            else
+              echo blocked > "nimivue-hybrid-evidence/$variant-ZIPALIGN-16K-STATUS.txt"
+            fi
+          done
+
+      - name: Run application regression tests using the hybrid dependency graph
+        run: ./gradlew testReleaseUnitTest -Pnimivue-hybrid-arm64=true -Pnimivue-hybrid-sqlite-repo="$RUNNER_TEMP/nimivue-sqlite-maven" -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon
+
+      - name: Recheck current resolved Maven security and dependency pins
+        if: ${{ !cancelled() && hashFiles('nimivue-hybrid-evidence/EXTERNAL-ARTIFACTS.tsv') != '' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_osv_audit.py nimivue-hybrid-evidence/EXTERNAL-ARTIFACTS.tsv nimivue-hybrid-evidence/OSV-REPORT.json
+          python3 scripts/nimivue_verify_dependency_fixes.py nimivue-hybrid-evidence
+
+      - name: Retain evidence and enforce full production alignment separately
+        if: ${{ !cancelled() && hashFiles('nimivue-hybrid-evidence/HYBRID-INTEGRATION.json') != '' }}
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_elf_alignment.py "$RUNNER_TEMP/nimivue-hybrid.apk" nimivue-hybrid-evidence/FULL-APK-ELF-16K.json
+          test "$(cat nimivue-hybrid-evidence/hybrid-ZIPALIGN-16K-STATUS.txt)" = passed
+
+      - name: Upload review evidence only (no APKs, AARs or signing credentials)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-hybrid-recovery-evidence
+          path: nimivue-hybrid-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload regression test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-hybrid-regression-tests
+          path: '**/build/test-results/testReleaseUnitTest/*.xml'
+          if-no-files-found: warn
+          retention-days: 30
