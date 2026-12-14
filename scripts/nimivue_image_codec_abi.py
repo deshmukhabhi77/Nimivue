@@ -33,14 +33,15 @@ def require(ok, why):
 def inventory():
     groups = json.loads((HERE / "nimivue_image_codec_exports.json").read_text())
     require({k: len(v) for k, v in groups.items()} ==
-            {"libde265": 117, "libjpeg": 53, "lcms": 2, "compat": 33, "jpeg_compat": 53}, "Incorrect codec inventory")
+            {"libde265": 117, "libjpeg": 53, "lcms": 2, "compat": 46, "jpeg_compat": 53,
+             "cabac": 42, "cabac_inline": 22, "cabac_rtti": 12}, "Incorrect codec inventory")
     names = [s for group in groups.values() for s in group]
     require(len(set(names)) == len(names) and all(re.fullmatch(r"\w+", s, re.ASCII) for s in names),
             "Duplicate or invalid codec symbol")
     return {k: set(v) for k, v in groups.items()}
 
 
-def compare_objects(original, patched, names):
+def compare_objects(original, patched, names, groups):
     # Reconstruct the expected symbol table, changing only STV_HIDDEN bits.
     # objcopy may relocate sections in the file but all section contents,
     # flags, symbol bindings, types, sizes and relocations must match.
@@ -61,11 +62,13 @@ def compare_objects(original, patched, names):
                 if name not in names:
                     continue
                 if section:
-                    require(info == 0x12 and other == 2 and size > 0,
-                            "Expected a hidden global function: " + name)
+                    kind = 0x11 if name in groups["cabac_rtti"] else (
+                        0x22 if name in groups["cabac_inline"] else 0x12)
+                    require(info == kind and other == 2 and size > 0,
+                            "Unexpected symbol type, binding or visibility: " + name)
                     definitions.append(name)
                 if other == 2:
-                    expected[i+5] = 0
+                    expected[i+5] = 3 if name.startswith("_ZTV") else 0
         require(expected == b["data"], "Unexpected object changes in " + a["name"])
     return definitions
 
@@ -80,17 +83,20 @@ def extract(archive, dest):
     return members
 
 
-def restore(archive, directory, names):
+def restore(archive, directory, names, groups):
     directory.mkdir()
     output = directory / archive.name
-    flags = ["--set-symbol-visibility=" + n + "=default" for n in sorted(names)]
+    # The constructors address the virtual tables directly. STV_PROTECTED
+    # keeps these references local while making the tables externally visible.
+    flags = ["--set-symbol-visibility=" + n + ("=protected" if n.startswith("_ZTV") else "=default")
+             for n in sorted(names)]
     subprocess.run([TOOL / "llvm-objcopy", *flags, archive, output], check=True, timeout=120)
     before, after = directory / "before", directory / "after"
     members = extract(archive, before)
     require(members == extract(output, after), "Changed codec archive members")
     definitions = []
     for member in members:
-        definitions.extend(compare_objects(before / member, after / member, names))
+        definitions.extend(compare_objects(before / member, after / member, names, groups))
     require(sorted(definitions) == sorted(names), "Expected one real definition per restored name")
     return output
 
@@ -213,6 +219,8 @@ def probe(work, root, expected):
     src = work / "src/libde265"
     old = "b578ae56eb2eb257e19158282c2af9d552565c1c"
     blobs = {"de265.h": "0016238e2725583bfb718acec9ad2151c553a3d7",
+             "cabac.h": "e28aeeb7c43db9cc70c2719fb8da775469a7746d",
+             "contextmodel.h": "cde83e1107c73982a520bbb6ef77970f9d2ab379",
              "threads.h": "2c743bcd66c6c7794cc450301ec38fee7c73aba8",
              "bitstream.h": "3100b431b73d2abefed670a5910db3b3ae03e367",
              "fallback-motion.h": "353ff772c5f5a43f281fb6fec295a962c4bb78fa"}
@@ -225,15 +233,38 @@ def probe(work, root, expected):
     imports = run(TOOL / "llvm-nm", "-u", "--format=posix", arm, capture=True)
     require(expected <= {line.split()[0] for line in imports.splitlines()},
             "Historical ARM64 caller does not reference every adapter")
+    constructor = HERE / "nimivue_image_context_ctor.cpp"
+    ctor_flags = ["-I", headers.parent, "-I", work / "libde265-build", "-c", constructor, "-o"]
+    run(TOOL / "aarch64-linux-android21-clang++", "-std=c++17", "-fPIC", "-O2",
+        *ctor_flags, root / "table.o")
     flags = ["-O1", "-g", "-fno-omit-frame-pointer", "-fno-pie", "-fsanitize=address,undefined"]
     host, exe = root / "host.o", root / "test"
     run("clang++", *flags, *client, host)
+    run("clang++", *flags, "-std=c++17", *ctor_flags, root / "host-table.o")
     run("clang++", *flags, "-std=c++17", "-no-pie", "-pthread", "-I", src,
-        "-I", src / "libde265", "-I", work / "libde265-build", host,
-        HERE / "nimivue_image_hevc_compat.cpp", src / "libde265/fallback-motion.cc", "-o", exe)
+        "-I", src / "libde265", "-I", work / "libde265-build", host, root / "host-table.o",
+        HERE / "nimivue_image_hevc_compat.cpp", src / "libde265/fallback-motion.cc",
+        src / "libde265/cabac.cc", src / "libde265/contextmodel.cc", "-o", exe)
     subprocess.run([exe], env=sanitizer_env(), timeout=30, check=True)
     return {"client_revision": old, "headers": blobs, "arm64_imports": sorted(expected),
             "host_asan_ubsan_passed": True}
+
+
+def virtual_slots(path):
+    rows = run(TOOL / "llvm-readelf", "--dyn-syms", "--wide", path, capture=True)
+    addresses = {f[7]: int(f[1], 16) for line in rows.splitlines()
+                 if len(f := line.split()) >= 8 and f[6].isdigit() and "CABAC_encoder" in f[7]}
+    tables = {k: v for k, v in addresses.items() if k.startswith("_ZTV")}
+    require(len(tables) == 4, "Missing CABAC virtual table")
+    # The two bitstream destructor symbols are aliases. Different compiler
+    # versions may use either name for the same non-deleting destructor.
+    dtor = "_ZN23CABAC_encoder_bitstreamD"
+    require(addresses[dtor + "1Ev"] == addresses[dtor + "2Ev"], "Destructor alias changed")
+    relocs = run(TOOL / "llvm-readelf", "--relocations", "--wide", path, capture=True)
+    names = {int(f[0], 16): f[4] for line in relocs.splitlines()
+             if len(f := line.split()) >= 7 and f[2] == "R_AARCH64_ABS64" and f[5:7] == ["+", "0"]}
+    return {name: [names[addr+i].replace(dtor+"2Ev", dtor+"1Ev") for i in range(8, 184, 8)]
+            for name, addr in tables.items()}
 
 
 def main(work, evidence):
@@ -255,7 +286,10 @@ def main(work, evidence):
     prefix = work / "image-static-prefix/lib"
     inputs = {"libde265": prefix / "libde265.a", "libjpeg": prefix / "libjpeg.a",
               "lcms": build / "lcms/build/liblcms2.a"}
-    archives = {src: restore(src, root / key, groups[key]) for key, src in inputs.items()}
+    selected = {key: groups[key] for key in inputs}
+    selected["libde265"] = (groups["libde265"] | groups["cabac"] | groups["cabac_inline"] |
+                             groups["cabac_rtti"])
+    archives = {src: restore(src, root / key, selected[key], groups) for key, src in inputs.items()}
     src = inputs["libjpeg"]
     archives[src], tests["jpeg"]["private_dispatch"] = private_jpeg_dispatch(
         archives[src], groups["jpeg_compat"])
@@ -263,19 +297,35 @@ def main(work, evidence):
     adapter = root / "compat.o"
     run(TOOL / "aarch64-linux-android21-clang++", "-std=c++17", "-fPIC", "-O2",
         "-fstack-protector-strong", "-D_FORTIFY_SOURCE=2", "-Wall", "-Werror",
+        "-fno-exceptions", "-I", work / "src/libde265", "-I", work / "libde265-build",
         "-I" + str(work / "src/libde265/libde265"), "-c", HERE / "nimivue_image_hevc_compat.cpp",
         "-o", adapter)
-    out = run(TOOL / "llvm-nm", "-g", "--defined-only", "--format=posix", adapter, capture=True)
-    require({row.split()[0] for row in out.splitlines()} == groups["compat"], "Adapter exports differ")
+    exported = set()
+    for obj in (adapter, root / "table.o"):
+        out = run(TOOL / "llvm-nm", "-g", "--defined-only", "--format=posix", obj, capture=True)
+        exported.update(row.split()[0] for row in out.splitlines())
+    require(exported == groups["compat"], "Adapter exports differ")
     rebuilt = root / LIB
-    cmd = link_command(build, archives, [adapter, jpeg], rebuilt, wanted)
+    cmd = link_command(build, archives, [adapter, jpeg, root / "table.o"], rebuilt, wanted)
     subprocess.run(cmd, check=True, cwd=build, timeout=180)
     verify_delta(symbols(TOOL, candidate, True), symbols(TOOL, rebuilt, True), wanted)
     table = run(TOOL / "llvm-readelf", "--dyn-syms", "--wide", rebuilt, capture=True)
     functions = {f[7] for row in table.splitlines() if len(f := row.split()) >= 8 and
                  f[3] == "FUNC" and f[4] in ("GLOBAL", "WEAK") and f[5] == "DEFAULT"
                  and f[6].isdigit() and int(f[2]) > 0}
-    require(wanted <= functions and dynamic(TOOL, candidate) == dynamic(TOOL, rebuilt),
+    metadata = groups["cabac_rtti"]
+    def exported_objects(path):
+        rows = run(TOOL / "llvm-readelf", "--dyn-syms", "--wide", path, capture=True)
+        return {f[7]: int(f[2]) for line in rows.splitlines() if len(f := line.split()) >= 8
+                and f[7] in metadata and f[3] == "OBJECT" and f[5] in ("DEFAULT", "PROTECTED") and
+                f[6].isdigit() and int(f[2]) > 0}
+
+    original_objects = exported_objects(original)
+    require(set(original_objects) == metadata and exported_objects(rebuilt) == original_objects,
+            "CABAC virtual table or type information changed size")
+    slots = virtual_slots(original)
+    require(virtual_slots(rebuilt) == slots, "CABAC dispatch changed")
+    require(wanted - metadata <= functions and dynamic(TOOL, candidate) == dynamic(TOOL, rebuilt),
             "Function exports or dynamic dependencies changed")
     check_functions(rebuilt)
     heif.preflight(work / "src/libheif", build, work, evidence, TOOL)
@@ -284,11 +334,12 @@ def main(work, evidence):
     candidate.write_bytes(rebuilt.read_bytes())
     dump(evidence / "CODEC-ABI.json", {
         "control_sha256": control, "candidate_sha256": hash_file(candidate),
-        "sources": PINS, "restored": sorted(wanted), "release_approved": False,
+        "sources": PINS, "restored": sorted(wanted), "cabac_objects": original_objects,
+        "cabac_slots": slots, "release_approved": False,
         "archives": {src.name: [hash_file(src), hash_file(dst)] for src, dst in archives.items()},
-        "adapter_sha256": [hash_file(adapter), hash_file(jpeg)], "tests": tests,
+        "adapter_sha256": [hash_file(adapter), hash_file(jpeg), hash_file(root / "table.o")], "tests": tests,
     })
-    print("Restored", len(wanted), "additional functions. All control exports retained.")
+    print("Restored", len(wanted), "additional exports. All control exports retained.")
 
 
 if __name__ == "__main__":

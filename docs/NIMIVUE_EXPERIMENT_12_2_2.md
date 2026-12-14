@@ -141,3 +141,26 @@ disables SIMD to check the capability queries. No Linux runtime is included
 in the Android candidate. This does not cover device execution. The four
 historical ARM64 floating-point SIMD routines had empty bodies and remain
 excluded. The capability queries must report them as unsupported.
+
+## HEVC entropy coding follow-up
+
+[Run 49240071035](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49240071035)
+left 600 missing symbols. This ARM64 trial restores 89 CABAC exports. The
+pinned library supplies 42 global functions, 22 weak functions and 12 virtual
+table and type information objects. Eleven decoder adapters use the current
+methods. Two constructors implement the original two-pointer initialization
+using the historical declaration. No historical implementation is linked.
+
+The verifier checks each binding and all four original virtual tables,
+including the type information and 21 dispatch slots per table. It accepts
+the two bitstream destructor spellings only when both resolve to the same
+address in each binary. The tables have protected ELF visibility so direct
+references inside the codec keep their original targets.
+
+This is a one-way ARM64 binary compatibility trial. Original callers discard
+the new Boolean results from start-code writing and two buffer helpers.
+The client checks initialization, decoding, table ownership and bitstream
+output under ASan and UBSan. It does not establish source compatibility,
+support for third-party subclasses, or device runtime safety. The progress
+lock changed synchronization types and remains excluded. The full original
+export gate and raw OSV gate remain in force.

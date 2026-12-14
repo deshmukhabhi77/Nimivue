@@ -167,3 +167,53 @@ template void put_epel_hv_fallback<uint8_t>(int16_t*, ptrdiff_t, const uint8_t*,
                                             int, int, int, int, int16_t*, int);
 template void put_epel_hv_fallback<uint16_t>(int16_t*, ptrdiff_t, const uint16_t*, ptrdiff_t,
                                              int, int, int, int, int16_t*, int);
+
+// The old CABAC decoder was a caller-owned record. Run the current
+// implementation on a local copy and preserve its updated state.
+#include "libde265/cabac.h"
+#include <type_traits>
+static_assert(std::is_trivially_copyable_v<CABAC_decoder> && sizeof(CABAC_decoder) == 40);
+static_assert(sizeof(context_model) == 1 && sizeof(context_model_table) == 16);
+static_assert(sizeof(CABAC_encoder_bitstream) == 56 && sizeof(CABAC_encoder_estim) == 24);
+
+namespace {
+struct DecoderState {
+    CABAC_decoder value;
+    CABAC_decoder* caller;
+    explicit DecoderState(CABAC_decoder* p) : caller(p) {
+        std::memcpy(&value, p, sizeof value);
+    }
+    ~DecoderState() { std::memcpy(caller, &value, sizeof value); }
+};
+}
+
+void init_CABAC_decoder(CABAC_decoder* p, uint8_t* data, int len) {
+    CABAC_decoder d;
+    d.init(data, len);
+    std::memcpy(p, &d, sizeof d);
+}
+void init_CABAC_decoder_2(CABAC_decoder* p) { DecoderState(p).value.init_CABAC(); }
+int decode_CABAC_bit(CABAC_decoder* p, context_model* m) {
+    return DecoderState(p).value.decode_bit(m);
+}
+int decode_CABAC_TU(CABAC_decoder* p, int max, context_model* m) {
+    return DecoderState(p).value.decode_TU(max, m);
+}
+int decode_CABAC_term_bit(CABAC_decoder* p) { return DecoderState(p).value.decode_term_bit(); }
+int decode_CABAC_bypass(CABAC_decoder* p) { return DecoderState(p).value.decode_bypass(); }
+int decode_CABAC_TU_bypass(CABAC_decoder* p, int max) {
+    return DecoderState(p).value.decode_TU_bypass(max);
+}
+int decode_CABAC_FL_bypass(CABAC_decoder* p, int n) {
+    return static_cast<int>(DecoderState(p).value.decode_FL_bypass(n));
+}
+int decode_CABAC_FL_bypass_parallel(CABAC_decoder* p, int n) {
+    // The current selector uses the parallel kernel for groups of 1..8 bits.
+    return decode_CABAC_FL_bypass(p, n);
+}
+int decode_CABAC_TR_bypass(CABAC_decoder* p, int rice, int max) {
+    return DecoderState(p).value.decode_TR_bypass(rice, max);
+}
+int decode_CABAC_EGk_bypass(CABAC_decoder* p, int k) {
+    return static_cast<int>(DecoderState(p).value.decode_EGk_bypass(k));
+}

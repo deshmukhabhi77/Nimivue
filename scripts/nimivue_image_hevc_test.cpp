@@ -104,7 +104,67 @@ static void predict(int depth) {
     }
 }
 
+#include "libde265/cabac.h"
+static_assert(sizeof(CABAC_decoder) == 40 && offsetof(CABAC_decoder, range) == 24 &&
+              offsetof(CABAC_decoder, value) == 28 && offsetof(CABAC_decoder, bits_needed) == 32);
+static_assert(sizeof(context_model) == 1 && sizeof(context_model_table) == 16);
+static_assert(sizeof(CABAC_encoder_bitstream) == 56 && sizeof(CABAC_encoder_estim) == 24);
+int decode_CABAC_FL_bypass_parallel(CABAC_decoder*, int);
+
+static void entropy() {
+    uint8_t data[32] = {};
+    CABAC_decoder d;
+    init_CABAC_decoder(&d, data, sizeof data);
+    init_CABAC_decoder_2(&d);
+    assert(d.bitstream_curr == data + 2 && d.range == 510 && d.value == 0 && d.bits_needed == -8);
+    context_model m = {};
+    assert(decode_CABAC_bit(&d, &m) == 0);
+    assert(decode_CABAC_TU(&d, 3, &m) == 0);
+    assert(decode_CABAC_bypass(&d) == 0);
+    assert(decode_CABAC_TU_bypass(&d, 3) == 0);
+    assert(decode_CABAC_FL_bypass(&d, 12) == 0);
+    assert(decode_CABAC_FL_bypass_parallel(&d, 5) == 0);
+    assert(decode_CABAC_TR_bypass(&d, 1, 4) == 0);
+    assert(decode_CABAC_EGk_bypass(&d, 1) == 0);
+    assert(decode_CABAC_term_bit(&d) == 0);
+
+    struct Derived : context_model_table {};
+    Derived derived;
+    derived.init(1, 22);
+    context_model_table table;
+    table.init(1, 22);
+    assert(derived == table);
+    context_model_table copy = table;
+    copy.decouple();
+    assert(copy == table);
+    copy[0].MPSbit ^= 1;
+    assert(copy[0] != table[0]);
+    auto moved = copy.transfer();
+    assert(moved[0] != table[0]);
+    moved.release();
+
+    CABAC_encoder_bitstream stream;
+    CABAC_encoder* enc = &stream;
+    enc->reset();
+    enc->write_startcode();
+    enc->write_bits(0x5a, 8);
+    enc->flush_VLC();
+    assert(enc->size() == 4 && stream.data()[2] == 1 && stream.data()[3] == 0x5a);
+    enc->init_CABAC();
+    enc->set_context_models(&table);
+    enc->write_CABAC_bit(0, 1);
+    enc->write_CABAC_bypass(0);
+    enc->write_CABAC_term_bit(1);
+    enc->flush_CABAC();
+    assert(enc->size() > 4);
+    CABAC_encoder_estim_constant estimate;
+    estimate.set_context_models(&table);
+    estimate.write_CABAC_bit(0, 1);
+    assert(estimate.getFracBits() > 0);
+}
+
 int main() {
+    entropy();
     bits();
     threads();
     predict<uint8_t>(8);
