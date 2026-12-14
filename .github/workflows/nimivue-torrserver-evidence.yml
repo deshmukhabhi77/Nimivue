@@ -1,4 +1,4 @@
-name: Nimivue - Inspect pinned TorrServer bridge evidence
+name: Nimivue - Inspect completed three-library hybrid evidence
 on:
   push:
     branches: [diagnostic-12.2-torrserver-bridge]
@@ -8,41 +8,285 @@ permissions:
   actions: read
 jobs:
   inspect:
-    name: Read verified TorrServer ABI and C header evidence
+    name: Read pinned hybrid integration, native inventory and test evidence
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Download exact completed experiment evidence
+      - name: Verify completed-run artifacts and print compact results
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --retry-max-time 90 --max-time 120 --max-filesize 10485760 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' --output "$RUNNER_TEMP/torrserver-evidence.zip" https://api.github.com/repos/deshmukhabhi77/Nimivue/actions/artifacts/16736089333/zip
-          unset GH_TOKEN
-          printf '%s  %s\n' e2b3240c42c0d41e5045dfa8c2434c854b6edc98ce95d785b2ddf6d77671fceb "$RUNNER_TEMP/torrserver-evidence.zip" | sha256sum -c
-      - name: Print the original ABI and generated bridge declarations
-        run: |
-          set -euo pipefail
           python3 - <<'PY'
-          import json, os, zipfile
-          from pathlib import Path
-          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"]) / "torrserver-evidence.zip") as z:
-              names = z.namelist()
-              if len(names) != len(set(names)):
-                  raise SystemExit("Duplicate evidence ZIP entries")
-              def read(suffix):
-                  hits = [n for n in names if n == suffix or n.endswith("/" + suffix)]
-                  if len(hits) != 1:
-                      raise SystemExit("Ambiguous or missing evidence " + suffix)
-                  if z.getinfo(hits[0]).file_size > 2097152:
-                      raise SystemExit("Oversized evidence entry")
-                  return z.read(hits[0]).decode("utf-8")
-              abi = json.loads(read("torrserver-isolated/TORRSERVER-ABI-16K.json"))
-              if abi["original_sha256"] != "5aeb25583d20171ac32025313018b59e04035c040a43841b3fd5a289e1a137f7":
-                  raise SystemExit("Unexpected original library")
-              print("VERIFIED_ABI_REPORT=" + json.dumps(abi, sort_keys=True))
-              print("VERIFIED_GENERATED_BRIDGE_HEADER_BEGIN")
-              print(read("torrserver-isolated/TORRSERVER-BRIDGE-HEADER.txt"))
-              print("VERIFIED_GENERATED_BRIDGE_HEADER_END")
-              print("VERIFIED_SOURCE=" + read("torrserver-isolated/TORRSERVER-SOURCE.txt"))
+          import hashlib, json, os, re, subprocess, zipfile
+          import xml.etree.ElementTree as ET
+          from pathlib import Path, PurePosixPath
+          
+          REPO = "deshmukhabhi77/Nimivue"
+          API = "https://api.github.com/repos/" + REPO + "/"
+          RUN = 49277459363
+          JOB = 151611249324
+          HEAD = "967ad0fbb1db08d3700c85dc5a8dc0523cfb0cfe"
+          BRANCH = "experiment-12.2-torrserver-hybrid"
+          ARTIFACTS = [
+              ("evidence", 16746993081, "nimivue-three-library-hybrid-evidence", 6000311,
+               "520207d7f70c69e3967fc223202db181932726a67d1f6fe18612f3f1b17ec01a"),
+              ("tests", 16747423635, "nimivue-three-library-hybrid-regression-tests", 7857,
+               "9b68e9d4ab604222ada0f294db74988a9c053f5bf64e2283265dfbdc3ddc79d1"),
+          ]
+          BASELINE_NATIVE = {
+              "libandroidx.graphics.path.so": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6",
+              "libarchive-jni.so": "c7fb053fa75c6b051d9bfd642ca84fe536327eb988fcf6e11c48749e5e8fbdf0",
+              "libavcodec.so": "964d01180cb02984e7831d92f8e3c13e2f7d2edf0efad988000c9b282a4a77f8",
+              "libavdevice.so": "6d741a8c1f0f04ba15334c69cf3ed38241eca6a15dfc0a08605a4e53f402c283",
+              "libavfilter.so": "d078b7b470c7c6b96753abbf4c4e889d57fbfc980bf9ce3d5883f96b3f5e71e9",
+              "libavformat.so": "41d7008e14405aad116694dafde0025ddbc6884294cbb5994c4f2e1c6251770a",
+              "libavutil.so": "70b36eba85bdd92847b42b01ceffa7d13c6f8a7c56c94ba67b3c521f7162c0c3",
+              "libc++_shared.so": "f9992c4ba6b7c5a716e3a202fceb1ce029d6a2b0605838ac6b3219f489dd7970",
+              "libconscrypt_jni.so": "fd5a080ced130e2c2e7982cb9c82b5601fc84df61f41129dd0d3ecdbf2c96155",
+              "libffmpegkit.so": "f51477d37e278c9d57a91ef0f7b7ff7ae32bf74c83dbc692977865fbfd8b1938",
+              "libffmpegkit_abidetect.so": "80afe8bbab474ca7d03b1fb108ae572fb4a773bf9aa141060d1fc7478caee9a8",
+              "libimagedecoder.so": "7adecfe1b881254b59c209917460c96e751ede194f50e7fa6a60fa350f86adbf",
+              "liblibrary.so": "1d8d378181e49301f506a91a1d7794800de3416dcc7865788a7169957498e6c7",
+              "libmpv.so": "f65ee5f5dbe1213d1cbf0e1c2d8778bd2e1aecb6172de2c8b89bbe5f18bb3291",
+              "libplayer.so": "ab85c696045ffdff4aaee79714f063b686aa5e32d4e4aab8b0579e2500f2c6f3",
+              "libpostproc.so": "f5c8382386a13b6570414cc32a4d44c05068da0deaa6cfd4cf98cb4b3164051d",
+              "libquickjs.so": "b1cbb6a134d9def33e234bfc019c4c83df853435017ab5d0f066a65cb0ab8713",
+              "libsqlite3x.so": "7ca96f30b9a8147f42e4a7c83b10faecb3e2a85592f075d3994af6864d6241da",
+              "libswresample.so": "43d0777dada13ed0b1785bf8022a43064ba45ccd5a49dfcd711f135879dcb914",
+              "libswscale.so": "c53ce67f15abf2d4a4429a9c36e2657b6ebe33a02426adef1567e40111125a32",
+              "libtorrserver.so": "5aeb25583d20171ac32025313018b59e04035c040a43841b3fd5a289e1a137f7",
+              "libxml2.so": "3973baa357f6d343b074ab26a4f0ef67ae9a1d19bbc374be71dd05e6a88363b0",
+              "libzstd-kmp.so": "10ec47f13bee884450b0911066019ba7aa6b4164a4c1f8c33c9d30dd3fd8868a"
+          }
+          REPLACEMENTS = {"libsqlite3x.so": "SQLITE", "libquickjs.so": "QUICKJS",
+                          "libtorrserver.so": "TORRSERVER"}
+          EXPECTED_FAILURES = {"libarchive-jni.so", "libffmpegkit.so",
+                               "libffmpegkit_abidetect.so", "libimagedecoder.so"}
+          TEMP = Path(os.environ["RUNNER_TEMP"])
+          
+          def require(value, message):
+              if not value:
+                  raise SystemExit(message)
+          
+          def emit(name, value):
+              print(name + "=" + json.dumps(value, sort_keys=True, separators=(",", ":")))
+          
+          def get(path, destination=None, limit=1048576):
+              args = ["curl", "--fail", "--silent", "--show-error", "--location",
+                      "--proto", "=https", "--proto-redir", "=https", "--retry", "3",
+                      "--retry-max-time", "90", "--max-time", "120",
+                      "--max-filesize", str(limit),
+                      "--header", "Accept: application/vnd.github+json",
+                      "--header", "Authorization: Bearer " + os.environ["GH_TOKEN"]]
+              if destination is not None:
+                  args += ["--output", str(destination)]
+              result = subprocess.run(args + [API + path], check=False, capture_output=True)
+              require(result.returncode == 0, "GitHub read failed for " + path + " (curl exit " + str(result.returncode) + ")")
+              return result.stdout
+          
+          def api(path):
+              return json.loads(get(path))
+          
+          run = api("actions/runs/" + str(RUN))
+          require(run["id"] == RUN and run["head_sha"] == HEAD
+                  and run["head_branch"] == BRANCH and run["status"] == "completed"
+                  and run["conclusion"] == "failure", "Unexpected completed experiment identity")
+          job = api("actions/jobs/" + str(JOB))
+          require(job["id"] == JOB and job["run_id"] == RUN and job["status"] == "completed",
+                  "Unexpected source job")
+          failed_steps = [s["name"] for s in job["steps"] if s["conclusion"] == "failure"]
+          require(set(failed_steps) == {
+              "Retain evidence and enforce full production alignment separately",
+              "Enforce unchanged production QuickJS legacy-bytecode readiness gate",
+          }, "Unexpected failing experiment steps")
+          
+          provenance = []
+          archives = {}
+          for key, identifier, name, size, digest in ARTIFACTS:
+              metadata = api("actions/artifacts/" + str(identifier))
+              origin = metadata["workflow_run"]
+              require(metadata["id"] == identifier and metadata["name"] == name
+                      and metadata["size_in_bytes"] == size and not metadata["expired"]
+                      and metadata["digest"] == "sha256:" + digest
+                      and origin["id"] == RUN and origin["head_sha"] == HEAD
+                      and origin["head_branch"] == BRANCH
+                      and origin["repository_id"] == run["repository"]["id"],
+                      "Artifact provenance mismatch: " + key)
+              path = TEMP / ("verified-final-" + key + ".zip")
+              get("actions/artifacts/" + str(identifier) + "/zip", path, 10485760)
+              with path.open("rb") as stream:
+                  observed = hashlib.file_digest(stream, "sha256").hexdigest()
+              require(path.stat().st_size == size and observed == digest,
+                      "Artifact archive digest or size mismatch: " + key)
+              archives[key] = zipfile.ZipFile(path)
+              names = archives[key].namelist()
+              require(len(names) == len(set(names)), "Duplicate artifact ZIP entries")
+              provenance.append({"id": identifier, "name": name, "bytes": size, "sha256": digest})
+          emit("VERIFIED_PROVENANCE", {"run": RUN, "job": JOB, "head_sha": HEAD,
+               "head_branch": BRANCH, "artifacts": provenance, "failed_steps": failed_steps})
+          
+          def read(key, suffix, limit=8388608):
+              archive = archives[key]
+              hits = [n for n in archive.namelist() if n == suffix or n.endswith("/" + suffix)]
+              require(len(hits) == 1, "Missing or ambiguous evidence: " + suffix)
+              require(archive.getinfo(hits[0]).file_size <= limit, "Oversized evidence: " + suffix)
+              return archive.read(hits[0])
+          
+          def evidence_json(suffix):
+              return json.loads(read("evidence", suffix))
+          
+          integration = evidence_json("TORRSERVER-HYBRID-INTEGRATION.json")
+          previous = evidence_json("QUICKJS-HYBRID-INTEGRATION.json")
+          require(integration["status"] == "three_component_unsigned_trial_verified"
+                  and integration["release_approved"] is False
+                  and integration["previous_apk_sha256"] == previous["hybrid_apk_sha256"]
+                  and integration["unchanged_beta_native_libraries"] == 20
+                  and set(integration["replacements"]) == set(REPLACEMENTS)
+                  and integration["unchanged_other_apk_payload_entries"] > 0,
+                  "Unexpected third-replacement integration receipt")
+          native = integration["native_libraries"]
+          require(set(native) == set(BASELINE_NATIVE), "Unexpected native inventory")
+          for name, row in native.items():
+              if name in REPLACEMENTS:
+                  mirror = evidence_json("LOCAL-" + REPLACEMENTS[name] + "-MIRROR.json")
+                  require(row["sha256"] == mirror["candidate_sha256"]
+                          and row["sha256"] != BASELINE_NATIVE[name] and row["aligned_16k"],
+                          "Incorrect packaged replacement: " + name)
+              else:
+                  require(row["sha256"] == BASELINE_NATIVE[name], "Changed beta native member: " + name)
+          full = evidence_json("FULL-APK-ELF-16K.json")
+          require(full["apk_sha256"] == integration["hybrid_apk_sha256"]
+                  and full["page_size"] == 16384 and len(full["libraries"]) == 23,
+                  "ELF report is not the exact final APK")
+          rows = {r["entry"]: r for r in full["libraries"]}
+          require(set(rows) == {"lib/arm64-v8a/" + n for n in native},
+                  "ELF inventory is incomplete or duplicated")
+          for name, row in native.items():
+              measured = rows["lib/arm64-v8a/" + name]
+              require(measured["sha256"] == row["sha256"]
+                      and measured["passed"] == row["aligned_16k"]
+                      and measured["segments"] == row["segments"],
+                      "ELF/native receipt mismatch: " + name)
+          failed = {PurePosixPath(n).name for n, r in rows.items() if not r["passed"]}
+          require(failed == EXPECTED_FAILURES
+                  and set(integration["remaining_16k_failures"]) == failed
+                  and full["passed"] is False and integration["full_apk_16k_aligned"] is False,
+                  "Unexpected full-APK alignment outcome")
+          emit("VERIFIED_INTEGRATION", {k: v for k, v in integration.items() if k != "native_libraries"})
+          emit("VERIFIED_NATIVE_INVENTORY", [
+              {"library": name, "sha256": row["sha256"], "bytes": row["size"],
+               "aligned_16k": row["aligned_16k"],
+               "load_alignments": [s["alignment"] for s in row["segments"]],
+               "unchanged_beta_member": name not in REPLACEMENTS}
+              for name, row in sorted(native.items())])
+          emit("VERIFIED_FULL_ELF", {
+              "apk_sha256": full["apk_sha256"], "page_size": full["page_size"],
+              "passed": full["passed"], "passing_libraries": 23 - len(failed),
+              "total_libraries": 23, "failed_libraries": sorted(failed), "scope": full["scope"]})
+          
+          badging = read("evidence", "torrserver-hybrid-APK-BADGING.txt").decode("utf-8").splitlines()
+          package = next((s for s in badging if s.startswith("package: ")), "")
+          require(package.startswith("package: name='com.dhiyugata.nimivue' versionCode='133' versionName='1.0.0'"),
+                  "Unexpected APK application identity")
+          require("application-label:'Nimivue'" in badging
+                  and not any(s.startswith("application-debuggable") for s in badging),
+                  "Unexpected application label or debug state")
+          native_code = [s for s in badging if s.startswith("native-code:")]
+          require(len(native_code) == 1 and re.findall(r"'([^']*)'", native_code[0]) == ["arm64-v8a"],
+                  "Unexpected packaged Android ABI")
+          zip_status = read("evidence", "torrserver-hybrid-ZIPALIGN-16K-STATUS.txt").decode("utf-8").strip()
+          require(zip_status in {"passed", "blocked"}, "Unrecognized ZIP alignment status")
+          zip_log = read("evidence", "torrserver-hybrid-ZIPALIGN-16K.txt").decode("utf-8").splitlines()
+          emit("VERIFIED_APK_IDENTITY", {
+              "package": "com.dhiyugata.nimivue", "version_code": 133, "version_name": "1.0.0",
+              "application_label": "Nimivue", "abis": ["arm64-v8a"], "debuggable": False,
+              "apk_sha256": full["apk_sha256"], "zipalign_16k": zip_status,
+              "zipalign_last_line": zip_log[-1] if zip_log else ""})
+          
+          abi = evidence_json("torrserver-isolated/TORRSERVER-ABI-16K.json")
+          original_exports, candidate_exports = set(abi["original_exports"]), set(abi["candidate_exports"])
+          require(abi["original_sha256"] == BASELINE_NATIVE["libtorrserver.so"]
+                  and abi["candidate_sha256"] == native["libtorrserver.so"]["sha256"]
+                  and original_exports and original_exports <= candidate_exports
+                  and not abi["missing_original_exports"], "TorrServer ABI receipt mismatch")
+          emit("VERIFIED_TORRSERVER_ABI", {
+              "original_exports": len(original_exports), "candidate_exports": len(candidate_exports),
+              "public_bridge_exports": abi["public_bridge_exports"],
+              "missing_original_exports": abi["missing_original_exports"],
+              "external_dependencies_before": abi["before"], "external_dependencies_after": abi["after"]})
+          go_scan = evidence_json("torrserver-isolated/HYBRID-GO-OSV.json")
+          require(go_scan["library_sha256"] == native["libtorrserver.so"]["sha256"]
+                  and go_scan["components"] and not go_scan["matches"]
+                  and all(not v for v in go_scan["components"].values()), "Non-clean packaged Go scan")
+          emit("VERIFIED_EMBEDDED_GO_SCAN", {
+              "library_sha256": go_scan["library_sha256"],
+              "component_count": len(go_scan["components"]), "matches": go_scan["matches"]})
+          
+          suites = []
+          totals = {k: 0 for k in ("tests", "failures", "errors", "skipped")}
+          modules = {}
+          for filename in sorted(archives["tests"].namelist()):
+              if not filename.endswith(".xml"):
+                  continue
+              raw = read("tests", filename, 2097152)
+              require(b"<!DOCTYPE" not in raw and b"<!ENTITY" not in raw, "Unexpected XML declaration")
+              suite = ET.fromstring(raw)
+              require(suite.tag == "testsuite", "Unexpected JUnit root")
+              cases = suite.findall("testcase")
+              counts = {"tests": len(cases)}
+              counts.update({key: sum(c.find(tag) is not None for c in cases)
+                             for key, tag in (("failures", "failure"), ("errors", "error"), ("skipped", "skipped"))})
+              require(all(int(suite.attrib.get(k, "0")) == v for k, v in counts.items()),
+                      "JUnit case/header count mismatch: " + filename)
+              marker = "/build/test-results/testReleaseUnitTest/"
+              require(marker in filename, "Unexpected JUnit archive path")
+              module = filename.split(marker)[0]
+              modules.setdefault(module, {k: 0 for k in totals})
+              for key, value in counts.items():
+                  totals[key] += value
+                  modules[module][key] += value
+              suites.append({"file": filename, "suite": suite.attrib.get("name"),
+                             "timestamp": suite.attrib.get("timestamp"), **counts})
+          require(suites and totals["tests"] and not totals["failures"] and not totals["errors"],
+                  "Missing or failing JUnit reports")
+          emit("VERIFIED_JUNIT_TOTALS", {"report_files": len(suites), **totals, "modules": modules})
+          emit("VERIFIED_JUNIT_SUITES", suites)
+          
+          logs_path = TEMP / "verified-final-job.log"
+          get("actions/jobs/" + str(JOB) + "/logs", logs_path, 16777216)
+          log = re.sub(r"\x1b\[[0-9;]*m", "", logs_path.read_text(encoding="utf-8-sig"))
+          phase = None
+          execution = {}
+          for line in log.splitlines():
+              match = re.search(r"##\[group\]Run python3 scripts/nimivue_gradle_recovery.py (hybrid|quickjs|torrserver)-unit-tests ", line)
+              if match:
+                  phase = match[1]
+                  execution.setdefault(phase, {})
+              task = re.search(r"> Task (:\S*:testReleaseUnitTest)(?:\s+(FROM-CACHE|UP-TO-DATE|NO-SOURCE|SKIPPED|FAILED))?\s*$", line)
+              if task and phase:
+                  execution[phase][task[1]] = task[2] or "executed"
+          require(set(execution) == {"hybrid", "quickjs", "torrserver"}
+                  and all(":app:testReleaseUnitTest" in v for v in execution.values()),
+                  "Incomplete regression execution log")
+          suite_counts = [int(n) for n in re.findall(r"\bRan (\d+) tests? in ", log)]
+          go_no_tests = re.findall(r"\?\s+(server(?:/[^\s]+)?)\s+\[no test files\]", log)
+          emit("VERIFIED_TEST_EXECUTION", {
+              "gradle_tasks": execution,
+              "python_self_test_cases": sum(suite_counts), "python_suite_counts": suite_counts,
+              "go_packages_without_test_files": sorted(set(go_no_tests)),
+              "interpretation": "JUnit report counts include reused results. FROM-CACHE and UP-TO-DATE tasks did not execute test bodies in that phase; native Android runtime behavior is not covered by these JVM tests."})
+          
+          refs = {
+              "main": "97414446b8a95994c72dd33c41c971a89d4d25b8",
+              "experiment-12-hybrid-recovery": "2a0645f1caf46a7e5419f2bb83b3a8600572d6a4",
+              "experiment-12.1-quickjs-hybrid": "fb1febff4206060b0c4a5e461ce4e78bd6fc91d2",
+          }
+          for name, expected in refs.items():
+              require(api("git/ref/heads/" + name)["object"]["sha"] == expected,
+                      "Previously frozen branch changed: " + name)
+          emit("VERIFIED_UNCHANGED_REFS", refs)
+          for archive in archives.values():
+              archive.close()
+          print("Pinned completed-run evidence inspected; no application rebuild or publication performed.")
           PY
