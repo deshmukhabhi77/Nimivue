@@ -8,6 +8,7 @@ import pathlib
 import re
 import shutil
 import sys
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
@@ -21,6 +22,7 @@ from nimivue_resilient_download import ensure_verified_file
 BETA_SHA = "1341c18fddd814b80db9df806ab513c64471e57a"
 PRODUCTION_PARENT = "169ccaeb010098a41bd18af92757e92f54061286"
 BETA_MANIFEST = "897586037d1ed874d472dcf0afa19b8a4e54e7a26b5ed3f153c084ab79250c7d"
+BETA_EVIDENCE_ZIP = "7c3b836684968f7054455bdbfdba677366d7bf1d6120a632373e7ff09468062f"
 BETA_APK = "b27bd71843419de5cdfaf42cb0fb88f1bfff1408cccc2e56a8159a1cf5f81db8"
 HISTORICAL_SQLITE_CANDIDATE = "60136897516a5173c800106a3a8e19fb4db83f5c45e724101a73898e414ed7da"
 LIB = "libsqlite3x.so"
@@ -86,10 +88,17 @@ def artifacts(path):
         rows = {}
         for row in reader:
             key = row["component"], row["artifact"]
-            require(key not in rows and all(key), "Duplicate or empty artifact identity")
+            require(all(key), "Empty artifact identity")
             require(re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) and int(row["bytes"]) > 0,
                     "Invalid resolved artifact digest or size")
-            rows[key] = (int(row["bytes"]), row["sha256"])
+            identity = (int(row["bytes"]), row["sha256"])
+            previous = rows.get(key)
+            # Gradle may report the same artifact through multiple variant
+            # edges. Retain the exact multiplicity, but reject different bytes
+            # under one identity rather than silently overwriting either row.
+            require(previous is None or previous[:2] == identity,
+                    "Conflicting repeated artifact identity: " + ":".join(key))
+            rows[key] = (*identity, 1 if previous is None else previous[2] + 1)
     require(rows, "Empty runtime artifact manifest")
     return rows
 
@@ -131,8 +140,8 @@ def exact_native_change(before, after, target_hash):
 
 
 def exact_graph_change(before, after, replacement):
-    require(before.get(KEY) == (SIZE, AAR_SHA), "Original SQLite resolution differs from beta")
-    require(after.get(KEY) == replacement and replacement != before[KEY], "Local SQLite AAR not resolved")
+    require(before.get(KEY) == (SIZE, AAR_SHA, 1), "Original SQLite resolution differs from beta")
+    require(after.get(KEY) == (*replacement, 1) and after[KEY] != before[KEY], "Local SQLite AAR not resolved")
     require(set(before) == set(after) and
             all(before[k] == after[k] for k in before if k != KEY),
             "An unrelated Gradle artifact changed")
@@ -150,20 +159,38 @@ def baseline(beta_manifest, control_manifest, control_apk, evidence):
     require(file_sha(beta_manifest) == BETA_MANIFEST,
             "Resolved beta dependencies no longer match the archived preflight")
     before, control = artifacts(beta_manifest), artifacts(control_manifest)
-    require(len(before) == 239, "Historical beta artifact inventory differs")
+    require(len(before) == 236 and sum(value[2] for value in before.values()) == 239,
+            "Historical beta artifact inventory differs")
     rows = native_rows(control_apk)
     report(evidence / "BASELINE-COMPARISON.json", {
         "beta_source": BETA_SHA, "production_parent": PRODUCTION_PARENT,
         "verified_beta_apk_sha256": BETA_APK, "beta_manifest_sha256": file_sha(beta_manifest),
-        "beta_artifacts": len(before), "control_artifacts": len(control),
+        "beta_artifacts": sum(value[2] for value in before.values()),
+        "beta_unique_artifacts": len(before),
+        "control_artifacts": sum(value[2] for value in control.values()),
+        "control_unique_artifacts": len(control),
         "beta_to_control_external_changes": graph_delta(before, control),
         "control_apk_sha256": file_sha(control_apk), "control_native_libraries": rows,
         "matches_verified_beta_native_bytes": native_digests(rows) == BETA_NATIVE,
         "release_approved": False,
     })
     require(native_digests(rows) == BETA_NATIVE, "Control APK differs from beta native inventory")
-    require(control.get(KEY) == (SIZE, AAR_SHA), "Control SQLite AAR differs from reviewed input")
+    require(control.get(KEY) == (SIZE, AAR_SHA, 1), "Control SQLite AAR differs from reviewed input")
     print("All 23 original ARM64 libraries match Beta #15.")
+
+
+def archived_baseline(archive, destination):
+    require(file_sha(archive) == BETA_EVIDENCE_ZIP, "Historical beta evidence archive hash mismatch")
+    with zipfile.ZipFile(archive) as z:
+        require(len(z.namelist()) == len(set(z.namelist())), "Duplicate evidence ZIP entries")
+        data = z.read("EXTERNAL-ARTIFACTS.tsv")
+    require(sha(data) == BETA_MANIFEST, "Historical beta manifest hash mismatch")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(data)
+    rows = artifacts(destination)
+    require(len(rows) == 236 and sum(v[2] for v in rows.values()) == 239,
+            "Historical beta artifact count differs")
+    print("Verified original beta preflight: 239 rows, 236 artifact identities.")
 
 
 def copy_cached_pom(destination):
@@ -279,16 +306,37 @@ class Tests(unittest.TestCase):
 
     def test_graph_replacement(self):
         other = ("example:other:1", "other.jar")
-        c = {KEY: (SIZE, AAR_SHA), other: (1, "b"*64)}
+        c = {KEY: (SIZE, AAR_SHA, 1), other: (1, "b"*64, 2)}
         h = dict(c)
-        h[KEY] = (2, "a"*64)
+        h[KEY] = (2, "a"*64, 1)
         exact_graph_change(c, h, (2, "a"*64))
-        h[other] = (1, "c"*64)
-        with self.assertRaises(ValueError):
-            exact_graph_change(c, h, (2, "a"*64))
+        for changed in [(1, "c"*64, 2), (1, "b"*64, 1)]:
+            h[other] = changed
+            with self.assertRaises(ValueError):
+                exact_graph_change(c, h, (2, "a"*64))
 
     def test_delta(self):
-        self.assertEqual(len(graph_delta({("a", "b"): (1, "a")}, {("a", "b"): (1, "b")})), 1)
+        self.assertEqual(len(graph_delta({("a", "b"): (1, "a", 2)}, {("a", "b"): (1, "a", 1)})), 1)
+
+    def test_artifact_duplicate_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "manifest.tsv"
+            header = "component\tartifact\tbytes\tsha256\n"
+            row = "a:b:1\tb.aar\t10\t" + "a"*64 + "\n"
+            path.write_text(header + row + row)
+            self.assertEqual(artifacts(path), {("a:b:1", "b.aar"): (10, "a"*64, 2)})
+            path.write_text(header + row + row.replace("a"*64, "b"*64))
+            with self.assertRaises(ValueError):
+                artifacts(path)
+
+    def test_archive_integrity_is_mandatory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "archive.zip"
+            path.write_bytes(b"invalid archive")
+            dest = pathlib.Path(tmp) / "manifest.tsv"
+            with self.assertRaises(ValueError):
+                archived_baseline(path, dest)
+            self.assertFalse(dest.exists())
 
     def test_pins(self):
         self.assertEqual(len(BETA_NATIVE), 23)
@@ -299,6 +347,8 @@ if __name__ == "__main__":
     mode, *args = sys.argv[1:]
     if mode == "--self-test":
         unittest.main(argv=[sys.argv[0]])
+    elif mode == "archived-baseline":
+        archived_baseline(*map(pathlib.Path, args))
     elif mode == "baseline":
         baseline(*map(pathlib.Path, args))
     elif mode == "prepare":
