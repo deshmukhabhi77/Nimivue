@@ -613,6 +613,9 @@ def source_build(kind, work, evidence):
                   "-DANDROID_STL=c++_static", "-DCMAKE_C_FLAGS=" + flags, "-DCMAKE_CXX_FLAGS=" + flags)
             unique_output(build, "libquickjs.so", stage)
     elif kind == "image":
+        if os.environ.get("NIMIVUE_EXP_122") == "1":
+            from nimivue_image_adapter_fixes import prepare as prepare_image_adapters
+            prepare_image_adapters(src, evidence)
         build_modern_image(src, root, build, stage, evidence, work)
     elif kind == "sqlite":
         archive = work / "sqlite.zip"
