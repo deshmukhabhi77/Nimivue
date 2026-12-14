@@ -162,9 +162,14 @@ internal class AnimeDiscoveryScreenModel(
                 return
             }
 
-            val noMainCatalogue = popular == null && (!source.supportsLatest || latest == null)
-            val failed = noMainCatalogue && trending.isNullOrEmpty()
-            val partialFailure = !failed && (popular == null || latest == null)
+            val outcome = classifyDiscoveryLoad(
+                popular = popular,
+                latest = latest,
+                trending = trending,
+                supportsLatest = source.supportsLatest,
+            )
+            val failed = outcome == DiscoveryLoadOutcome.FAILURE
+            val partialFailure = outcome == DiscoveryLoadOutcome.PARTIAL_FAILURE
             val updated = State(
                 sourceId = sourceId,
                 sourceName = source.name,
@@ -250,4 +255,28 @@ internal class AnimeDiscoveryScreenModel(
 
 internal fun isTrendingOption(value: String): Boolean {
     return value.trim().lowercase() in setOf("trending", "trending now", "most trending", "trending this week")
+}
+
+internal enum class DiscoveryLoadOutcome {
+    SUCCESS,
+    PARTIAL_FAILURE,
+    FAILURE,
+}
+
+/**
+ * A null page is a failed request; a successful empty page is not a failure.
+ * Keep the previous freshness timestamp and avoid writing a partial snapshot.
+ */
+internal fun classifyDiscoveryLoad(
+    popular: List<Anime>?,
+    latest: List<Anime>?,
+    trending: List<Anime>?,
+    supportsLatest: Boolean,
+): DiscoveryLoadOutcome {
+    val noMainCatalogue = popular == null && (!supportsLatest || latest == null)
+    return when {
+        noMainCatalogue && trending.isNullOrEmpty() -> DiscoveryLoadOutcome.FAILURE
+        popular == null || (supportsLatest && latest == null) || trending == null -> DiscoveryLoadOutcome.PARTIAL_FAILURE
+        else -> DiscoveryLoadOutcome.SUCCESS
+    }
 }
