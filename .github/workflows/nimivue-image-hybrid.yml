@@ -1,0 +1,128 @@
+name: Nimivue - Experiment 12.2 Image Hybrid Native Trial
+
+on:
+  push:
+    branches:
+      - experiment-12.2-image-hybrid
+    paths:
+      - '.github/workflows/nimivue-image-hybrid.yml'
+      - 'scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nimivue-image-hybrid-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image-native:
+    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-12.2-image-hybrid'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      NIMIVUE_EXP_122: '1'
+      NIMIVUE_EXP_1143: '1'
+      HYBRID_BASELINE: 'fb1febff4206060b0c4a5e461ce4e78bd6fc91d2'
+      GIT_TERMINAL_PROMPT: '0'
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: protocol.file.allow
+      GIT_CONFIG_VALUE_0: never
+      GIT_CONFIG_KEY_1: protocol.ext.allow
+      GIT_CONFIG_VALUE_1: never
+    steps:
+      - name: Checkout exact image trial
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify preserved hybrid source and strict gates
+        run: |
+          set -euo pipefail
+          mkdir -p nimivue-image-evidence
+          git merge-base --is-ancestor "$HYBRID_BASELINE" HEAD
+          git diff --exit-code "$HYBRID_BASELINE" HEAD -- ':(glob)**/src/main/**' ':(glob)**/src/commonMain/**' ':(glob)**/src/androidMain/**' scripts/nimivue_abi_consumer_audit.py scripts/nimivue_hybrid_recovery.py scripts/nimivue_quickjs_hybrid.py settings.gradle.kts app/build.gradle.kts
+          git diff --name-status "$HYBRID_BASELINE" HEAD > nimivue-image-evidence/SOURCE-CHANGES.tsv
+          git rev-parse HEAD > nimivue-image-evidence/BUILD-COMMIT.txt
+
+      - name: Retrieve immutable previous image and hybrid evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for artifact in 16719525031 16721717449; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --retry-max-time 90 --max-time 120 --max-filesize 1048576 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' --output "$RUNNER_TEMP/image-reference-$artifact.zip" "https://api.github.com/repos/deshmukhabhi77/Nimivue/actions/artifacts/$artifact/zip"
+          done
+          unset GH_TOKEN
+          printf '%s  %s\n' 'b89adc41249226924a150e63a06e846f163f7ebe1719ce575157c01f6528fd7f' "$RUNNER_TEMP/image-reference-16719525031.zip" 'd22d024698a63268541fb6a0259058d3b9120c53857c9d0136456cb9da0ba031' "$RUNNER_TEMP/image-reference-16721717449.zip" | sha256sum -c | tee nimivue-image-evidence/HISTORICAL-ARCHIVES.log
+
+      - name: Python, input pins, ELF, download, comparison and sanitized image row preflight
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/nimivue_16k_candidates.py scripts/nimivue_image_adapter_fixes.py scripts/nimivue_image_trial_review.py scripts/nimivue_jxl_public_abi.py scripts/nimivue_heif_public_abi.py scripts/nimivue_abi_consumer_audit.py
+          python3 scripts/nimivue_16k_candidates.py self-test
+          python3 scripts/nimivue_elf_alignment.py --self-test
+          python3 scripts/nimivue_resilient_download.py --self-test
+          python3 scripts/nimivue_abi_consumer_audit.py --self-test
+          python3 scripts/nimivue_image_trial_review.py --self-test
+          python3 scripts/nimivue_image_adapter_fixes.py nimivue-image-evidence
+
+      - name: Set up Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+
+      - name: Verify original image AAR and ELF input
+        run: python3 scripts/nimivue_16k_candidates.py original image "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence
+
+      - name: Install pinned native toolchains and build prerequisites
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1"
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y ninja-build meson nasm autoconf automake libtool pkg-config gettext python3-setuptools python3-jsonschema
+          meson --version
+          ninja --version
+
+      - name: Compile actual Android image adapters and native codec candidate
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_16k_candidates.py build image "$RUNNER_TEMP/nimivue-image" "$(realpath nimivue-image-evidence)" 2>&1 | tee nimivue-image-evidence/BUILD.log
+
+      - name: Require every original dynamic export and 16 KB ELF load segment
+        run: python3 scripts/nimivue_16k_candidates.py verify image "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence
+
+      - name: Check verified original ARM64 native consumers
+        if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/CANDIDATE-ABI-16K.json') != '' }}
+        run: python3 scripts/nimivue_abi_consumer_audit.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence
+
+      - name: Query current source advisories without suppression
+        if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/SOURCE-REVISIONS.tsv') != '' }}
+        run: python3 scripts/nimivue_16k_candidates.py review nimivue-image-evidence
+
+      - name: Compare actual symbols, prior image and two-component hybrid evidence
+        if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/CANDIDATE-ABI-16K.json') != '' && hashFiles('nimivue-image-evidence/SOURCE-SECURITY-REVIEW.json') != '' }}
+        run: python3 scripts/nimivue_image_trial_review.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence "$RUNNER_TEMP/image-reference-16719525031.zip" "$RUNNER_TEMP/image-reference-16721717449.zip"
+
+      - name: Enforce unchanged strict image integration readiness
+        if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/CANDIDATE-ABI-16K.json') != '' && hashFiles('nimivue-image-evidence/SOURCE-SECURITY-REVIEW.json') != '' }}
+        run: python3 scripts/nimivue_abi_consumer_audit.py readiness nimivue-image-evidence image
+
+      - name: Upload image review evidence only (no APKs or native binaries)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-image-hybrid-evidence
+          path: nimivue-image-evidence/
+          if-no-files-found: warn
+          retention-days: 30
