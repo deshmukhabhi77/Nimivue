@@ -345,10 +345,11 @@ def wrapper(text):
     return edit_exact(text, '''      auto decoder = std::make_unique<WebpDecoder>(
           std::make_shared<Stream>(bytes, size), false, nullptr);
       return create_image_type(env, 2, decoder->info.isAnimated);''',
-                      '''      WebPBitstreamFeatures features{};
-      if (WebPGetFeatures(bytes, toRead, &features) != VP8_STATUS_OK)
-        throw std::runtime_error("Failed to parse WebP header");
-      return create_image_type(env, 2, features.has_animation);''')
+                      '''      // Only the copied prefix is available. Keep the original real Stream
+      // ownership and WebpDecoder type path with the correct bounded size.
+      auto decoder = std::make_unique<WebpDecoder>(
+          std::make_shared<Stream>(bytes, toRead), false, nullptr);
+      return create_image_type(env, 2, decoder->info.isAnimated);''')
 
 
 def sha(path):
