@@ -114,3 +114,30 @@ dispatch state and removed PNG routines need separate compatibility work.
 libde265 revision and the JXL alpha lifetime change. This check binds the
 source checkouts to the live scan. It cannot establish whether a refactored
 code path is safe. The raw OSV results still control source readiness.
+
+## JPEG dispatch follow-up
+
+[Run 49237507737](https://github.com/deshmukhabhi77/Nimivue/actions/runs/49237507737)
+left 630 missing names. This change adds 30 JPEG functions to the 228
+recovered above. It keeps the 4,147-name comparison and raw source scan.
+
+The 3.2.1 sampling and inverse DCT dispatchers expect function pointers in
+private codec state. A 2.1.90 caller does not supply them. A private copy of
+the archive gives 13 dispatchers and the NEON Huffman kernel distinct names.
+All internal references follow the same renames. The test checks the symbol
+list in each member, then undoes the renames and requires a byte-identical
+archive. Only the original names of the adapters become visible to callers.
+
+ARM64 compilation checks the offsets used by both sets of headers. The
+current Huffman kernel accepts two untyped pointers and casts each back to
+the same derived table type. The adapters keep the original typed arguments.
+The checks cover the table layout, bit buffer and free-bit counter.
+
+A separate C caller uses the historical headers and references all 53 JPEG
+adapters. QEMU runs the Android objects linked with a static Linux test
+runtime. It checks sampling, color conversion, inverse transforms, coefficient
+preparation and the bit pattern for two Huffman-coded blocks. A second run
+disables SIMD to check the capability queries. No Linux runtime is included
+in the Android candidate. This does not cover device execution. The four
+historical ARM64 floating-point SIMD routines had empty bodies and remain
+excluded. The capability queries must report them as unsupported.

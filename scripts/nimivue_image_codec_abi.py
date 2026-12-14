@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Recover selected ARM64 image functions using the current codec objects."""
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -32,7 +33,7 @@ def require(ok, why):
 def inventory():
     groups = json.loads((HERE / "nimivue_image_codec_exports.json").read_text())
     require({k: len(v) for k, v in groups.items()} ==
-            {"libde265": 117, "libjpeg": 53, "lcms": 2, "compat": 33, "jpeg_compat": 23}, "Incorrect codec inventory")
+            {"libde265": 117, "libjpeg": 53, "lcms": 2, "compat": 33, "jpeg_compat": 53}, "Incorrect codec inventory")
     names = [s for group in groups.values() for s in group]
     require(len(set(names)) == len(names) and all(re.fullmatch(r"\w+", s, re.ASCII) for s in names),
             "Duplicate or invalid codec symbol")
@@ -124,7 +125,56 @@ def fetch_headers(src, old, blobs, headers, prefix=""):
     for name, digest in blobs.items():
         data = subprocess.check_output(["git", "show", old + ":" + prefix + name], cwd=src)
         require(git_blob(data) == digest, "Changed historical header: " + name)
+        (headers / name).parent.mkdir(parents=True, exist_ok=True)
         (headers / name).write_bytes(data)
+
+
+def private_jpeg_dispatch(archive, expected):
+    # Modern callers use private function pointers that old callers never
+    # initialized. Rename definitions and every internal reference together.
+    collisions = sorted(n for n in expected if n.startswith(
+        ("jsimd_h1v", "jsimd_h2v", "jsimd_idct_", "jsimd_huff_encode_one_block_neon")))
+    require(len(collisions) == 14, "Unexpected JPEG dispatch surface")
+    mapping = {name: "nimivue_" + name for name in collisions}
+    output = archive.with_name("private.a")
+    reverse = archive.with_name("roundtrip.a")
+    for src, dst, renames in ((archive, output, mapping.items()),
+                              (output, reverse, [(b, a) for a, b in mapping.items()])):
+        flags = ["--redefine-sym=" + a + "=" + b for a, b in renames]
+        run(TOOL / "llvm-objcopy", *flags, src, dst)
+    require(hash_file(archive) == hash_file(reverse), "JPEG archive rename is not reversible")
+
+    def globals_by_member(path):
+        lines = run(TOOL / "llvm-nm", "-g", "--no-sort", "--format=posix", path, capture=True)
+        return [line.split() for line in lines.splitlines() if line.strip()]
+
+    before = globals_by_member(archive)
+    require(sorted(row[0] for row in before if len(row) > 1 and row[1] == "T"
+                   and row[0] in mapping) == collisions, "Missing private JPEG definitions")
+    require(all(row[0] not in mapping.values() for row in before), "JPEG name collision")
+    renamed = [[mapping.get(name, name), *rest] for name, *rest in before]
+    require(renamed == globals_by_member(output), "JPEG internal references changed unexpectedly")
+    return output, mapping
+
+
+def jpeg_runtime(work, root, obj, archive, expected):
+    client = root / "jpeg-caller.o"
+    exe = root / "jpeg-test"
+    run(TOOL / "aarch64-linux-android21-clang", "-I", root / "legacy",
+        "-I", work / "jpeg-build", "-std=c11", "-Wall", "-Werror", "-O1",
+        "-c", HERE / "nimivue_image_jpeg_test.c", "-o", client)
+    imports = run(TOOL / "llvm-nm", "-u", "--format=posix", client, capture=True)
+    require({line.split()[0] for line in imports.splitlines() if line.startswith("jsimd_")}
+            == expected, "Incomplete historical ARM64 JPEG client")
+    # Only the test binary uses a Linux C runtime. The two inputs below
+    # are the same NDK objects used by the Android link.
+    run("aarch64-linux-gnu-gcc", "-static", "-Wl,--gc-sections", client, obj, archive, "-o", exe)
+    for mode in ("0", "1"):
+        env = dict(os.environ, JSIMD_FORCENONE=mode, JSIMD_NOHUFFENC="0")
+        args = ["disabled"] if mode == "1" else []
+        subprocess.run(["qemu-aarch64", exe, *args], env=env, check=True, timeout=30)
+    return {"caller_sha256": hash_file(client), "archive_sha256": hash_file(archive),
+            "adapter_sha256": hash_file(obj), "qemu_neon": True, "qemu_simd_disabled": True}
 
 
 def jpeg_probe(work, root, expected):
@@ -132,9 +182,17 @@ def jpeg_probe(work, root, expected):
     old = "fd93d98a959ac3700e2da07310a44867c9c46f03"
     blobs = {"jsimd.h": "6ae021a651df17ce325df78506d901d4e9c68d9d",
              "jsimddct.h": "55ee8cf67f56a03a105cf46d3e7500c77c278287",
+             "jchuff.h": "21f17b89b098742f891c431b77b7673e55ec697c",
+             "simd/arm/jchuff.h": "2fbd252b9b86b3c7cf5049a400b06dc8bd5a763a",
+             "simd/jsimd.h": "a28754adb9d06fdb8fcd4e1ccb303780689ef665",
+             "jdct.h": "0411a79bc0b9a86294b0dd75ea27b878e2d09e74",
+             "jsamplecomp.h": "6594480f980e743c9cf512e3766ad2796e87668a",
              "jpeglib.h": "8c813097378e2a91e44579c0a6a55e5bb8f389fc",
              "jmorecfg.h": "89c7842c87169b5797b6750ba8c9d694cb2c1662"}
     fetch_headers(src, old, blobs, root / "legacy")
+    # Isolate the historical declarations so their quoted jchuff.h include
+    # resolves to the current table types for the adapter only.
+    (root / "dispatch.h").write_bytes((root / "legacy/jsimd.h").read_bytes())
     flags = [TOOL / "aarch64-linux-android21-clang", "-I", root, "-I", work / "jpeg-build",
              "-I", src, "-I", src / "src", "-std=c11", "-Wall", "-Werror"]
     source = HERE / "nimivue_image_jpeg_compat.c"
@@ -198,6 +256,10 @@ def main(work, evidence):
     inputs = {"libde265": prefix / "libde265.a", "libjpeg": prefix / "libjpeg.a",
               "lcms": build / "lcms/build/liblcms2.a"}
     archives = {src: restore(src, root / key, groups[key]) for key, src in inputs.items()}
+    src = inputs["libjpeg"]
+    archives[src], tests["jpeg"]["private_dispatch"] = private_jpeg_dispatch(
+        archives[src], groups["jpeg_compat"])
+    tests["jpeg"]["runtime"] = jpeg_runtime(work, root, jpeg, archives[src], groups["jpeg_compat"])
     adapter = root / "compat.o"
     run(TOOL / "aarch64-linux-android21-clang++", "-std=c++17", "-fPIC", "-O2",
         "-fstack-protector-strong", "-D_FORTIFY_SOURCE=2", "-Wall", "-Werror",

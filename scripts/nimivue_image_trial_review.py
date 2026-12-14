@@ -155,6 +155,11 @@ def compare(work, evidence, previous_archive, hybrid_archive):
     codecs = load(evidence / "CODEC-ABI.json")
     groups = inventory()
     wanted = set.union(*groups.values())
+    runtime = codecs["tests"]["jpeg"]["runtime"]
+    require(runtime["qemu_neon"] is True and runtime["qemu_simd_disabled"] is True and
+            runtime["archive_sha256"] == codecs["archives"]["libjpeg.a"][1] and
+            runtime["adapter_sha256"] == codecs["adapter_sha256"][1],
+            "JPEG runtime probe differs from the linked inputs")
     require(lcms["candidate_sha256"] == codecs["control_sha256"] and
             codecs["candidate_sha256"] == candidate_sha and codecs["sources"] == PINS and
             codecs["restored"] == sorted(wanted) and
