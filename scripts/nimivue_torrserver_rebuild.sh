@@ -66,7 +66,7 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go test -mod=readonly -tags=nosqlite,nomsg
 test -n "$ANDROID_HOME"
 export CC="$android_cc"
 export GOOS=android GOARCH=arm64 GOARM64=v8.0 CGO_ENABLED=1
-go build -mod=readonly -buildmode=c-shared -tags=nosqlite,nomsgpack -trimpath -ldflags="-extldflags=-Wl,-z,max-page-size=16384" -o "$stage/libtorrserver.so" ./bridge 2>&1 | tee "$out/TORRSERVER-BUILD.log"
+go build -mod=readonly -buildmode=c-shared -tags=nosqlite,nomsgpack -trimpath -ldflags="-extldflags=-Wl,-z,max-page-size=16384,-z,common-page-size=16384" -o "$stage/libtorrserver.so" ./bridge 2>&1 | tee "$out/TORRSERVER-BUILD.log"
 test -s "$stage/libtorrserver.so"
 test -s "$stage/libtorrserver.h"
 cp "$stage/libtorrserver.h" "$out/TORRSERVER-BRIDGE-HEADER.txt"

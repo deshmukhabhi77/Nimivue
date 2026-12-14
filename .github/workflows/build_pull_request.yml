@@ -25,29 +25,98 @@ jobs:
   build:
     name: Build app
     runs-on: 'ubuntu-24.04'
-    # The dedicated evidence-only hybrid workflow replaces the duplicate
-    # generic APK build for this exact same-repository draft PR. Keep the
-    # normal dependency review; never upload an uncleared hybrid APK.
+    # Scoped hybrid PRs use a mandatory resolved-runtime dependency review
+    # while this repository's GitHub Dependency Review API is unavailable.
+    # Their dedicated workflow retains APK/native/security/readiness gates.
+    # Every other PR keeps the original GitHub dependency-review action.
     env:
-      NIMIVUE_HYBRID_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'experiment-12.1-quickjs-hybrid' && github.event.pull_request.base.ref == 'experiment-12-hybrid-recovery' }}
+      NIMIVUE_HYBRID_PR: >-
+        ${{ github.repository == 'deshmukhabhi77/Nimivue' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            (github.event.pull_request.head.ref == 'experiment-12.1-quickjs-hybrid' ||
+             github.event.pull_request.head.ref == 'experiment-12.2-torrserver-hybrid') &&
+            github.event.pull_request.base.ref == 'experiment-12-hybrid-recovery' &&
+            github.event.pull_request.base.sha == '2a0645f1caf46a7e5419f2bb83b3a8600572d6a4' }}
+      NIMIVUE_GRADLE_CACHE_FIRST: 'true'
+      NIMIVUE_GRADLE_RECOVERY_EVIDENCE: ${{ github.workspace }}/nimivue-pr-dependency-review/gradle-recovery
 
     steps:
       - name: Clone repo
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.NIMIVUE_HYBRID_PR == 'true' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
 
       - name: Dependency Review
+        if: ${{ env.NIMIVUE_HYBRID_PR != 'true' }}
         uses: actions/dependency-review-action@3b139cfc5fae8b618d3eae3675e383bb1769c019 # v4.5.0
 
       - name: Set up JDK
-        if: ${{ env.NIMIVUE_HYBRID_PR != 'true' }}
         uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4.7.0
         with:
           java-version: 17
           distribution: temurin
 
       - name: Set up gradle
-        if: ${{ env.NIMIVUE_HYBRID_PR != 'true' }}
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b # v4.3.0
+        with:
+          cache-read-only: true
+          cache-cleanup: never
+
+      - name: Set up Android SDK for resolved dependency review
+        if: ${{ env.NIMIVUE_HYBRID_PR == 'true' }}
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+
+      - name: Install pinned dependency-resolution tools
+        if: ${{ env.NIMIVUE_HYBRID_PR == 'true' }}
+        timeout-minutes: 20
+        run: sdkmanager --install "platforms;android-36" "build-tools;35.0.1" "ndk;27.1.12297006"
+
+      - name: Verify immutable hybrid review inputs
+        if: ${{ env.NIMIVUE_HYBRID_PR == 'true' }}
+        run: |
+          set -euo pipefail
+          test "$(git hash-object scripts/nimivue_dependency_evidence.gradle)" = af5985b4586c4b0ab385dec9031c18bdf1986dc9
+          test "$(git hash-object scripts/nimivue_osv_audit.py)" = 6c399ab4d6b5d4b9ee1c6c46767dc8efeb8b9859
+          test "$(git hash-object scripts/nimivue_verify_dependency_fixes.py)" = 87bcd970bf6ad6d211e08b93a1fd05adf88fc01f
+          test "$(git hash-object scripts/nimivue_gradle_recovery.py)" = 2c6c7ecbda0399239ea10f69c75e385c8fa84f1b
+          mkdir -p nimivue-pr-dependency-review
+          git rev-parse HEAD > nimivue-pr-dependency-review/BUILD-COMMIT.txt
+
+      - name: Resolve and require the exact reviewed control dependency graph
+        if: ${{ env.NIMIVUE_HYBRID_PR == 'true' }}
+        timeout-minutes: 45
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_gradle_recovery.py pr-dependency-review -I scripts/nimivue_dependency_evidence.gradle :app:nimivueExternalArtifactEvidence -Pnimivue-hybrid-arm64=true -Pnimivue-version=1.0.0 -Pnimivue-version-code=133 --no-daemon --console=plain
+          cp nimivue-preflight/EXTERNAL-ARTIFACTS.tsv nimivue-pr-dependency-review/EXTERNAL-ARTIFACTS.tsv
+          # All 237 resolved control artifacts must retain their reviewed bytes.
+          printf '%s\n' '6e365f7b82b95fb1254dce235db1df177375f587906a58143a827b38ca114dbb  nimivue-pr-dependency-review/EXTERNAL-ARTIFACTS.tsv' | sha256sum -c
+
+      - name: Mandatory resolved Maven advisory and pin review
+        if: ${{ env.NIMIVUE_HYBRID_PR == 'true' }}
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_osv_audit.py nimivue-pr-dependency-review/EXTERNAL-ARTIFACTS.tsv nimivue-pr-dependency-review/OSV-REPORT.json
+          python3 scripts/nimivue_verify_dependency_fixes.py nimivue-pr-dependency-review
+          printf '%s\n' '### Mandatory dependency review completed' 'This scoped hybrid PR used the pinned resolved-Maven review because the repository GitHub Dependency Review API is unavailable.' 'All resolved control artifacts were verified, all coordinates were queried, and advisory matches or incomplete coverage fail this job.' 'The dedicated hybrid workflow separately reviews actual replacement artifacts and retains native security, ABI, alignment and release-readiness gates.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload scoped dependency review evidence
+        if: ${{ always() && env.NIMIVUE_HYBRID_PR == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nimivue-pr-dependency-review-${{ github.event.pull_request.head.sha }}
+          path: |
+            nimivue-pr-dependency-review/BUILD-COMMIT.txt
+            nimivue-pr-dependency-review/EXTERNAL-ARTIFACTS.tsv
+            nimivue-pr-dependency-review/OSV-REPORT.json
+            nimivue-pr-dependency-review/gradle-recovery/*.json
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Check code format
         if: ${{ env.NIMIVUE_HYBRID_PR != 'true' }}
