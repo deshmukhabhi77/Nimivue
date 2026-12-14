@@ -1,9 +1,9 @@
-name: Nimivue - Experiment 12.2.1 Image ABI and Runtime Recovery
+name: Nimivue - Experiment 12.2.2 Image Linker and Runtime Validation
 
 on:
   push:
     branches:
-      - experiment-12.2.1-image-abi-runtime
+      - experiment-12.2.2-image-linker-validation
     paths:
       - '.github/workflows/nimivue-image-hybrid.yml'
       - 'scripts/**'
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   image-native:
-    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-12.2.1-image-abi-runtime'
+    if: github.repository == 'deshmukhabhi77/Nimivue' && github.ref == 'refs/heads/experiment-12.2.2-image-linker-validation'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -45,7 +45,9 @@ jobs:
           mkdir -p nimivue-image-evidence
           git merge-base --is-ancestor "$HYBRID_BASELINE" HEAD
           git merge-base --is-ancestor 67894ed7a1de97785012d7e4c0ffb09c29c830bd HEAD
-          cp docs/NIMIVUE_EXPERIMENT_12_2_1.md nimivue-image-evidence/REVIEW-SCOPE.md
+          git merge-base --is-ancestor 2255303051f27cfb9136e5ca9d0780535b58043e HEAD
+          git diff --exit-code 2255303051f27cfb9136e5ca9d0780535b58043e HEAD -- scripts/nimivue_16k_candidates.py scripts/nimivue_image_adapter_fixes.py scripts/nimivue_jxl_public_abi.py scripts/nimivue_heif_public_abi.py scripts/nimivue_abi_consumer_audit.py
+          cp docs/NIMIVUE_EXPERIMENT_12_2_2.md nimivue-image-evidence/REVIEW-SCOPE.md
           git diff --exit-code "$HYBRID_BASELINE" HEAD -- ':(glob)**/src/main/**' ':(glob)**/src/commonMain/**' ':(glob)**/src/androidMain/**' scripts/nimivue_abi_consumer_audit.py scripts/nimivue_hybrid_recovery.py scripts/nimivue_quickjs_hybrid.py settings.gradle.kts app/build.gradle.kts
           git diff --name-status "$HYBRID_BASELINE" HEAD > nimivue-image-evidence/SOURCE-CHANGES.tsv
           git rev-parse HEAD > nimivue-image-evidence/BUILD-COMMIT.txt
@@ -55,11 +57,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for artifact in 16723500302 16721717449; do
+          for artifact in 16723168500 16721717449; do
             curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --retry-max-time 90 --max-time 120 --max-filesize 1048576 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' --output "$RUNNER_TEMP/image-reference-$artifact.zip" "https://api.github.com/repos/deshmukhabhi77/Nimivue/actions/artifacts/$artifact/zip"
           done
           unset GH_TOKEN
-          printf '%s  %s\n' 'a09993c5bd2374d8bcb16639a0ade9091ac2a4e9f013d025f9313e1f1ae5ad02' "$RUNNER_TEMP/image-reference-16723500302.zip" 'd22d024698a63268541fb6a0259058d3b9120c53857c9d0136456cb9da0ba031' "$RUNNER_TEMP/image-reference-16721717449.zip" | sha256sum -c | tee nimivue-image-evidence/HISTORICAL-ARCHIVES.log
+          printf '%s  %s\n' '5c72a2e5eff8d36056574f857fc8e25d01ddb1d3ab8e28f431bf590ef007285a' "$RUNNER_TEMP/image-reference-16723168500.zip" 'd22d024698a63268541fb6a0259058d3b9120c53857c9d0136456cb9da0ba031' "$RUNNER_TEMP/image-reference-16721717449.zip" | sha256sum -c | tee nimivue-image-evidence/HISTORICAL-ARCHIVES.log
 
       - name: Python, input pins, ELF, download, comparison and sanitized image row preflight
         run: |
@@ -92,9 +94,14 @@ jobs:
           set -euo pipefail
           sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1"
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y ninja-build meson nasm autoconf automake libtool pkg-config gettext python3-setuptools python3-jsonschema
+          sudo apt-get -o Acquire::Retries=3 install -y clang binutils ninja-build meson nasm autoconf automake libtool pkg-config gettext python3-setuptools python3-jsonschema
           meson --version
           ninja --version
+
+      - name: Compile link and run actual sanitizer preflight before full native build
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_image_host_runtime.py --linker-preflight nimivue-image-evidence 2>&1 | tee nimivue-image-evidence/HOST-LINKER-PREFLIGHT.log
 
       - name: Compile actual Android image adapters and native codec candidate
         run: |
@@ -114,17 +121,14 @@ jobs:
 
       - name: Compare actual symbols, prior image and two-component hybrid evidence
         if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/CANDIDATE-ABI-16K.json') != '' && hashFiles('nimivue-image-evidence/SOURCE-SECURITY-REVIEW.json') != '' }}
-        run: python3 scripts/nimivue_image_trial_review.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence "$RUNNER_TEMP/image-reference-16723500302.zip" "$RUNNER_TEMP/image-reference-16721717449.zip"
+        run: python3 scripts/nimivue_image_trial_review.py "$RUNNER_TEMP/nimivue-image" nimivue-image-evidence "$RUNNER_TEMP/image-reference-16723168500.zip" "$RUNNER_TEMP/image-reference-16721717449.zip"
 
       - name: Rebuild the same pinned codecs on Linux and decode six real synthetic fixtures
         if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/IMAGE-FORMAT-BUILD.json') != '' && hashFiles('nimivue-image-evidence/IMAGE-ADAPTER-CORRECTNESS.json') != '' }}
         run: |
           set -euo pipefail
-          sudo apt-get -o Acquire::Retries=3 install -y clang python3-pil libheif-examples libheif-plugin-x265 libheif-plugin-aomenc libjxl-tools
-          command -v heif-enc
-          command -v cjxl
-          dpkg-query -W clang python3-pil libheif-examples libheif-plugin-x265 libheif-plugin-aomenc libjxl-tools > nimivue-image-evidence/HOST-TEST-TOOLS.tsv
-          python3 scripts/nimivue_image_host_runtime.py "$RUNNER_TEMP/nimivue-image" "$(realpath nimivue-image-evidence)" 2>&1 | tee nimivue-image-evidence/HOST-RUNTIME-BUILD.log
+          dpkg-query -W clang binutils ninja-build meson > nimivue-image-evidence/HOST-TEST-TOOLS.tsv
+          python3 scripts/nimivue_image_host_runtime.py "$RUNNER_TEMP/nimivue-image" "$(realpath nimivue-image-evidence)" "$RUNNER_TEMP/image-reference-16723168500.zip" 2>&1 | tee nimivue-image-evidence/HOST-RUNTIME-BUILD.log
 
       - name: Enforce unchanged strict image integration readiness
         if: ${{ !cancelled() && hashFiles('nimivue-image-evidence/CANDIDATE-ABI-16K.json') != '' && hashFiles('nimivue-image-evidence/SOURCE-SECURITY-REVIEW.json') != '' }}
@@ -134,7 +138,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nimivue-image-abi-runtime-evidence
+          name: nimivue-image-linker-validation-evidence
           path: nimivue-image-evidence/
           if-no-files-found: warn
           retention-days: 30
