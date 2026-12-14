@@ -44,10 +44,12 @@ def central = { repo ->
     if (repo instanceof MavenArtifactRepository && repo.url != null) {
         def url = repo.url
         if (url.scheme == "https" &&
-            url.host in ["repo.maven.apache.org", "repo1.maven.org"] &&
-            url.path in ["/maven2", "/maven2/"] &&
+            (url.host in ["repo.maven.apache.org", "repo1.maven.org"]) &&
+            (url.path in ["/maven2", "/maven2/"]) &&
             url.userInfo == null && url.query == null && url.fragment == null) {
-            repo.setUrl(selected)
+            if (url.toString().replaceAll("/+$", "") != selected.replaceAll("/+$", "")) {
+                repo.setUrl(selected)
+            }
         }
     }
 }
@@ -55,7 +57,7 @@ gradle.beforeSettings { settings ->
     def plugins = settings.pluginManagement.repositories
     plugins.maven {
         name = "NimivueDirectCentralGson"
-        url = uri(selected)
+        url = selected
         content { includeGroup("com.google.code.gson") }
     }
     // buildSrc originally relies on Gradle's implicit plugin portal.
@@ -67,7 +69,7 @@ gradle.beforeSettings { settings ->
     settings.dependencyResolutionManagement.repositories.all { repo -> central(repo) }
 }
 gradle.settingsEvaluated { settings ->
-    settings.pluginManagement.repositories.each { repo -> central(repo) }
+    // Settings plugins have already resolved. Do not mutate their repositories here.
     settings.dependencyResolutionManagement.repositories.each { repo -> central(repo) }
 }
 gradle.beforeProject { project ->
