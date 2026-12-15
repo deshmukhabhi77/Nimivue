@@ -7,7 +7,7 @@ on:
       - experiment-ui
       - experiment-13.1-stability
       - experiment-13.2-startup
-      - experiment-13.6.4-dependency-recovery
+      - experiment-13.7.1-maven-remediation
     paths-ignore:
       - 'docs/**'
       - 'scripts/**'
@@ -27,9 +27,12 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/experiment-13.6.4-dependency-recovery'
+    if: github.ref == 'refs/heads/experiment-13.7.1-maven-remediation'
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
 
     steps:
       - name: Checkout source
@@ -39,7 +42,7 @@ jobs:
           persist-credentials: false
 
       - name: Clean and verify the fresh runner workspace
-        if: github.ref == 'refs/heads/experiment-13.6.4-dependency-recovery'
+        if: github.ref == 'refs/heads/experiment-13.7.1-maven-remediation'
         shell: bash
         run: |
           set -euo pipefail
@@ -58,6 +61,10 @@ jobs:
           bash -n .github/scripts/nimivue-controlled-update-test.sh
           python3 -m py_compile .github/scripts/nimivue-gradle-retry.py .github/scripts/nimivue-controlled-fixture.py .github/scripts/nimivue-controlled-ui.py
           python3 .github/scripts/test_nimivue_gradle_retry.py
+          python3 -m py_compile scripts/nimivue_maven_remediation.py scripts/nimivue_osv_audit.py .github/scripts/test_nimivue_controlled_ui.py
+          python3 scripts/nimivue_osv_audit.py --self-test
+          python3 scripts/nimivue_maven_remediation.py self-test
+          python3 .github/scripts/test_nimivue_controlled_ui.py
 
       - name: Require dedicated permanent beta signing configuration
         env:
@@ -96,12 +103,47 @@ jobs:
         with:
           cache-read-only: true
 
+      - name: Obtain exact Experiment 13.7 dependency and native baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          baseline="$RUNNER_TEMP/security-baseline"
+          mkdir -p "$baseline" nimivue-security-evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16861622012" --jq '.digest')" = "sha256:e032544c2043c0cc21107b264f09fce2337763536454bf49aef51d0e9d9742d7"
+          gh run download 49503403640 --repo "$GITHUB_REPOSITORY" --name nimivue-13-7-security-evidence --dir "$baseline"
+          (
+            cd "$baseline"
+            printf '%s\n' \
+              'ae9a615d8134f62a60846c908a56e383a2626cf04a43b6976fe9ff5d329c9dcd  preview/SELECTED-MODULES.txt' \
+              'ae9a615d8134f62a60846c908a56e383a2626cf04a43b6976fe9ff5d329c9dcd  release/SELECTED-MODULES.txt' \
+              '897586037d1ed874d472dcf0afa19b8a4e54e7a26b5ed3f153c084ab79250c7d  preview/EXTERNAL-ARTIFACTS.tsv' \
+              '897586037d1ed874d472dcf0afa19b8a4e54e7a26b5ed3f153c084ab79250c7d  release/EXTERNAL-ARTIFACTS.tsv' \
+              'a3b9585b9ebb755b7c06d0b202fd433abe1a25aab638a7b02724f86a0efc605a  NATIVE-LIBRARIES.tsv' \
+              '162fb0fb563994f851947c76b864266fb410ad2452663b9d6ce52b8af6b6a10a  RESOLVED-ADVISORIES.json' | sha256sum -c -
+            grep -Fxq 'Source commit: a480a7e93975d4036caf42aed5706d93c75539e6' SIGNING.txt
+          )
+          cp "$baseline/RESOLVED-ADVISORIES.json" nimivue-security-evidence/BASELINE-ADVISORIES.json
+
+      - name: Resolve and scan both complete candidate runtime dependency graphs
+        run: |
+          set -euo pipefail
+          for variant in preview release; do
+            bash .github/scripts/nimivue-gradle.sh :app:nimivueExternalArtifactEvidence \
+              -I scripts/nimivue_security_artifacts.gradle "-Dnimivue.audit.variant=$variant" \
+              -Plab-optimized -Pnimivue-version-code="$((1000 + GITHUB_RUN_NUMBER))" --no-daemon --stacktrace
+            bash .github/scripts/nimivue-gradle.sh :app:dependencies --configuration "$variant"RuntimeClasspath \
+              -Plab-optimized -Pnimivue-version-code="$((1000 + GITHUB_RUN_NUMBER))" --no-daemon \
+              > "nimivue-security-evidence/$variant/DEPENDENCIES.txt"
+          done
+          python3 scripts/nimivue_maven_remediation.py graph "$RUNNER_TEMP/security-baseline" nimivue-security-evidence nimivue-security-evidence/MAVEN-REMEDIATION.json
+
       - name: Validate experiment regression tests before building
-        if: github.ref == 'refs/heads/experiment-13.6.4-dependency-recovery'
+        if: github.ref == 'refs/heads/experiment-13.7.1-maven-remediation'
         run: |
           set -euo pipefail
           test "$GITHUB_RUN_NUMBER" -gt 15
-          test "$GITHUB_RUN_NUMBER" -gt 24
+          test "$GITHUB_RUN_NUMBER" -gt 25
           bash .github/scripts/nimivue-gradle.sh spotlessCheck :app:testReleaseUnitTest -Pnimivue-version-code="$((1000 + GITHUB_RUN_NUMBER))" --no-daemon --stacktrace
           python3 - <<'PY'
           import os
@@ -112,7 +154,7 @@ jobs:
           assert int(root.attrib["tests"]) == 6, "Expected all six discovery regression tests"
           assert all(int(root.attrib.get(key, "0")) == 0 for key in ("failures", "errors", "skipped"))
           print("All six discovery regression tests executed successfully.")
-          if os.environ["GITHUB_REF"] == "refs/heads/experiment-13.6.4-dependency-recovery":
+          if os.environ["GITHUB_REF"] == "refs/heads/experiment-13.7.1-maven-remediation":
               report = report.parent / "TEST-eu.kanade.tachiyomi.ui.main.LaunchSplashPolicyTest.xml"
               root = ET.parse(report).getroot()
               assert int(root.attrib["tests"]) == 6, "Expected all six startup regression tests"
@@ -130,13 +172,34 @@ jobs:
               suite = ET.parse(item).getroot()
               for key in totals:
                   totals[key] += int(suite.attrib.get(key, "0"))
-          assert totals["tests"] >= 18
+          security = ET.parse(report.parent / "TEST-eu.kanade.tachiyomi.data.updater.MavenSecurityDependencyTest.xml").getroot()
+          assert int(security.attrib["tests"]) == 5, "Expected five Maven compatibility tests"
+          assert all(int(security.attrib.get(key, "0")) == 0 for key in ("failures", "errors", "skipped"))
+          print("Five Maven compatibility regression tests executed successfully.")
+          assert totals["tests"] >= 36
           assert all(totals[key] == 0 for key in ("failures", "errors", "skipped")), totals
           print("Full JVM regression totals:", totals)
           PY
 
       - name: Build optimized non-debuggable beta without owner secrets
         run: bash .github/scripts/nimivue-gradle.sh :app:assemblePreview -Plab-optimized -Pnimivue-version-code="$((1000 + GITHUB_RUN_NUMBER))" --no-daemon --stacktrace
+
+      - name: Verify candidate native payloads unchanged before signing
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_maven_remediation.py native \
+            "$RUNNER_TEMP/security-baseline/NATIVE-LIBRARIES.tsv" \
+            app/build/outputs/apk/preview nimivue-security-evidence/NATIVE-PRESERVATION.json
+          # Re-resolve after the build to detect any dependency drift.
+          for variant in preview release; do
+            cp "nimivue-security-evidence/$variant/SELECTED-MODULES.txt" "$RUNNER_TEMP/$variant-selected.txt"
+            cp "nimivue-security-evidence/$variant/EXTERNAL-ARTIFACTS.tsv" "$RUNNER_TEMP/$variant-artifacts.tsv"
+            bash .github/scripts/nimivue-gradle.sh :app:nimivueExternalArtifactEvidence \
+              -I scripts/nimivue_security_artifacts.gradle "-Dnimivue.audit.variant=$variant" \
+              -Plab-optimized -Pnimivue-version-code="$((1000 + GITHUB_RUN_NUMBER))" --no-daemon --stacktrace
+            cmp "$RUNNER_TEMP/$variant-selected.txt" "nimivue-security-evidence/$variant/SELECTED-MODULES.txt"
+            cmp "$RUNNER_TEMP/$variant-artifacts.tsv" "nimivue-security-evidence/$variant/EXTERNAL-ARTIFACTS.tsv"
+          done
 
       - name: Sign and verify beta with dedicated owner key
         env:
@@ -183,10 +246,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/nimivue_native_inventory.py nimivue-beta > nimivue-beta/NATIVE-LIBRARIES.tsv
-          if ! bash .github/scripts/nimivue-gradle.sh :app:dependencies --configuration previewRuntimeClasspath -Plab-optimized --no-daemon > nimivue-beta/DEPENDENCIES.txt; then
-            echo "Dependency report incomplete; retry before release approval." >> nimivue-beta/DEPENDENCIES.txt
-            echo "::warning::Dependency graph could not be completed."
-          fi
+          cp nimivue-security-evidence/preview/DEPENDENCIES.txt nimivue-beta/DEPENDENCIES.txt
+          cp nimivue-security-evidence/MAVEN-REMEDIATION.json nimivue-security-evidence/NATIVE-PRESERVATION.json nimivue-beta/
+          test -s nimivue-beta/DEPENDENCIES.txt
 
       - name: Upload ARM64 beta for maintainer testing
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -213,6 +275,15 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Retain Maven remediation evidence even if a gate fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-13-7-1-maven-evidence
+          path: nimivue-security-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Retain regression evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -224,9 +295,9 @@ jobs:
 
   controlled-update:
     needs: build
-    if: github.ref == 'refs/heads/experiment-13.6.4-dependency-recovery'
+    if: github.ref == 'refs/heads/experiment-13.7.1-maven-remediation'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read

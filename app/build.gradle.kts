@@ -230,6 +230,8 @@ dependencies {
 
     implementation(platform(kotlinx.coroutines.bom))
     implementation(kotlinx.bundles.coroutines)
+    // Keep the coroutines Guava bridge on the reviewed Android security release.
+    implementation(libs.guava)
 
     // AndroidX libraries
     implementation(androidx.annotation)
