@@ -35,7 +35,10 @@ internal object NimivueBetaUpdatePolicy {
     fun validSize(size: Long): Boolean = size in 1..MAX_APK_BYTES
 
     fun allowedDownloadHost(url: HttpUrl): Boolean {
-        return url.isHttps && url.port == 443 && url.username.isEmpty() && url.password.isEmpty() &&
+        return url.isHttps &&
+            url.port == 443 &&
+            url.username.isEmpty() &&
+            url.password.isEmpty() &&
             url.host in downloadHosts
     }
 
@@ -47,9 +50,12 @@ internal object NimivueBetaUpdatePolicy {
         signerHashes: List<String>,
         debuggable: Boolean,
     ): Boolean {
-        return expectedVersion >= MIN_VERSION && expectedVersion.toLong() > installedVersion &&
-            archivePackage == PACKAGE_NAME && archiveVersion == expectedVersion.toLong() &&
-            signerHashes == listOf(CERT_SHA256) && !debuggable
+        return expectedVersion >= MIN_VERSION &&
+            expectedVersion.toLong() > installedVersion &&
+            archivePackage == PACKAGE_NAME &&
+            archiveVersion == expectedVersion.toLong() &&
+            signerHashes == listOf(CERT_SHA256) &&
+            !debuggable
     }
 }
 
