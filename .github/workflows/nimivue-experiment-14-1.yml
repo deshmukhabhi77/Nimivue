@@ -1,5 +1,5 @@
 # Modified for Nimivue; independent, non-production beta builds.
-name: Nimivue - Experiment 14.1.2 Continuity RC
+name: Nimivue - Experiment 14.1.3 Continuity RC
 
 on:
   push:
@@ -129,9 +129,9 @@ jobs:
           for variant in preview release; do
             bash .github/scripts/nimivue-gradle.sh :app:nimivueExternalArtifactEvidence \
               -I scripts/nimivue_security_artifacts.gradle "-Dnimivue.audit.variant=$variant" \
-              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code="2000" --no-daemon --stacktrace
+              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code="2001" --no-daemon --stacktrace
             bash .github/scripts/nimivue-gradle.sh :app:dependencies --configuration "$variant"RuntimeClasspath \
-              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code="2000" --no-daemon \
+              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code="2001" --no-daemon \
               > "nimivue-security-evidence/$variant/DEPENDENCIES.txt"
           done
           python3 scripts/nimivue_maven_remediation.py graph "$RUNNER_TEMP/security-baseline" nimivue-security-evidence nimivue-security-evidence/MAVEN-REMEDIATION.json
@@ -140,9 +140,9 @@ jobs:
         if: github.ref == 'refs/heads/experiment-14.1-production-continuity'
         run: |
           set -euo pipefail
-          test 2000 -gt 1032
-          test 2000 -gt 1023
-          bash .github/scripts/nimivue-gradle.sh spotlessCheck :app:testReleaseUnitTest -Pnimivue-version=1.0.0 -Pnimivue-version-code="2000" --no-daemon --stacktrace
+          test 2001 -gt 1032
+          test 2001 -gt 1023
+          bash .github/scripts/nimivue-gradle.sh spotlessCheck :app:testReleaseUnitTest -Pnimivue-version=1.0.0 -Pnimivue-version-code="2001" --no-daemon --stacktrace
           python3 - <<'PY'
           import os
           import pathlib
@@ -180,7 +180,7 @@ jobs:
           PY
 
       - name: Build optimized non-debuggable beta without owner secrets
-        run: bash .github/scripts/nimivue-gradle.sh :app:assemblePreview -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code="2000" --no-daemon --stacktrace
+        run: bash .github/scripts/nimivue-gradle.sh :app:assemblePreview -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code="2001" --no-daemon --stacktrace
 
       - name: Verify candidate native payloads unchanged before signing
         run: |
@@ -194,7 +194,7 @@ jobs:
             cp "nimivue-security-evidence/$variant/EXTERNAL-ARTIFACTS.tsv" "$RUNNER_TEMP/$variant-artifacts.tsv"
             bash .github/scripts/nimivue-gradle.sh :app:nimivueExternalArtifactEvidence \
               -I scripts/nimivue_security_artifacts.gradle "-Dnimivue.audit.variant=$variant" \
-              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code="2000" --no-daemon --stacktrace
+              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code="2001" --no-daemon --stacktrace
             cmp "$RUNNER_TEMP/$variant-selected.txt" "nimivue-security-evidence/$variant/SELECTED-MODULES.txt"
             cmp "$RUNNER_TEMP/$variant-artifacts.tsv" "nimivue-security-evidence/$variant/EXTERNAL-ARTIFACTS.tsv"
           done
@@ -225,8 +225,9 @@ jobs:
             "$tools/apksigner" sign --ks "$private_dir/beta.p12" --ks-type PKCS12 --ks-key-alias nimivue-beta --ks-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --key-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --out "$output" "$apk"
             badging="$("$tools/aapt" dump badging "$output")"
             grep -Fq "package: name='com.dhiyugata.nimivue.beta'" <<< "$badging"
-            grep -Fq "versionCode='2000'" <<< "$badging"
+            grep -Fq "versionCode='2001'" <<< "$badging"
             grep -Fq "versionName='1.0.0'" <<< "$badging"
+            grep -Fxq "application-label:'Nimivue'" <<< "$badging"
             if grep -q '^application-debuggable' <<< "$badging"; then
               echo "::error::Beta APK is debuggable."
               exit 1
@@ -347,7 +348,7 @@ jobs:
           bash .github/scripts/nimivue-controlled-update-test.sh \
             "$RUNNER_TEMP/beta23/nimivue-x86_64-beta.apk" \
             "$RUNNER_TEMP/candidate/nimivue-x86_64-beta.apk" \
-            "2000" evidence
+            "2001" evidence
       - name: Retain private test results and diagnostics (no APKs or keys)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
