@@ -37,10 +37,10 @@ def report(number=31201, title=M["AVAILABLE"], body="Build 1025", package=PKG, a
 
 class Selectors(unittest.TestCase):
     def test_observed_startup_dialog(self):
-        self.assertEqual(M["startup_ok"](dialog()), (821, 1034))
+        self.assertEqual(M["startup_ok"](dialog()), (821, 1033))
 
     def test_after_upgrade_dialog(self):
-        self.assertEqual(M["startup_ok"](dialog("8166")), (821, 1034))
+        self.assertEqual(M["startup_ok"](dialog("8166")), (821, 1033))
 
     def test_other_app_dialog_not_dismissed(self):
         self.assertIsNone(M["startup_ok"](dialog(package=SYS)))
@@ -97,13 +97,127 @@ class Selectors(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             driver = M["Driver"](types.SimpleNamespace(evidence=pathlib.Path(directory)))
             driver.hierarchy = Mock(side_effect=[dialog(), tree(node("More", clickable=True))])
-            driver.press = Mock()
+            driver.viewport = Mock(return_value=(0, 0, 1080, 1790))
+            driver.guard = Mock()
+            driver.action = Mock()
             def wait(predicate, *args):
                 self.assertFalse(predicate())
                 return predicate()
             driver.wait = wait
             driver.startup()
-            driver.press.assert_called_once_with((821, 1034))
+            driver.action.assert_called_once()
+            self.assertEqual(driver.action.call_args.args[1:], ((821, 1033), "changelog OK"))
+
+
+class NavigationGuards(unittest.TestCase):
+    def test_label_not_ancestor_center(self):
+        parent = node(clickable=True, bounds="[0,100][1080,1920]")
+        parent.append(node("Check for updates", bounds="[100,300][600,350]"))
+        self.assertEqual(M["point"](tree(parent), "Check for updates", clickable=True,
+                         viewport=M["safe_viewport"](1080, 1920)), (350, 325))
+
+    def test_bottom_navigation_rejected(self):
+        root = tree(node("About", clickable=True, bounds="[200,1800][800,1910]"))
+        self.assertIsNone(M["point"](root, "About", clickable=True,
+                          viewport=M["safe_viewport"](1080, 1920)))
+
+    def test_clipped_label_uses_safe_intersection(self):
+        root = tree(node("About", clickable=True, bounds="[100,1740][900,1830]"))
+        self.assertEqual(M["point"](root, "About", clickable=True,
+                         viewport=M["safe_viewport"](1080, 1920)), (500, 1756))
+
+    def test_disjoint_parent_rejected(self):
+        parent = node(clickable=True, bounds="[0,0][100,100]")
+        parent.append(node("About", bounds="[200,300][250,350]"))
+        self.assertIsNone(M["point"](tree(parent), "About", clickable=True))
+
+    def test_disabled_intermediate_rejected(self):
+        parent = node(clickable=True)
+        middle = node(enabled=False)
+        middle.append(node("About"))
+        parent.append(middle)
+        self.assertIsNone(M["point"](tree(parent), "About", clickable=True))
+
+    def test_read_only_status_remains_readable(self):
+        root = tree(node(M["AVAILABLE"], enabled=False))
+        self.assertIsNotNone(M["point"](root, M["AVAILABLE"]))
+        self.assertIsNone(M["point"](root, M["AVAILABLE"], clickable=True))
+
+    def test_giant_merged_clickable_rejected(self):
+        self.assertIsNone(M["point"](tree(node("About", clickable=True, bounds="[0,0][1080,1920]")),
+                          "About", clickable=True, viewport=M["safe_viewport"](1080, 1920)))
+
+    def test_landscape_fails(self):
+        with self.assertRaises(RuntimeError):
+            M["safe_viewport"](1920, 1080)
+
+    def test_activity_focus_and_launcher(self):
+        main = M["MAIN"]
+        for component in (main, "com.android.launcher3/.uioverrides.QuickstepLauncher"):
+            window, resumed = M["foreground"](f"  mCurrentFocus=Window{{1 u0 {component}}}",
+                f"  mResumedActivity: ActivityRecord{{2 u0 {component} t7}}")
+            self.assertEqual(resumed, component)
+            self.assertEqual(M["focus_allowed"](window, resumed, (PKG,)), component == main)
+
+    def test_notification_shade_with_app_resumed(self):
+        w, a = M["foreground"]("  mCurrentFocus=Window{1 u0 NotificationShade}",
+                               f"  topResumedActivity=ActivityRecord{{2 u0 {M['MAIN']} t7}}")
+        self.assertTrue(M["focus_allowed"](w, a, (SYS,)))
+        self.assertFalse(M["focus_allowed"](w, a, (PKG,)))
+
+    def test_wrong_resumed_activity_rejected(self):
+        self.assertFalse(M["focus_allowed"](PKG, PKG + "/.WrongActivity", (PKG,)))
+        self.assertFalse(M["focus_allowed"](PKG, None, (PKG,)))
+
+    def test_installer_focus(self):
+        self.assertTrue(M["focus_allowed"](INSTALLER, INSTALLER + "/.InstallStart", (INSTALLER,)))
+        self.assertFalse(M["focus_allowed"](INSTALLER, M["MAIN"], (INSTALLER,)))
+
+    def test_more_and_about_distinct(self):
+        more = tree(node("Downloaded only"), node("Incognito mode"), node("About", clickable=True))
+        about = tree(node("About"), node("Version"), node("Publisher"))
+        self.assertTrue(M["more_screen"](more))
+        self.assertFalse(M["about_screen"](more))
+        self.assertTrue(M["about_screen"](about))
+        self.assertFalse(M["more_screen"](about))
+
+    def test_updater_requires_version_and_title(self):
+        root = tree(node("Check for updates"), node("Installed version: beta (build 1023)"), node(M["AVAILABLE"]))
+        self.assertTrue(M["updater_screen"](root, 1023))
+        self.assertFalse(M["updater_screen"](root, 1025))
+        self.assertFalse(M["updater_screen"](tree(node("Check for updates"), node(M["AVAILABLE"])), 1023))
+
+    def test_action_checks_before_and_after_tap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            driver = M["Driver"](types.SimpleNamespace(evidence=pathlib.Path(directory)))
+            driver.guard = Mock()
+            driver.snapshot = Mock()
+            driver.press = Mock()
+            root = tree(node("About", clickable=True))
+            driver.action(root, (30, 40), "About")
+            self.assertEqual([c.args[0] for c in driver.guard.call_args_list], ["About before", "About after"])
+            driver.press.assert_called_once_with((30, 40))
+            self.assertEqual(driver.snapshot.call_count, 2)
+
+    def test_foreground_loss_stops_before_tap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            driver = M["Driver"](types.SimpleNamespace(evidence=pathlib.Path(directory)))
+            driver.guard = Mock(side_effect=RuntimeError("Unexpected foreground"))
+            driver.press = Mock()
+            with self.assertRaises(RuntimeError):
+                driver.action(tree(node("About")), (30, 40), "About")
+            driver.press.assert_not_called()
+
+    def test_after_tap_foreground_loss_stops_navigation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            driver = M["Driver"](types.SimpleNamespace(evidence=pathlib.Path(directory)))
+            driver.guard = Mock(side_effect=[None, RuntimeError("Unexpected foreground")])
+            driver.snapshot = Mock()
+            driver.press = Mock()
+            with self.assertRaises(RuntimeError):
+                driver.action(tree(node("About")), (30, 40), "About")
+            driver.press.assert_called_once()
+            self.assertEqual(driver.snapshot.call_count, 1)
 
 
 if __name__ == "__main__":
