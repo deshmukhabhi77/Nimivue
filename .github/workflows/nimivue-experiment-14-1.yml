@@ -1,5 +1,5 @@
 # Modified for Nimivue; independent, non-production beta builds.
-name: Nimivue - Experiment 14.1 Continuity RC
+name: Nimivue - Experiment 14.1.2 Continuity RC
 
 on:
   push:
@@ -8,6 +8,10 @@ on:
     paths:
       - '.github/workflows/nimivue-experiment-14-1.yml'
       - 'app/build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'buildSrc/**'
+      - '.github/scripts/nimivue-gradle*'
+      - '.github/scripts/test_nimivue_gradle_retry.py'
 
 permissions:
   contents: read
@@ -94,6 +98,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b # v4.3.0
         with:
+          # Restore existing dependency caches; keep experimental writes disabled.
           cache-read-only: true
 
       - name: Obtain exact Experiment 13.7 dependency and native baseline
