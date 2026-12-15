@@ -8,17 +8,19 @@ pluginManagement {
         }
     }
     repositories {
-        // Only the Gson plugin-classpath group can use an alternate Central endpoint.
-        // Normal local builds and all other repository resolution remain unchanged.
-        val gsonMirror = when (System.getenv("NIMIVUE_GSON_MIRROR")) {
+        // CI-only alternate endpoint for the two groups observed returning HTTP 429.
+        val centralMirror = when (System.getenv("NIMIVUE_CENTRAL_MIRROR")) {
             "google" -> "https://maven-central.storage-download.googleapis.com/maven2/"
             "repo1" -> "https://repo1.maven.org/maven2/"
             else -> null
         }
-        if (gsonMirror != null) {
-            maven(gsonMirror) {
-                name = "NimivueGsonCentralMirror"
-                content { includeGroup("com.google.code.gson") }
+        if (centralMirror != null) {
+            maven(centralMirror) {
+                name = "NimivueScopedCentralMirror"
+                content {
+                    includeGroup("com.google.code.gson")
+                    includeGroup("org.jetbrains.kotlin")
+                }
             }
         }
         gradlePluginPortal()
@@ -45,6 +47,21 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // CI-only alternate endpoint for the two groups observed returning HTTP 429.
+        val centralMirror = when (System.getenv("NIMIVUE_CENTRAL_MIRROR")) {
+            "google" -> "https://maven-central.storage-download.googleapis.com/maven2/"
+            "repo1" -> "https://repo1.maven.org/maven2/"
+            else -> null
+        }
+        if (centralMirror != null) {
+            maven(centralMirror) {
+                name = "NimivueScopedCentralMirror"
+                content {
+                    includeGroup("com.google.code.gson")
+                    includeGroup("org.jetbrains.kotlin")
+                }
+            }
+        }
         mavenCentral()
         google()
         maven(url = "https://www.jitpack.io")
