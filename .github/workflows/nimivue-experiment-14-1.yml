@@ -1,5 +1,5 @@
 # Modified for Nimivue; independent, non-production beta builds.
-name: Nimivue - Experiment 14.1.3 Continuity RC
+name: Nimivue - Experiment 14.1.4 Continuity RC
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
     paths:
       - '.github/workflows/nimivue-experiment-14-1.yml'
       - 'app/build.gradle.kts'
+      - 'app/src/**/AndroidManifest.xml'
       - 'settings.gradle.kts'
       - 'buildSrc/**'
       - '.github/scripts/nimivue-gradle*'
@@ -100,6 +101,11 @@ jobs:
         with:
           # Restore existing dependency caches; keep experimental writes disabled.
           cache-read-only: true
+
+      - name: Formatting and manifest preflight before dependency audit and assembly
+        run: |
+          set -euo pipefail
+          bash .github/scripts/nimivue-gradle.sh spotlessCheck :app:processPreviewMainManifest -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code=2001 --no-daemon --stacktrace
 
       - name: Obtain exact Experiment 13.7 dependency and native baseline
         env:
