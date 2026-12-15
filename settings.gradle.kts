@@ -25,6 +25,11 @@ pluginManagement {
                     includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-bom")
                     includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm")
                     includeModule("org.jetbrains.intellij.deps", "trove4j")
+                    includeModule("com.diffplug.spotless", "spotless-lib")
+                    includeModule("com.diffplug.spotless", "spotless-lib-extra")
+                    includeModule("com.squareup", "javawriter")
+                    includeModule("org.ow2.asm", "asm")
+                    includeModule("org.ow2", "ow2")
                 }
             }
         }
