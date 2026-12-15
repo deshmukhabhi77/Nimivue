@@ -65,7 +65,9 @@ CENTRAL_PATH = re.compile(
     r"^/maven2/(?:(?:com/google/code/gson|org/jetbrains/kotlin)/[^/]+|"
     r"org/jetbrains/annotations|org/sonatype/oss/oss-parent|"
     r"org/jetbrains/kotlinx/kotlinx-coroutines-(?:bom|core-jvm)|"
-    r"org/jetbrains/intellij/deps/trove4j)/[^/]+/[^/]+$"
+    r"org/jetbrains/intellij/deps/trove4j|"
+    r"com/diffplug/spotless/spotless-lib(?:-extra)?|com/squareup/javawriter|"
+    r"org/ow2/asm/asm|org/ow2/ow2)/[^/]+/[^/]+$"
 )
 IDENTICAL_CAUSES = re.compile(
     r"^> There (?:is 1 more failure with an identical cause|"
