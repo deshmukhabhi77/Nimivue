@@ -72,7 +72,8 @@ android {
             applicationIdSuffix = if (labOptimized) ".beta" else ".debug"
             isDebuggable = false
 
-            versionNameSuffix = if (labOptimized && project.hasProperty("nimivue-continuity-rc")) "" else "-beta.${getCommitCount()}"
+            versionNameSuffix =
+                if (labOptimized && project.hasProperty("nimivue-continuity-rc")) "" else "-beta.${getCommitCount()}"
             signingConfig = debug.signingConfig
 
             matchingFallbacks.addAll(commonMatchingFallbacks)
