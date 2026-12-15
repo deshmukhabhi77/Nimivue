@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.updater
 
+import eu.kanade.tachiyomi.network.await
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,7 +33,7 @@ internal object NimivueReleaseChecker {
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "Nimivue-release-check")
                 .build()
-            client.newCall(request).execute().use { response ->
+            client.newCall(request).await().use { response ->
                 if (response.code == 404) return@withContext Status.NoRelease
                 check(response.isSuccessful)
                 val source = response.body.source()
@@ -51,18 +52,21 @@ internal object NimivueReleaseChecker {
                 if (!hasApk || "SIGNING.txt" !in names || "SHA256SUMS.txt" !in names) {
                     return@withContext Status.NoRelease
                 }
-                val current = NimivueVersion.parse(installedVersion.substringBefore('-'))
-                    ?: return@withContext Status.Failed
-                if (version > current || (beta && version == current)) {
-                    Status.Available(version.toString(), "$RELEASES_URL/tag/$tag")
-                } else {
-                    Status.Current
-                }
+                compareReleaseVersion(installedVersion, beta, version)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             Status.Failed
+        }
+    }
+
+    internal fun compareReleaseVersion(installedVersion: String, beta: Boolean, version: NimivueVersion): Status {
+        val current = NimivueVersion.parse(installedVersion.substringBefore('-')) ?: return Status.Failed
+        return if (version > current || (beta && version == current)) {
+            Status.Available(version.toString(), "$RELEASES_URL/tag/nimivue-v$version")
+        } else {
+            Status.Current
         }
     }
 
