@@ -64,7 +64,7 @@ CENTRAL_HOSTS = {
 CENTRAL_PATH = re.compile(
     r"^/maven2/(?:(?:com/google/code/gson|org/jetbrains/kotlin)/[^/]+|"
     r"org/jetbrains/annotations|org/sonatype/oss/oss-parent|"
-    r"org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm|"
+    r"org/jetbrains/kotlinx/kotlinx-coroutines-(?:bom|core-jvm)|"
     r"org/jetbrains/intellij/deps/trove4j)/[^/]+/[^/]+$"
 )
 IDENTICAL_CAUSES = re.compile(

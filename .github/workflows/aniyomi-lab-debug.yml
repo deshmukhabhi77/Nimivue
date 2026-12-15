@@ -30,6 +30,8 @@ jobs:
     if: github.ref == 'refs/heads/experiment-13.7.1-maven-remediation'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      NIMIVUE_CENTRAL_MIRROR: google
     permissions:
       contents: read
       actions: read

@@ -74,6 +74,7 @@ class ClassificationTests(unittest.TestCase):
         for group, name, version in (
             ("org.jetbrains", "annotations", "13.0"),
             ("org.sonatype.oss", "oss-parent", "7"),
+            ("org.jetbrains.kotlinx", "kotlinx-coroutines-bom", "1.6.4"),
             ("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm", "1.6.4"),
             ("org.jetbrains.intellij.deps", "trove4j", "1.0.20200330"),
         ):

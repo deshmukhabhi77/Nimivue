@@ -22,6 +22,7 @@ pluginManagement {
                     includeGroup("org.jetbrains.kotlin")
                     includeModule("org.jetbrains", "annotations")
                     includeModule("org.sonatype.oss", "oss-parent")
+                    includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-bom")
                     includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm")
                     includeModule("org.jetbrains.intellij.deps", "trove4j")
                 }
