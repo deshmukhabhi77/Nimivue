@@ -1,0 +1,122 @@
+# Experiment 13.7: read-only evidence collection, no build signing or release.
+name: Nimivue - Security and Native Readiness Audit
+
+on:
+  push:
+    branches:
+      - experiment-13.7-security-audit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nimivue-security-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    if: github.ref == 'refs/heads/experiment-13.7-security-audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - name: Checkout audit-only branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Audit tool self-tests
+        run: |
+          set -euo pipefail
+          bash -n .github/scripts/nimivue-gradle.sh
+          python3 -m py_compile scripts/nimivue_security_audit.py scripts/nimivue_osv_audit.py
+          python3 scripts/nimivue_osv_audit.py --self-test
+          python3 scripts/nimivue_security_audit.py self-test
+      - name: Set up JDK 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install SDK for static analysis and dependency resolution
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-36" "build-tools;35.0.1" "platform-tools" "ndk;27.1.12297006"
+          go version
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b
+        with:
+          cache-read-only: true
+      - name: Obtain and validate exact previously verified artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old="$RUNNER_TEMP/beta25"
+          historical="$RUNNER_TEMP/native-history"
+          mkdir -p "$old" "$historical" nimivue-security-evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16854782441" --jq '.digest')" = "sha256:3f1279ad05a5f6708c4513ea5ccef34a272eb677b6b0c00d99a6f69b550bb731"
+          gh run download 49487304761 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$old"
+          (cd "$old" && sha256sum -c SHA256SUMS.txt)
+          grep -Fxq 'Signing mode: permanent-beta' "$old/SIGNING.txt"
+          grep -Fxq 'Certificate SHA-256: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "$old/SIGNING.txt"
+          grep -Fxq 'Source commit: a480a7e93975d4036caf42aed5706d93c75539e6' "$old/SIGNING.txt"
+          cp "$old/SIGNING.txt" "$old/SHA256SUMS.txt" "$old/NATIVE-LIBRARIES.tsv" "$old/DEPENDENCIES.txt" nimivue-security-evidence/
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16735010306" --jq '.digest')" = "sha256:1d15f4df138be7896d619eda31d94476f64b9ea0b0f2a84b79c0839e805661db"
+          gh run download 49251503688 --repo "$GITHUB_REPOSITORY" --name nimivue-image-linker-validation-evidence --dir "$historical"
+          (
+            cd "$historical"
+            printf '%s\n' \
+              '96b85526f6e84bf98b296e90f71c6c6d9b1e106e5b0df7ec4a9b41edb85dee4c  BUILD-COMMIT.txt' \
+              '9b3e6d0c488027d2db8cd913198cca6e37d11474392b6995dbc2c9f4ae3ea77d  IMAGE-TRIAL-COMPARISON.json' \
+              'f0f7e403edf889aa80871db15820a87d05b2f83673d5493cec327fdd6e687383  SOURCE-SECURITY-REVIEW.json' | sha256sum -c -
+          )
+      - name: Verify actual signed APKs and inspect every native library
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          python3 scripts/nimivue_security_audit.py inventory "$RUNNER_TEMP/beta25" nimivue-security-evidence "$tools/apksigner" "$tools/aapt"
+          for apk in "$RUNNER_TEMP"/beta25/*.apk; do
+            "$tools/aapt" dump permissions "$apk" > "nimivue-security-evidence/$(basename "$apk" .apk)-permissions.txt"
+            # Report packaging alignment separately from ELF segment alignment.
+            if "$tools/zipalign" -c -P 16 -v 4 "$apk" > "nimivue-security-evidence/$(basename "$apk" .apk)-zipalign16k.txt" 2>&1; then
+              echo "$(basename "$apk"): zip alignment passed"
+            else
+              echo "::warning::$(basename "$apk"): ZIP 16 KiB alignment review required"
+            fi
+          done
+      - name: Re-scan isolated native remediation source commits
+        if: always() && hashFiles('nimivue-security-evidence/SIGNING.txt') != ''
+        run: |
+          python3 scripts/nimivue_security_audit.py historical "$RUNNER_TEMP/native-history" nimivue-security-evidence
+      - name: Resolve current preview and production runtime dependency graphs
+        if: always() && hashFiles('nimivue-security-evidence/ACTUAL-APK-NATIVE-AUDIT.json') != ''
+        run: |
+          set -euo pipefail
+          for variant in preview release; do
+            bash .github/scripts/nimivue-gradle.sh :app:nimivueExternalArtifactEvidence \
+              -I scripts/nimivue_security_artifacts.gradle "-Dnimivue.audit.variant=$variant" \
+              -Plab-optimized -Pnimivue-version-code=1025 --no-daemon --stacktrace
+          done
+      - name: Scan exact Maven versions, embedded Go modules and native ownership
+        if: always() && hashFiles('nimivue-security-evidence/preview/SELECTED-MODULES.txt', 'nimivue-security-evidence/release/SELECTED-MODULES.txt') != ''
+        run: |
+          python3 scripts/nimivue_security_audit.py scan nimivue-security-evidence nimivue-security-evidence
+      - name: Record release blockers and coverage
+        if: always()
+        run: |
+          python3 scripts/nimivue_security_summary.py nimivue-security-evidence
+      - name: Retain audit evidence only (no APKs, native binaries or signing secrets)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-13-7-security-evidence
+          path: nimivue-security-evidence/
+          if-no-files-found: error
+          retention-days: 30

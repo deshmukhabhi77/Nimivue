@@ -1,0 +1,84 @@
+// Report the actual external module artifacts resolved for the production runtime.
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+gradle.beforeProject { app ->
+    // Register before project evaluation/task selection, including with configure-on-demand.
+    // Init scripts also run in buildSrc; only the intended Android app gets this task.
+    if (app.path != ':app' || app.rootProject.name != 'Aniyomi') {
+        return
+    }
+    app.tasks.register('nimivueExternalArtifactEvidence') {
+        group = 'verification'
+        description = 'Hash resolved external release runtime artifacts without publishing binaries'
+        doLast {
+            def variant = System.getProperty('nimivue.audit.variant', 'preview')
+            if (!(variant in ['preview', 'release'])) {
+                throw new GradleException("Unsupported audit variant: " + variant)
+            }
+            def configuration = app.configurations.getByName(variant + 'RuntimeClasspath')
+            def graph = configuration.incoming.resolutionResult
+            def selected = graph.allComponents.findAll { it.id instanceof ModuleComponentIdentifier }
+                .collect { it.id.displayName }.unique().sort()
+            if (selected.isEmpty()) {
+                throw new GradleException('No selected external modules')
+            }
+            def artifacts = configuration.incoming.artifactView {
+                componentFilter { it instanceof ModuleComponentIdentifier }
+            }.artifacts.artifacts
+            def nativeRows = []
+            def rows = artifacts.collect { artifact ->
+                File file = artifact.file
+                if (!file.isFile()) {
+                    throw new GradleException("Expected a resolved artifact file: ${artifact.id.displayName}")
+                }
+                def digest = MessageDigest.getInstance('SHA-256')
+                file.withInputStream { input ->
+                    byte[] buffer = new byte[1024 * 1024]
+                    int size
+                    while ((size = input.read(buffer)) != -1) {
+                        digest.update(buffer, 0, size)
+                    }
+                }
+                def hash = digest.digest().encodeHex().toString()
+                // Inventory native payloads from actual resolved AAR/JAR files, without extraction.
+                if (file.name.endsWith('.aar') || file.name.endsWith('.jar')) {
+                    new ZipFile(file).withCloseable { zip ->
+                        zip.entries().each { entry ->
+                            if (!entry.isDirectory() && entry.name ==~ /(?:jni|lib)\/[^\/]+\/[^\/]+\.so/) {
+                                def nativeDigest = MessageDigest.getInstance('SHA-256')
+                                zip.getInputStream(entry).withCloseable { stream ->
+                                    byte[] buffer = new byte[1024 * 1024]
+                                    int size
+                                    while ((size = stream.read(buffer)) != -1) {
+                                        nativeDigest.update(buffer, 0, size)
+                                    }
+                                }
+                                nativeRows.add([
+                                    artifact.id.componentIdentifier.displayName,
+                                    file.name,
+                                    hash,
+                                    entry.name,
+                                    entry.size.toString(),
+                                    nativeDigest.digest().encodeHex().toString(),
+                                ].join('\t'))
+                            }
+                        }
+                    }
+                }
+                [
+                    artifact.id.componentIdentifier.displayName,
+                    file.name,
+                    file.length().toString(),
+                    hash,
+                ].join('\t')
+            }.toSorted()
+            def out = new File(app.rootProject.projectDir, 'nimivue-security-evidence/' + variant + '/EXTERNAL-ARTIFACTS.tsv')
+            out.parentFile.mkdirs()
+            out.setText('component\tartifact\tbytes\tsha256\n' + rows.join('\n') + '\n', 'UTF-8')
+            new File(out.parentFile, 'SELECTED-MODULES.txt').setText(selected.join('\n') + '\n', 'UTF-8')
+            new File(out.parentFile, 'AAR-NATIVE-LIBRARIES.tsv').setText('component\tartifact\tartifact_sha256\tnative_entry\tbytes\tsha256\n' + nativeRows.toSorted().join('\n') + '\n', 'UTF-8')
+        }
+    }
+}
