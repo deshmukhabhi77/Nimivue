@@ -1,0 +1,73 @@
+# Experiment 14: artifact-only production preflight. Signing remains owner-gated.
+name: Nimivue - Experiment 14 RC preflight
+
+on:
+  push:
+    branches:
+      - experiment-14-production-rc
+    paths:
+      - '.github/workflows/nimivue-experiment-14.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/experiment-14-production-rc'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4.7.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4.0.1
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+
+      - name: Install required Android SDK components
+        run: |
+          sdkmanager --version
+          sdkmanager --install "platforms;android-36" "build-tools;35.0.1" "platform-tools" "ndk;27.1.12297006"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b # v4.3.0
+
+      - name: Validate version and build source
+        env:
+          NIMIVUE_VERSION_CODE: '133'
+        run: |
+          set -euo pipefail
+          version='1.0.0'
+          bash scripts/nimivue_release_preflight.sh validate-version "$version" "$NIMIVUE_VERSION_CODE"
+          git merge-base --is-ancestor 119a1649f8ea804676d9905079fc33a11333d28f "$GITHUB_SHA"
+          echo "NIMIVUE_VERSION=$version" >> "$GITHUB_ENV"
+          echo "NIMIVUE_VERSION_CODE=$NIMIVUE_VERSION_CODE" >> "$GITHUB_ENV"
+
+      - name: Run CI checks
+        run: bash .github/scripts/nimivue-gradle.sh spotlessCheck testReleaseUnitTest -Pnimivue-version="$NIMIVUE_VERSION" -Pnimivue-version-code="$NIMIVUE_VERSION_CODE" --no-daemon --stacktrace
+
+      - name: Build unsigned production APKs
+        run: bash .github/scripts/nimivue-gradle.sh :app:assembleRelease -Pnimivue-version="$NIMIVUE_VERSION" -Pnimivue-version-code="$NIMIVUE_VERSION_CODE" --no-daemon --stacktrace
+
+      - name: Collect unsigned production evidence
+        run: bash scripts/nimivue_release_preflight.sh collect "$NIMIVUE_VERSION" "$NIMIVUE_VERSION_CODE"
+
+      - name: Upload evidence only (no APK or release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-experiment-14-preflight
+          path: nimivue-preflight/
+          if-no-files-found: error
+          retention-days: 14
