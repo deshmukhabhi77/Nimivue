@@ -1,0 +1,45 @@
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+A problem occurred configuring project ':buildSrc'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve org.jetbrains:annotations:13.0.
+     Required by:
+         project :buildSrc
+      > Could not resolve org.jetbrains:annotations:13.0.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/annotations/13.0/annotations-13.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve com.google.code.gson:gson:2.8.9.
+     Required by:
+         project :buildSrc > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:5.2.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:5.2.0 > org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21 > org.jetbrains.kotlin:kotlin-build-statistics:2.0.21
+      > Could not resolve com.google.code.gson:gson:2.8.9.
+         > Could not parse POM https://maven-central.storage-download.googleapis.com/maven2/com/google/code/gson/gson/2.8.9/gson-2.8.9.pom
+            > Could not resolve com.google.code.gson:gson-parent:2.8.9.
+               > Could not resolve com.google.code.gson:gson-parent:2.8.9.
+                  > Could not parse POM https://maven-central.storage-download.googleapis.com/maven2/com/google/code/gson/gson-parent/2.8.9/gson-parent-2.8.9.pom
+                     > Could not resolve org.sonatype.oss:oss-parent:7.
+                        > Could not resolve org.sonatype.oss:oss-parent:7.
+                           > Could not get resource 'https://plugins.gradle.org/m2/org/sonatype/oss/oss-parent/7/oss-parent-7.pom'.
+                              > Could not GET 'https://repo.maven.apache.org/maven2/org/sonatype/oss/oss-parent/7/oss-parent-7.pom'. Received status code 429 from server: Too Many Requests
+               > Could not resolve com.google.code.gson:gson-parent:2.8.9.
+                  > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/gson/gson-parent/2.8.9/gson-parent-2.8.9.pom'.
+                     > Could not HEAD 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson-parent/2.8.9/gson-parent-2.8.9.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve com.google.code.gson:gson:2.8.9.
+         > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/gson/gson/2.8.9/gson-2.8.9.pom'.
+            > Could not HEAD 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.8.9/gson-2.8.9.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4.
+     Required by:
+         project :buildSrc > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:5.2.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:5.2.0 > org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21 > org.jetbrains.kotlin:kotlin-compiler-runner:2.0.21
+         project :buildSrc > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:5.2.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:5.2.0 > org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21 > org.jetbrains.kotlin:kotlin-compiler-embeddable:2.0.21
+      > Could not resolve org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.6.4/kotlinx-coroutines-core-jvm-1.6.4.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.6.4/kotlinx-coroutines-core-jvm-1.6.4.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.jetbrains.intellij.deps:trove4j:1.0.20200330.
+     Required by:
+         project :buildSrc > org.gradle.kotlin.kotlin-dsl:org.gradle.kotlin.kotlin-dsl.gradle.plugin:5.2.0 > org.gradle.kotlin:gradle-kotlin-dsl-plugins:5.2.0 > org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21 > org.jetbrains.kotlin:kotlin-compiler-embeddable:2.0.21
+      > Could not resolve org.jetbrains.intellij.deps:trove4j:1.0.20200330.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/intellij/deps/trove4j/1.0.20200330/trove4j-1.0.20200330.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/intellij/deps/trove4j/1.0.20200330/trove4j-1.0.20200330.pom'. Received status code 429 from server: Too Many Requests
+> There is 1 more failure with an identical cause.
+
+* Try:

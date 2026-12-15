@@ -40,7 +40,7 @@ for attempt in 1 2 3; do
       repo1) export NIMIVUE_CENTRAL_MIRROR=canonical ;;
       *) export NIMIVUE_CENTRAL_MIRROR=google ;;
     esac
-    echo "::warning::Retrying allowlisted Maven Central groups via $NIMIVUE_CENTRAL_MIRROR with the original version."
+    echo "::warning::Retrying allowlisted Maven Central dependencies via $NIMIVUE_CENTRAL_MIRROR with the original version."
   fi
   delay=$((attempt * 60))
   echo "::warning::Transient repository error; retrying in ${delay}s without deleting dependency caches."

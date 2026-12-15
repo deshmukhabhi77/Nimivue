@@ -12,6 +12,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 CLASSIFY = runpy.run_path(str(HERE / "nimivue-gradle-retry.py"))["classify"]
+EXPERIMENT_13_7_1 = (HERE / "fixtures" / "nimivue-gradle-13.7.1-buildsrc-429.log").read_text(encoding="utf-8")
 
 # Exact failure block retained from Beta #18, job 151555332569, with timestamps removed.
 BETA18 = "FAILURE: Build failed with an exception.\n\n* What went wrong:\nCould not resolve all artifacts for configuration 'classpath'.\n> Could not resolve com.google.code.gson:gson:2.10.1.\n  Required by:\n      unspecified:unspecified:unspecified > org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin:0.9.0 > org.gradle.toolchains:foojay-resolver:0.9.0\n   > Could not resolve com.google.code.gson:gson:2.10.1.\n      > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom'.\n         > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom'. Received status code 429 from server: Too Many Requests\n   > Could not resolve com.google.code.gson:gson:2.10.1.\n      > Could not get resource 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom'.\n         > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom'. Received status code 429 from server: Too Many Requests\n\n* Try:\n> Run with --info or --debug option to get more log output.\n"
@@ -64,6 +65,25 @@ BETA24 = "FAILURE: Build failed with an exception.\n\n* What went wrong:\nA prob
 
 
 class ClassificationTests(unittest.TestCase):
+    def test_experiment_13_7_1_rates_are_retryable_with_singular_summary(self):
+        self.assertEqual(CLASSIFY(EXPERIMENT_13_7_1), "retry-central")
+        self.assertEqual(CLASSIFY(EXPERIMENT_13_7_1.replace("an identical cause", "an unknown cause")), "stop")
+        self.assertEqual(CLASSIFY(EXPERIMENT_13_7_1.replace("status code 429", "status code 404", 1)), "stop")
+
+    def test_buildsrc_modules_select_mirror_individually(self):
+        for group, name, version in (
+            ("org.jetbrains", "annotations", "13.0"),
+            ("org.sonatype.oss", "oss-parent", "7"),
+            ("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm", "1.6.4"),
+            ("org.jetbrains.intellij.deps", "trove4j", "1.0.20200330"),
+        ):
+            with self.subTest(module=name):
+                group_path = group.replace(".", "/")
+                url = f"https://repo.maven.apache.org/maven2/{group_path}/{name}/{version}/{name}-{version}.pom"
+                failure_log = resolution(url=url, code=429, module=f"{group}:{name}:{version}")
+                self.assertEqual(CLASSIFY(failure_log), "retry-central")
+                self.assertEqual(CLASSIFY(failure_log.replace(name, "unlisted-module")), "retry")
+
     def test_actual_beta24_buildsrc_kotlin_rate_limit(self):
         self.assertEqual(CLASSIFY(BETA24), "retry-central")
         self.assertEqual(CLASSIFY(BETA24.replace("identical causes.", "different causes.")), "stop")
@@ -262,6 +282,15 @@ class ShellTests(unittest.TestCase):
     def test_beta24_gson_then_kotlin_rotates_both_groups(self):
         result, calls, sleeps, published = self.invoke([(9, BETA18), (10, BETA24), (0, "BUILD SUCCESSFUL\n")])
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([call["mirror"] for call in calls], ["", "google", "repo1"])
+        self.assertEqual(sleeps, [["60"], ["120"]])
+        self.assertEqual(published, "NIMIVUE_CENTRAL_MIRROR=repo1\n")
+
+    def test_experiment_13_7_1_can_reach_third_attempt(self):
+        result, calls, sleeps, published = self.invoke(
+            [(9, BETA18), (10, EXPERIMENT_13_7_1), (0, "BUILD SUCCESSFUL\n")]
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual([call["mirror"] for call in calls], ["", "google", "repo1"])
         self.assertEqual(sleeps, [["60"], ["120"]])
         self.assertEqual(published, "NIMIVUE_CENTRAL_MIRROR=repo1\n")

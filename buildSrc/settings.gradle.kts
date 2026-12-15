@@ -1,6 +1,6 @@
 pluginManagement {
     repositories {
-        // CI-only alternate endpoint for the two groups observed returning HTTP 429.
+        // CI-only alternate endpoint for build dependencies observed returning HTTP 429.
         val centralMirror = when (System.getenv("NIMIVUE_CENTRAL_MIRROR")) {
             "google" -> "https://maven-central.storage-download.googleapis.com/maven2/"
             "repo1" -> "https://repo1.maven.org/maven2/"
@@ -12,6 +12,10 @@ pluginManagement {
                 content {
                     includeGroup("com.google.code.gson")
                     includeGroup("org.jetbrains.kotlin")
+                    includeModule("org.jetbrains", "annotations")
+                    includeModule("org.sonatype.oss", "oss-parent")
+                    includeModule("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm")
+                    includeModule("org.jetbrains.intellij.deps", "trove4j")
                 }
             }
         }

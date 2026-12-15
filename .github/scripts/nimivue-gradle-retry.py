@@ -62,9 +62,15 @@ CENTRAL_HOSTS = {
     "maven-central.storage-download.googleapis.com",
 }
 CENTRAL_PATH = re.compile(
-    r"^/maven2/(?:com/google/code/gson|org/jetbrains/kotlin)/[^/]+/[^/]+/[^/]+$"
+    r"^/maven2/(?:(?:com/google/code/gson|org/jetbrains/kotlin)/[^/]+|"
+    r"org/jetbrains/annotations|org/sonatype/oss/oss-parent|"
+    r"org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm|"
+    r"org/jetbrains/intellij/deps/trove4j)/[^/]+/[^/]+$"
 )
-IDENTICAL_CAUSES = re.compile(r"^> There (?:is 1|are [1-9][0-9]*) more failure[s]? with identical causes\.$")
+IDENTICAL_CAUSES = re.compile(
+    r"^> There (?:is 1 more failure with an identical cause|"
+    r"are [1-9][0-9]* more failures with identical causes)\.$"
+)
 
 
 def mirror_eligible(url):
