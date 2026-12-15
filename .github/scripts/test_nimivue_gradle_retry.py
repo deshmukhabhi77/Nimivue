@@ -77,6 +77,11 @@ class ClassificationTests(unittest.TestCase):
             ("org.jetbrains.kotlinx", "kotlinx-coroutines-bom", "1.6.4"),
             ("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm", "1.6.4"),
             ("org.jetbrains.intellij.deps", "trove4j", "1.0.20200330"),
+            ("com.diffplug.spotless", "spotless-lib", "3.0.2"),
+            ("com.diffplug.spotless", "spotless-lib-extra", "3.0.2"),
+            ("com.squareup", "javawriter", "2.5.0"),
+            ("org.ow2.asm", "asm", "9.7"),
+            ("org.ow2", "ow2", "1.5.1"),
         ):
             with self.subTest(module=name):
                 group_path = group.replace(".", "/")
