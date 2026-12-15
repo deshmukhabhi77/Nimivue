@@ -1,0 +1,9 @@
+# Experiment 13.6.7 - Startup dialog and UI automation recovery
+
+Run 49495006885 completed AVD creation, all three boot stages, signed baseline installation, HTTPS setup and the real update-available notification. Evidence artifact 16858385161 (SHA-256 bbd1ad3d833b637c07cc8f777a910902d4bc00b44604a8f88f8e2032891679ea) shows the app-owned dialog "Updated to v1.0.0-beta.8164", "What's new", and an enabled OK action. Its active notification record 31201 has body Build 1025. Candidate manifest app label is Nimivue Beta. The prior test stopped before manual navigation.
+
+The new UI driver dismisses only the recognized changelog dialog on both launches, waits for More, uses fresh UI hierarchy snapshots, restricts actions to the app, SystemUI or the Android installer as appropriate, checks the active notification ID/title/build and the installer app label, requires completed bad and good transfers, waits for the failed work to finish, confirms no invalid installation, and retains the original version, UID, sentinel and no-repeat update assertions.
+
+Local validation: Python compilation, 17 offline selector/state-gate unit tests, and checks against actual run-27 XML and notification dump passed. The previous shell/fixture files remain unchanged; their syntax and emulator setup passed run 27. CI reruns the Python tests before Android setup. Offline tests do not demonstrate a successful real download or installer operation.
+
+The workflow reuses the exact previously signed Beta 23 and Beta 25 artifacts, with all artifact and certificate verification gates unchanged. No APK rebuild, runtime source, dependency version, signing material, public release, main or prior beta branch change. Actual x86_64 emulator validation remains required; ARM64 phone and approved live feed tests remain separate.

@@ -32,7 +32,8 @@ jobs:
         run: |
           set -euo pipefail
           bash -n .github/scripts/nimivue-controlled-update-test.sh
-          python3 -m py_compile .github/scripts/nimivue-controlled-fixture.py .github/scripts/nimivue-controlled-ui.py
+          python3 -m py_compile .github/scripts/nimivue-controlled-fixture.py .github/scripts/nimivue-controlled-ui.py .github/scripts/test_nimivue_controlled_ui.py
+          python3 .github/scripts/test_nimivue_controlled_ui.py
       - name: Set up JDK 17
         uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
         with:
