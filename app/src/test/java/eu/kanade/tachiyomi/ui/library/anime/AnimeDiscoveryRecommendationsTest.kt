@@ -45,6 +45,31 @@ class AnimeDiscoveryRecommendationsTest {
     }
 
     @Test
+    fun genreShelvesRetainFirstSpellingAndStableOrder() {
+        val first = anime(1, "/first", listOf(" Action ", "Fantasy", " ", "ACTION"))
+        val second = anime(2, "/second", listOf("action", "fantasy"))
+        val third = anime(3, "/third", listOf("Fantasy"))
+        assertEquals(
+            listOf(
+                DiscoveryGenre("Fantasy", listOf(first, second, third)),
+                DiscoveryGenre("Action", listOf(first, second)),
+            ),
+            discoveryGenres(listOf(first, first, second, third)),
+        )
+    }
+
+    @Test
+    fun equalRecommendationScoresRetainCatalogueOrder() {
+        val watched = anime(1, "/watched", listOf("Action"))
+        val first = anime(2, "/first", listOf(" ACTION ", "action"))
+        val second = anime(3, "/second", listOf("action"))
+        assertEquals(
+            listOf(first, second),
+            recommendAnime(listOf(first, second, first), listOf(library(watched, 2))),
+        )
+    }
+
+    @Test
     fun emptyTasteDoesNotInventRecommendations() {
         assertTrue(recommendAnime(listOf(anime(1, "/a", listOf("Action"))), emptyList()).isEmpty())
     }

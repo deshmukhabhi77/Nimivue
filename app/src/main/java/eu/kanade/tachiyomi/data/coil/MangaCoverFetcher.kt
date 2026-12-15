@@ -207,6 +207,7 @@ class MangaCoverFetcher(
     }
 
     private fun moveSnapshotToCoverCache(snapshot: DiskCache.Snapshot, cacheFile: File?): File? {
+        if (!canWriteCoverCache(options.diskCachePolicy.writeEnabled, cacheFile != null)) return null
         if (cacheFile == null) return null
         return try {
             imageLoader.diskCache?.run {
@@ -260,6 +261,7 @@ class MangaCoverFetcher(
         response: Response,
     ): DiskCache.Snapshot? {
         val diskCache = imageLoader.diskCache
+        if (!canWriteCoverCache(options.diskCachePolicy.writeEnabled, diskCache != null)) return null
         val editor = diskCache?.openEditor(diskCacheKey) ?: return null
         try {
             diskCache.fileSystem.write(editor.data) {
