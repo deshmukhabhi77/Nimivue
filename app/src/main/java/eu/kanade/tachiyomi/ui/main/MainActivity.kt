@@ -81,6 +81,8 @@ import eu.kanade.tachiyomi.data.download.manga.MangaDownloadCache
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.player.service.HttpServerService
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
+import eu.kanade.tachiyomi.data.updater.NimivueBetaUpdateClient
+import eu.kanade.tachiyomi.data.updater.NimivueBetaUpdateWork
 import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.extension.anime.api.AnimeExtensionApi
 import eu.kanade.tachiyomi.extension.manga.api.MangaExtensionApi
@@ -373,6 +375,10 @@ class MainActivity : BaseActivity() {
 
         // App updates
         LaunchedEffect(Unit) {
+            if (NimivueBetaUpdateClient.enabled) {
+                NimivueBetaUpdateWork.schedule(context.applicationContext)
+                return@LaunchedEffect
+            }
             if (updaterEnabled) {
                 try {
                     val result = AppUpdateChecker().checkForUpdate(context)

@@ -263,6 +263,10 @@
             android:name=".data.notification.NotificationReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".data.updater.NimivueBetaUpdateReceiver"
+            android:exported="false" />
+
         <service
             android:name=".extension.manga.util.MangaExtensionInstallService"
             android:exported="false"

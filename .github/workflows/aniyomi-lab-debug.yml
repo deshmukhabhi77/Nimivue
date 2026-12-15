@@ -7,7 +7,7 @@ on:
       - experiment-ui
       - experiment-13.1-stability
       - experiment-13.2-startup
-      - experiment-13.2.3-permanent-beta-signing
+      - experiment-13.6.1-beta-updater
     paths-ignore:
       - 'docs/**'
       - 'scripts/**'
@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/experiment-13.2.3-permanent-beta-signing'
+    if: github.ref == 'refs/heads/experiment-13.6.1-beta-updater'
     runs-on: ubuntu-24.04
     timeout-minutes: 65
 
@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Clean and verify the fresh runner workspace
-        if: github.ref == 'refs/heads/experiment-13.2.3-permanent-beta-signing'
+        if: github.ref == 'refs/heads/experiment-13.6.1-beta-updater'
         shell: bash
         run: |
           set -euo pipefail
@@ -64,6 +64,7 @@ jobs:
           }
           expected="$(printf '%s' "$NIMIVUE_PERMANENT_BETA_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+          test "$expected" = "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c"
 
       - name: Set up JDK 17
         uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4.7.0
@@ -88,11 +89,11 @@ jobs:
           cache-read-only: true
 
       - name: Validate experiment regression tests before building
-        if: github.ref == 'refs/heads/experiment-13.2.3-permanent-beta-signing'
+        if: github.ref == 'refs/heads/experiment-13.6.1-beta-updater'
         run: |
           set -euo pipefail
           test "$GITHUB_RUN_NUMBER" -gt 15
-          test "$GITHUB_RUN_NUMBER" -gt 20
+          test "$GITHUB_RUN_NUMBER" -gt 21
           bash .github/scripts/nimivue-gradle.sh spotlessCheck :app:testReleaseUnitTest -Pnimivue-version-code="$((1000 + GITHUB_RUN_NUMBER))" --no-daemon --stacktrace
           python3 - <<'PY'
           import os
@@ -103,12 +104,17 @@ jobs:
           assert int(root.attrib["tests"]) == 6, "Expected all six discovery regression tests"
           assert all(int(root.attrib.get(key, "0")) == 0 for key in ("failures", "errors", "skipped"))
           print("All six discovery regression tests executed successfully.")
-          if os.environ["GITHUB_REF"] == "refs/heads/experiment-13.2.3-permanent-beta-signing":
+          if os.environ["GITHUB_REF"] == "refs/heads/experiment-13.6.1-beta-updater":
               report = report.parent / "TEST-eu.kanade.tachiyomi.ui.main.LaunchSplashPolicyTest.xml"
               root = ET.parse(report).getroot()
               assert int(root.attrib["tests"]) == 6, "Expected all six startup regression tests"
               assert all(int(root.attrib.get(key, "0")) == 0 for key in ("failures", "errors", "skipped"))
               print("All six startup regression tests executed successfully.")
+              report = report.parent / "TEST-eu.kanade.tachiyomi.data.updater.NimivueBetaUpdatePolicyTest.xml"
+              root = ET.parse(report).getroot()
+              assert int(root.attrib["tests"]) == 6, "Expected all six updater policy tests"
+              assert all(int(root.attrib.get(key, "0")) == 0 for key in ("failures", "errors", "skipped"))
+              print("All six beta updater policy tests executed successfully.")
           PY
 
       - name: Build optimized non-debuggable beta without owner secrets

@@ -16,6 +16,7 @@ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.updater.NimivueBetaUpdateClient
 import eu.kanade.tachiyomi.data.updater.NimivueReleaseChecker
 import eu.kanade.tachiyomi.data.updater.NimivueReleaseChecker.Status
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -24,6 +25,10 @@ import tachiyomi.presentation.core.components.material.Scaffold
 class NimivueUpdatesScreen : Screen() {
     @Composable
     override fun Content() {
+        if (NimivueBetaUpdateClient.enabled) {
+            NimivueBetaUpdatesContent()
+            return
+        }
         val navigator = LocalNavigator.currentOrThrow
         val uriHandler = LocalUriHandler.current
         val beta = BuildConfig.APPLICATION_ID.endsWith(".beta") || BuildConfig.DEBUG

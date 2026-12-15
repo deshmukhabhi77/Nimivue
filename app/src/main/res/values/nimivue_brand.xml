@@ -24,4 +24,23 @@
     <string name="nimivue_releases_all">View GitHub releases</string>
     <string name="nimivue_releases_retry">Check again</string>
     <string name="nimivue_backup_validating">Checking backup…</string>
+    <string name="nimivue_beta_update_check">Check for updates</string>
+    <string name="nimivue_beta_update_summary">Check, download and install verified Nimivue beta updates</string>
+    <string name="nimivue_beta_update_installed">Installed version: %1$s (build %2$d)</string>
+    <string name="nimivue_beta_update_checking">Checking the official Nimivue beta channel…</string>
+    <string name="nimivue_beta_update_current">No newer compatible beta is available on the official channel.</string>
+    <string name="nimivue_beta_update_available">Nimivue beta update available</string>
+    <string name="nimivue_beta_update_version">Build %1$d</string>
+    <string name="nimivue_beta_update_download">Download update</string>
+    <string name="nimivue_beta_update_downloading">Downloading verified update…</string>
+    <string name="nimivue_beta_update_progress">%1$d%% downloaded</string>
+    <string name="nimivue_beta_update_waiting">Waiting for connection or download to start</string>
+    <string name="nimivue_beta_update_ready">Update ready to install</string>
+    <string name="nimivue_beta_update_install">Install update</string>
+    <string name="nimivue_beta_update_failed">Update could not be downloaded or verified. Try again.</string>
+    <string name="nimivue_beta_update_install_failed">Installation could not be opened. Check your update and permissions.</string>
+    <string name="nimivue_beta_update_cancel">Cancel download</string>
+    <string name="nimivue_beta_update_notifications">Update notification settings</string>
+    <string name="nimivue_beta_update_security">Only newer beta APKs from the official channel with the expected package, SHA-256 checksum and permanent signer are accepted. Android will ask you to confirm installation.</string>
+    <string name="nimivue_beta_update_permission_note">Allow notifications to receive update alerts. If Android asks to allow installation from this source, allow it, return here and select Install update again.</string>
 </resources>
