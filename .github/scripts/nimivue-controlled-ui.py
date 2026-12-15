@@ -89,9 +89,8 @@ def screenshot(name):
     with (out / (name + ".png")).open("wb") as stream:
         subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=stream,
                        check=True, timeout=20)
-    (out / (name + ".xml")).write_text(
-        adb("exec-out", "cat", "/sdcard/nimivue-ci-window.xml", check=False)
-    )
+    root = hierarchy()
+    (out / (name + ".xml")).write_text(ET.tostring(root, encoding="unicode"))
 
 
 def notification(id_number, title):
@@ -163,7 +162,17 @@ try:
     screenshot("04-current-version")
     print("PASS: controlled update completed via actual Android installer", flush=True)
 finally:
-    (out / "package.txt").write_text(shell("dumpsys", "package", pkg, check=False))
-    (out / "notification.txt").write_text(shell("dumpsys", "notification", "--noredact", check=False))
-    (out / "logcat.txt").write_text(adb("logcat", "-d", "-t", "1200", check=False))
-    screenshot("final")
+    # Evidence collection must not replace the original failed assertion.
+    for name, capture in (
+        ("package.txt", lambda: shell("dumpsys", "package", pkg, check=False)),
+        ("notification.txt", lambda: shell("dumpsys", "notification", "--noredact", check=False)),
+        ("logcat.txt", lambda: adb("logcat", "-d", "-t", "1200", check=False)),
+    ):
+        try:
+            (out / name).write_text(capture())
+        except (OSError, subprocess.SubprocessError) as exc:
+            print("Evidence capture failed:", name, str(exc), flush=True)
+    try:
+        screenshot("final")
+    except (OSError, subprocess.SubprocessError, ET.ParseError) as exc:
+        print("Final screenshot capture failed:", str(exc), flush=True)
