@@ -1,0 +1,157 @@
+# Experiment 16.1: evidence-only audit of the exact successful 15.2 APKs.
+name: Nimivue - Experiment 16.1 native release clearance (no publication)
+
+on:
+  push:
+    branches:
+      - experiment-16.1-release-clearance
+    paths:
+      - '.github/workflows/nimivue-experiment-16-1.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nimivue-16-1-release-clearance
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    if: github.ref == 'refs/heads/experiment-16.1-release-clearance'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Checkout evidence-only branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify audit scripts
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/nimivue_16_1_audit.py scripts/nimivue_16_1_source_probe.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+          python3 scripts/nimivue_16_1_source_probe.py --self-test
+          python3 scripts/nimivue_osv_audit.py --self-test
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install exact static-analysis toolchain
+        run: |
+          set -euo pipefail
+          sdkmanager --install "build-tools;35.0.1"
+          go version
+      - name: Obtain pinned signed 15.2 candidate and validation evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate="$RUNNER_TEMP/verified-apks"
+          mkdir -p "$candidate" nimivue-security-evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49791493961" --jq '.conclusion')" = "success"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16998541676" --jq '.digest')" = "sha256:8bfb107f272009fca6c250b72c4c4bccd3dec155876caebfed1652723e1a7aad"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16995524664" --jq '.digest')" = "sha256:f16203450a777c17cb29d97c279bde5e6a92ef52410866d6285cefcc1048a43a"
+          for id in 16998541676 16995524664; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.head_sha')" = "789129a78705f34d1e351c684b3ff6c460470d30"
+          done
+          gh run download 49791493961 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$candidate"
+          gh run download 49791493961 --repo "$GITHUB_REPOSITORY" --name nimivue-15-2-validated-input --dir nimivue-security-evidence
+          (cd "$candidate" && sha256sum -c SHA256SUMS.txt)
+          (
+            cd nimivue-security-evidence
+            grep -Fxq '789129a78705f34d1e351c684b3ff6c460470d30' VALIDATION-SOURCE.txt
+            sha256sum -c VALIDATION-SHA256SUMS.txt
+          )
+          grep -Fxq 'Signing mode: permanent-beta' "$candidate/SIGNING.txt"
+          grep -Fxq 'Certificate SHA-256: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "$candidate/SIGNING.txt"
+          grep -Fxq 'Source commit: 789129a78705f34d1e351c684b3ff6c460470d30' "$candidate/SIGNING.txt"
+          cp "$candidate"/{SIGNING.txt,SHA256SUMS.txt,NATIVE-LIBRARIES.tsv,OTA-RELEASE-PLAN.json,LICENSE,NOTICE,THIRD_PARTY_REVIEW.md} nimivue-security-evidence/
+      - name: Inspect all exact signed APKs and native records without executing code
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          python3 scripts/nimivue_16_1_audit.py inventory "$RUNNER_TEMP/verified-apks" nimivue-security-evidence "$tools/apksigner" "$tools/aapt"
+          for apk in "$RUNNER_TEMP"/verified-apks/*.apk; do
+            "$tools/aapt" dump permissions "$apk" > "nimivue-security-evidence/$(basename "$apk" .apk)-permissions.txt"
+            if ! "$tools/zipalign" -c -P 16 -v 4 "$apk" > "nimivue-security-evidence/$(basename "$apk" .apk)-zipalign16k.txt" 2>&1; then
+              echo "::warning::$(basename "$apk"): 16 KiB ZIP alignment requires review"
+            fi
+          done
+      - name: Recheck advisory database for exact recorded Maven and embedded Go versions
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_16_1_audit.py scan nimivue-security-evidence nimivue-security-evidence
+      - name: Recheck public TorrServer source provenance and upstream media source records
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p nimivue-security-evidence
+          python3 scripts/nimivue_16_1_source_probe.py source nimivue-security-evidence
+          # Metadata only. A public tag or source archive is not proof of the modified built tree.
+          for spec in 'FFmpeg/FFmpeg n7.1' 'aniyomiorg/aniyomi-mpv-lib 1.18.n' 'jmir1/ffmpeg-kit 1.18'; do
+            read -r repo tag <<< "$spec"
+            name="${repo//\//-}"
+            if ! gh api "repos/$repo/git/ref/tags/$tag" > "nimivue-security-evidence/$name-tag.json"; then
+              rm -f "nimivue-security-evidence/$name-tag.json"
+              echo "::warning::Tag lookup unavailable for $repo $tag"
+            fi
+            if ! gh api "repos/$repo/releases/tags/$tag" --jq '{tag_name, target_commitish, html_url, assets: [.assets[] | {name, size, digest, browser_download_url}]}' > "nimivue-security-evidence/$name-release.json"; then
+              rm -f "nimivue-security-evidence/$name-release.json"
+              echo "::warning::Release metadata unavailable for $repo $tag"
+            fi
+          done
+      - name: Produce explicit release-clearance gap report
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import collections
+          import json
+          import pathlib
+          out = pathlib.Path("nimivue-security-evidence")
+          out.mkdir(exist_ok=True)
+          required = ["ACTUAL-APK-NATIVE-AUDIT.json", "RESOLVED-ADVISORIES.json", "NATIVE-OWNERSHIP.json", "TORRSERVER-GITLAB-PROBE.json"]
+          missing = [name for name in required if not (out / name).is_file()]
+          report = {
+              "candidate_commit": "789129a78705f34d1e351c684b3ff6c460470d30",
+              "candidate_run": 49791493961, "version": "1.0.1", "version_code": 2002,
+              "production_release_approved": False, "published": False,
+              "status": "evidence_incomplete" if missing else "evidence_collected_review_required",
+              "missing_evidence": missing,
+              "remaining_gates": [
+                  "Exact modified TorrServer native tree, bridge and build materials or verified compatible rebuilt replacement",
+                  "Exact FFmpeg, MPV and FFmpegKit corresponding-source, patches and build materials",
+                  "Complete native dependency licensing and security review, including static and shaded dependencies",
+                  "All-ABI compatibility, 16 KiB runtime and physical device regression testing",
+              ],
+          }
+          if not missing:
+              actual = json.loads((out / required[0]).read_text())
+              adv = json.loads((out / required[1]).read_text())
+              ownership = json.loads((out / required[2]).read_text())
+              individual = [r for r in actual["libraries"] if "universal" not in r["apk"]]
+              report["apk_count"] = len(actual["apks"])
+              report["native_records"] = len(actual["libraries"])
+              report["native_16k_review"] = [r["entry"] for r in individual if not r["alignment_16k_passed"]]
+              report["ownership"] = dict(collections.Counter(r["status"] for r in ownership if "universal" not in r["apk"]))
+              report["advisory_status"] = adv["status"]
+              report["advisory_match_counts"] = {k: sum(bool(ids) for ids in adv.get(k, {}).get("matches", {}).values()) for k in ("preview", "release", "go")}
+              if adv["status"] != "completed_review_required":
+                  report["status"] = "evidence_incomplete"
+          (out / "RELEASE-CLEARANCE-GAPS.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          if report["status"] == "evidence_incomplete":
+              raise SystemExit("Required evidence incomplete")
+          PY
+      - name: Retain evidence only; no APKs, native binaries, signing keys or public release
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-16-1-release-clearance-evidence
+          path: nimivue-security-evidence/
+          if-no-files-found: error
+          retention-days: 30
