@@ -1,0 +1,162 @@
+# Experiment 16.2: isolated source-built TorrServer candidate, no APK changes or release.
+name: Nimivue - Experiment 16.2 TorrServer source and compatibility
+
+on:
+  push:
+    branches:
+      - experiment-16.2-torrserver-source
+    paths:
+      - '.github/workflows/nimivue-experiment-16-2.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nimivue-16-2-torrserver-source
+  cancel-in-progress: true
+
+jobs:
+  torrserver-arm64:
+    if: github.ref == 'refs/heads/experiment-16.2-torrserver-source'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout audit branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Checkout earlier successful native build recipe at exact commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 283e8a7aa33a5af9774f356d709dd8dde9d43896
+          path: native-recipe
+          persist-credentials: false
+      - name: Verify source recipe and offline regression fixtures
+        run: |
+          set -euo pipefail
+          test "$(git -C native-recipe rev-parse HEAD)" = "283e8a7aa33a5af9774f356d709dd8dde9d43896"
+          cd native-recipe
+          bash -n scripts/nimivue_torrserver_rebuild.sh
+          bash -n scripts/nimivue_temp_cleanup.sh
+          bash scripts/nimivue_temp_cleanup.sh --self-test
+          python3 scripts/nimivue_osv_audit.py --self-test
+          python3 scripts/nimivue_go_graph_audit.py --self-test
+          python3 scripts/nimivue_anet_compat.py --self-test
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install the pinned Android NDK
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;27.2.12479018" "build-tools;35.0.1"
+          go version
+          test -x "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+      - name: Acquire and authenticate the exact signed ARM64 build 2002
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline" evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16997986534" --jq '.digest')" = "sha256:f3da8a0f1f64d7eb7435981acb7d9dc67f0f559390af700126e1dd5f9366d994"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16997986534" --jq '.workflow_run.head_sha')" = "789129a78705f34d1e351c684b3ff6c460470d30"
+          gh run download 49791493961 --repo "$GITHUB_REPOSITORY" --name nimivue-arm64-beta --dir "$RUNNER_TEMP/baseline"
+          apk="$RUNNER_TEMP/baseline/nimivue-arm64-v8a-beta.apk"
+          test "$(sha256sum "$apk" | cut -d ' ' -f1)" = "a88f9dffa5125c0c1a671dbee9a166e2197c77d2c0420b0a4f7aaa6c27a349ee"
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" > evidence/BASELINE-SIGNERS.txt
+          test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' evidence/BASELINE-SIGNERS.txt)" -eq 1
+          grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' evidence/BASELINE-SIGNERS.txt
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > evidence/BASELINE-MANIFEST.txt
+          grep -Fq "package: name='com.dhiyugata.nimivue.beta' versionCode='2002' versionName='1.0.1'" evidence/BASELINE-MANIFEST.txt
+          unzip -p "$apk" lib/arm64-v8a/libtorrserver.so > "$RUNNER_TEMP/baseline/libtorrserver.so"
+          test "$(sha256sum "$RUNNER_TEMP/baseline/libtorrserver.so" | cut -d ' ' -f1)" = "5aeb25583d20171ac32025313018b59e04035c040a43841b3fd5a289e1a137f7"
+          go version -m "$RUNNER_TEMP/baseline/libtorrserver.so" > evidence/BASELINE-EMBEDDED-GO.txt
+      - name: Prepare source-archive extension to the reviewed rebuild recipe
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          recipe="native-recipe/scripts/nimivue_torrserver_rebuild.sh"
+          cp "$recipe" evidence/TORRSERVER-REBUILD-ORIGINAL.sh
+          cat >> "$recipe" <<'SH'
+          # Archive the exact newly built source tree and resolved vendor sources.
+          # This cannot reconstruct the historical binary's unpublished modifications.
+          unset GOOS GOARCH GOARM64 CC
+          sha256sum go.mod go.sum > "$out/TORRSERVER-MODULE-FILES-BEFORE-VENDOR.txt"
+          go mod vendor 2>&1 | tee "$out/TORRSERVER-VENDOR.log"
+          sha256sum -c "$out/TORRSERVER-MODULE-FILES-BEFORE-VENDOR.txt"
+          test -s vendor/modules.txt
+          test -s bridge/torrserver_bridge.go
+          test -s go.mod
+          test -s go.sum
+          tar --exclude=.git -C "$root" -czf "$out/TORRSERVER-REBUILT-SOURCE.tar.gz" .
+          tar -tzf "$out/TORRSERVER-REBUILT-SOURCE.tar.gz" > "$out/TORRSERVER-SOURCE-ARCHIVE-LIST.txt"
+          grep -Fxq './server/bridge/torrserver_bridge.go' "$out/TORRSERVER-SOURCE-ARCHIVE-LIST.txt"
+          grep -Fxq './server/vendor/modules.txt' "$out/TORRSERVER-SOURCE-ARCHIVE-LIST.txt"
+          (cd "$out" && sha256sum TORRSERVER-REBUILT-SOURCE.tar.gz > TORRSERVER-SOURCE-ARCHIVE-SHA256.txt)
+          SH
+          bash -n "$recipe"
+          cp "$recipe" evidence/TORRSERVER-REBUILD-EXECUTED.sh
+          printf '%s\n' "283e8a7aa33a5af9774f356d709dd8dde9d43896" > evidence/BUILD-RECIPE-COMMIT.txt
+      - name: Rebuild isolated TorrServer ARM64 and retain source and fresh Go review
+        run: |
+          set -euo pipefail
+          bash native-recipe/scripts/nimivue_torrserver_rebuild.sh evidence "$RUNNER_TEMP/torrserver-stage"
+      - name: Check exact Android bridge compatibility and 16 KiB ELF alignment
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$GITHUB_WORKSPACE/scripts:$GITHUB_WORKSPACE/native-recipe/scripts" python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess, tempfile, zipfile
+          from nimivue_16_1_audit import elf
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          tool = pathlib.Path(os.environ["ANDROID_HOME"]) / "ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          old = root / "baseline/libtorrserver.so"
+          rebuilt = root / "torrserver-stage/libtorrserver.so"
+          def symbols(path, mode):
+              output = subprocess.check_output([str(tool / "llvm-nm"), "--dynamic", mode, "--format=posix", str(path)], text=True)
+              return {line.split()[0].replace("@@", "@") for line in output.splitlines() if len(line.split()) >= 2}
+          def dynamic(path):
+              output = subprocess.check_output([str(tool / "llvm-readelf"), "-d", str(path)], text=True)
+              return {"soname": re.findall(r"\(SONAME\).*\[(.*?)\]", output), "needed": sorted(re.findall(r"\(NEEDED\).*\[(.*?)\]", output))}
+          def digest(path):
+              with path.open("rb") as f:
+                  return hashlib.file_digest(f, "sha256").hexdigest()
+          original_exports = symbols(old, "--defined-only")
+          candidate_exports = symbols(rebuilt, "--defined-only")
+          public = {name for name in original_exports if re.fullmatch(r"[A-Z][A-Za-z0-9_]*", name.split("@")[0])}
+          linked = set()
+          apk = root / "baseline/nimivue-arm64-v8a-beta.apk"
+          with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory() as tmp:
+              for entry in z.namelist():
+                  if re.fullmatch(r"lib/arm64-v8a/[A-Za-z0-9_.+-]+\.so", entry) and not entry.endswith("/libtorrserver.so"):
+                      file = pathlib.Path(tmp) / pathlib.PurePosixPath(entry).name
+                      file.write_bytes(z.read(entry))
+                      linked.update(symbols(file, "--undefined-only") & original_exports)
+          before, after = dynamic(old), dynamic(rebuilt)
+          loads = elf(rebuilt.read_bytes(), "arm64-v8a")
+          missing = sorted((public | linked) - candidate_exports)
+          new_needed = sorted(set(after["needed"]) - set(before["needed"]))
+          passed = bool(public) and not missing and not new_needed and before["soname"] == after["soname"] and all(x["alignment_16k_passed"] for x in loads)
+          report = {"scope": "Static ARM64 bridge ABI and alignment only; no APK integration or runtime clearance",
+                    "baseline_sha256": digest(old), "candidate_sha256": digest(rebuilt),
+                    "public_exports_checked": len(public), "linked_exports_checked": len(linked), "missing_exports": missing,
+                    "old_dynamic": before, "new_dynamic": after, "new_needed": new_needed, "load_segments": loads,
+                    "passed": passed, "production_release_approved": False}
+          pathlib.Path("evidence/TORRSERVER-ARM64-ABI.json").write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          assert passed, "Static compatibility or alignment gate failed"
+          PY
+      - name: Record outstanding release gates
+        if: always()
+        run: |
+          mkdir -p evidence
+          printf '%s\n' 'Experiment 16.2 is an isolated ARM64 source replacement trial. The historical modified source tree is not recovered. Other ABIs, Android runtime tests, integration, full license/security review and FFmpeg remain open. No release or APK was produced.' > evidence/RELEASE-STATUS.txt
+      - name: Retain source and audit evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-16-2-torrserver-source-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
