@@ -4,8 +4,15 @@ set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 log="$(mktemp "${RUNNER_TEMP:-/tmp}/nimivue-gradle.XXXXXX")"
 trap 'rm -f "$log"' EXIT
+retain_attempt() {
+  if [[ -n "${NIMIVUE_GRADLE_EVIDENCE_DIR:-}" ]]; then
+    mkdir -p "$NIMIVUE_GRADLE_EVIDENCE_DIR"
+    cp "$log" "$NIMIVUE_GRADLE_EVIDENCE_DIR/attempt-$attempt.log"
+  fi
+}
 for attempt in 1 2 3; do
   if ./gradlew --no-build-cache --no-parallel --max-workers=2 "$@" 2>&1 | tee "$log"; then
+    retain_attempt
     if [[ -n "${GITHUB_ENV:-}" ]]; then
       printf 'NIMIVUE_CENTRAL_MIRROR=%s\n' "${NIMIVUE_CENTRAL_MIRROR:-}" >> "$GITHUB_ENV"
     fi
@@ -19,6 +26,7 @@ for attempt in 1 2 3; do
     if [[ "$status" -eq 0 ]]; then status="${pipeline_status[1]}"; fi
     exit "$status"
   fi
+  retain_attempt
   if ! decision="$(python3 "$script_dir/nimivue-gradle-retry.py" "$log")"; then
     echo "::error::Could not classify the Gradle failure; not retrying."
     exit "$status"
@@ -40,7 +48,7 @@ for attempt in 1 2 3; do
       repo1) export NIMIVUE_CENTRAL_MIRROR=canonical ;;
       *) export NIMIVUE_CENTRAL_MIRROR=google ;;
     esac
-    echo "::warning::Retrying allowlisted Maven Central dependencies via $NIMIVUE_CENTRAL_MIRROR with the original version."
+    echo "::warning::Retrying Maven Central dependencies via $NIMIVUE_CENTRAL_MIRROR with the original version."
   fi
   delay=$((attempt * 60))
   echo "::warning::Transient repository error; retrying in ${delay}s without deleting dependency caches."

@@ -1,5 +1,5 @@
 # Modified for Nimivue; independent, non-production beta builds.
-name: Nimivue - Experiment 14.1.4 Continuity RC
+name: Nimivue - Experiment 14.1.5 Continuity RC
 
 on:
   push:
@@ -99,13 +99,52 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@94baf225fe0a508e581a564467443d0e2379123b # v4.3.0
         with:
-          # Restore existing dependency caches; keep experimental writes disabled.
-          cache-read-only: true
+          # This workflow is restricted to the experiment branch; save reusable build caches there.
+          cache-read-only: false
 
-      - name: Formatting and manifest preflight before dependency audit and assembly
+      - name: Gradle configuration preflight
+        env:
+          NIMIVUE_GRADLE_EVIDENCE_DIR: nimivue-preflight/configuration
+        run: |
+          bash .github/scripts/nimivue-gradle.sh help -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code=2001 --no-daemon --console=plain --stacktrace
+
+      - name: Spotless formatting preflight
+        env:
+          NIMIVUE_GRADLE_EVIDENCE_DIR: nimivue-preflight/formatting
+        run: |
+          bash .github/scripts/nimivue-gradle.sh spotlessCheck -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code=2001 --no-daemon --console=plain --stacktrace
+
+      - name: Preview manifest preflight
+        env:
+          NIMIVUE_GRADLE_EVIDENCE_DIR: nimivue-preflight/manifest
         run: |
           set -euo pipefail
-          bash .github/scripts/nimivue-gradle.sh spotlessCheck :app:processPreviewMainManifest -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code=2001 --no-daemon --stacktrace
+          bash .github/scripts/nimivue-gradle.sh :app:processPreviewMainManifest -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.0 -Pnimivue-version-code=2001 --no-daemon --console=plain --stacktrace
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          files = list(pathlib.Path("app/build/intermediates").glob("**/processPreviewMainManifest/AndroidManifest.xml"))
+          assert len(files) == 1, files
+          root = ET.parse(files[0]).getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          assert root.attrib["package"] == "com.dhiyugata.nimivue.beta", root.attrib
+          label = root.find("application").attrib[android + "label"]
+          assert label == "@string/app_name", label
+          assert root.attrib.get(android + "versionCode") == "2001", root.attrib
+          assert root.attrib.get(android + "versionName") == "1.0.0", root.attrib
+          print("Merged preview identity verified:", root.attrib, label)
+          PY
+
+      - name: Retain preflight attempt logs and manifest merger report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-14-1-5-preflight-evidence
+          path: |
+            nimivue-preflight/
+            app/build/outputs/logs/manifest-merger-preview-report.txt
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Obtain exact Experiment 13.7 dependency and native baseline
         env:

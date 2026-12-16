@@ -19,7 +19,7 @@ BETA18 = "FAILURE: Build failed with an exception.\n\n* What went wrong:\nCould 
 
 GSON_URL = "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom"
 KOTLIN_URL = "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.pom"
-OTHER_URL = "https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.pom"
+OTHER_URL = "https://dl.google.com/dl/android/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.pom"
 
 
 def failure(cause):
@@ -88,7 +88,7 @@ class ClassificationTests(unittest.TestCase):
                 url = f"https://repo.maven.apache.org/maven2/{group_path}/{name}/{version}/{name}-{version}.pom"
                 failure_log = resolution(url=url, code=429, module=f"{group}:{name}:{version}")
                 self.assertEqual(CLASSIFY(failure_log), "retry-central")
-                self.assertEqual(CLASSIFY(failure_log.replace(name, "unlisted-module")), "retry")
+                self.assertEqual(CLASSIFY(failure_log.replace(name, "unlisted-module")), "retry-central")
 
     def test_actual_beta24_buildsrc_kotlin_rate_limit(self):
         self.assertEqual(CLASSIFY(BETA24), "retry-central")
@@ -103,9 +103,15 @@ class ClassificationTests(unittest.TestCase):
             KOTLIN_URL.replace("repo.maven.apache.org", "repo.maven.apache.org.invalid"),
             KOTLIN_URL.replace("repo.maven.apache.org", "repo.maven.apache.org:8443"),
             KOTLIN_URL.replace("https:", "http:"),
-            KOTLIN_URL.replace("/org/jetbrains/kotlin/", "/org/jetbrains/kotlinx/"),
+            KOTLIN_URL.replace("/maven2/", "/other/"),
+            KOTLIN_URL.replace("/org/jetbrains/", "/org/../"),
         ):
             self.assertEqual(CLASSIFY(resolution(url=url, code=429)), "retry")
+
+    def test_previously_unlisted_central_module_rotates(self):
+        url = "https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.pom"
+        self.assertEqual(CLASSIFY(resolution(url=url, code=429)), "retry-central")
+        self.assertEqual(CLASSIFY(resolution(url=url, code=404)), "stop")
 
     def test_summary_cannot_authorize_retry_by_itself(self):
         self.assertEqual(CLASSIFY(failure("Could not resolve all artifacts for configuration 'classpath'.\n"
