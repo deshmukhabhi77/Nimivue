@@ -124,7 +124,7 @@ def updater_screen(root, version):
 def startup_ok(root, viewport=None):
     # Exact observed Nimivue changelog dialog, not arbitrary OK/permission prompts.
     title = any(n.get("package") == PKG and
-                re.fullmatch(r"Updated to v1\.0\.0(?:-beta\.\d+)?", n.get("text", ""))
+                re.fullmatch(r"Updated to v1\.0\.[01](?:-beta\.\d+)?", n.get("text", ""))
                 for n in root.iter("node"))
     if title and point(root, "What's new"):
         return point(root, "OK", clickable=True, viewport=viewport)
@@ -375,7 +375,7 @@ class Driver:
         return "FIXTURE APK " + mode + " complete" in (self.out / "fixture.log").read_text()
 
     def run(self):
-        assert self.version() == 1023, "Not the exact Beta #23 baseline"
+        assert self.version() == self.args.baseline_version, "Not the pinned baseline build"
         sentinel = f"/data/user/0/{PKG}/files/nimivue-ci-sentinel.txt"
         original_uid = self.shell("stat", "-c", "%u", f"/data/user/0/{PKG}")
         prefs = f"/data/user/0/{PKG}/shared_prefs/{PKG}_preferences.xml"
@@ -390,7 +390,7 @@ class Driver:
         build = f"Build {self.args.version}"
         self.shell("am", "start", "-W", "-n", MAIN)
         self.wait(lambda: self.notification(31201, AVAILABLE, build), "real background update notification", 240)
-        self.update_screen(1023)
+        self.update_screen(self.args.baseline_version)
         self.screen("manual check detects expected candidate", lambda root: point(root, AVAILABLE) and point(root, build))
         self.screenshot("01-manual-check")
         self.tap("Download update")
@@ -398,7 +398,7 @@ class Driver:
         self.wait(lambda: self.notification(31204, FAILED), "wrong SHA-256 rejected", 180)
         self.screen("failed worker finished", lambda root: self.select(root, "Download update"), 90)
         assert not self.notification(31203, READY), "Invalid update exposed for installation"
-        assert self.version() == 1023, "Invalid download changed installed app"
+        assert self.version() == self.args.baseline_version, "Invalid download changed installed app"
         self.screenshot("02-bad-checksum")
         self.args.mode.write_text("good\n")
         self.shade(31204, FAILED)
@@ -451,6 +451,7 @@ class Driver:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", type=int, required=True)
+    parser.add_argument("--baseline-version", type=int, default=1023)
     parser.add_argument("--mode", type=pathlib.Path, required=True)
     parser.add_argument("--evidence", type=pathlib.Path, required=True)
     driver = Driver(parser.parse_args())
