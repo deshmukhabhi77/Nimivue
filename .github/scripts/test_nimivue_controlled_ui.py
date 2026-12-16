@@ -88,10 +88,34 @@ class Selectors(unittest.TestCase):
         self.assertFalse(M["active_notification"](value, 31201, M["AVAILABLE"]))
 
     def test_install_button_requires_exact_app_label_and_system_package(self):
-        root = tree(node("Nimivue Beta", INSTALLER), node("Update", INSTALLER, True))
-        self.assertEqual(M["installer_confirmation"](root), (30, 40))
-        self.assertIsNone(M["installer_confirmation"](tree(node("Other App", INSTALLER), node("Update", INSTALLER, True))))
-        self.assertIsNone(M["installer_confirmation"](tree(node("Nimivue Beta"), node("Update", clickable=True))))
+        root = ET.parse(pathlib.Path(__file__).with_name("fixtures") / "nimivue-14.1.6-installer.xml").getroot()
+        self.assertEqual(M["installer_confirmation"](root, M["safe_viewport"](1080, 1920)), (877, 1064))
+        title = next(n for n in root.iter("node") if n.get("resource-id") == "android:id/alertTitle")
+        title.set("text", "Nimivue Beta")
+        self.assertEqual(M["installer_confirmation"](root), (877, 1064))
+        title.set("text", "Other App")
+        self.assertIsNone(M["installer_confirmation"](root))
+
+    def test_installer_rejects_wrong_package_fresh_install_disabled_and_cancel(self):
+        fixture = pathlib.Path(__file__).with_name("fixtures") / "nimivue-14.1.6-installer.xml"
+        for resource, attr, value in (
+            ("android:id/alertTitle", "package", PKG),
+            (INSTALLER + ":id/install_confirm_question_update", "text", "Do you want to install this app?"),
+            (INSTALLER + ":id/install_confirm_question_update", "resource-id", INSTALLER + ":id/install_confirm_question"),
+            ("android:id/button1", "enabled", "false"),
+            ("android:id/button1", "text", "CANCEL"),
+            ("android:id/button1", "package", PKG),
+        ):
+            with self.subTest(resource=resource, attr=attr, value=value):
+                root = ET.parse(fixture).getroot()
+                target = next(n for n in root.iter("node") if n.get("resource-id") == resource)
+                target.set(attr, value)
+                self.assertIsNone(M["installer_confirmation"](root))
+
+    def test_stable_candidate_changelog_title(self):
+        root = dialog()
+        root[0].set("text", "Updated to v1.0.0")
+        self.assertEqual(M["startup_ok"](root), (821, 1033))
 
     def test_startup_dismisses_before_accessing_more(self):
         with tempfile.TemporaryDirectory() as directory:

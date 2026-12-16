@@ -124,7 +124,7 @@ def updater_screen(root, version):
 def startup_ok(root, viewport=None):
     # Exact observed Nimivue changelog dialog, not arbitrary OK/permission prompts.
     title = any(n.get("package") == PKG and
-                re.fullmatch(r"Updated to v1\.0\.0-beta\.\d+", n.get("text", ""))
+                re.fullmatch(r"Updated to v1\.0\.0(?:-beta\.\d+)?", n.get("text", ""))
                 for n in root.iter("node"))
     if title and point(root, "What's new"):
         return point(root, "OK", clickable=True, viewport=viewport)
@@ -154,10 +154,27 @@ def active_notification(report, number, title, body=None):
 
 
 def installer_confirmation(root, viewport=None):
-    # No blind tap on an app's own 'Install update' row.
-    if not point(root, "Nimivue Beta", packages=INSTALLERS):
+    # Accept only the real system updater dialog, not an app's own install row,
+    # fresh-install prompt, another app, or a mixed-package hierarchy.
+    if root.get("rotation", "0") != "0":
         return None
-    return point(root, "Update", "Install", packages=INSTALLERS, clickable=True, viewport=viewport)
+    for package in sorted(INSTALLERS):
+        nodes = [n for n in root.iter("node") if n.get("package") == package]
+        title = any(n.get("resource-id") == "android:id/alertTitle" and
+                    normalized(n.get("text", "")) in ("nimivue", "nimivue beta") for n in nodes)
+        question = any(n.get("resource-id") == package + ":id/install_confirm_question_update" and
+                       normalized(n.get("text", "")) == "do you want to update this app?" for n in nodes)
+        buttons = [n for n in nodes if n.get("resource-id") == "android:id/button1" and
+                   normalized(n.get("text", "")) in ("update", "install") and
+                   n.get("clickable") == "true" and n.get("enabled") == "true"]
+        if not (title and question and len(buttons) == 1):
+            continue
+        box = rectangle(buttons[0])
+        if viewport is not None:
+            box = intersection(box, viewport)
+        if box and box[2] - box[0] >= 6 and box[3] - box[1] >= 6:
+            return ((box[0] + box[2]) // 2, (box[1] + box[3]) // 2)
+    return None
 
 
 class Driver:
@@ -180,7 +197,7 @@ class Driver:
         while time.monotonic() < stop:
             try:
                 result = predicate()
-                if result:
+                if isinstance(result, ET.Element) or result:
                     print("PASS:", label, flush=True)
                     return result
             except (subprocess.SubprocessError, ET.ParseError):
@@ -361,6 +378,14 @@ class Driver:
         assert self.version() == 1023, "Not the exact Beta #23 baseline"
         sentinel = f"/data/user/0/{PKG}/files/nimivue-ci-sentinel.txt"
         original_uid = self.shell("stat", "-c", "%u", f"/data/user/0/{PKG}")
+        prefs = f"/data/user/0/{PKG}/shared_prefs/{PKG}_preferences.xml"
+        def retained_state():
+            root = ET.fromstring(self.shell("cat", prefs))
+            onboarding = root.find("boolean[@name='__APP_STATE_onboarding_complete']")
+            marker = root.find("string[@name='nimivue_ci_preservation_marker']")
+            return (onboarding is not None and onboarding.get("value") == "true" and
+                    marker is not None and marker.text == "beta23-test-preferences")
+        assert retained_state(), "Seeded shared preferences missing before update"
         assert self.shell("cat", sentinel) == "beta23-test-state"
         build = f"Build {self.args.version}"
         self.shell("am", "start", "-W", "-n", MAIN)
@@ -393,7 +418,8 @@ class Driver:
         self.wait(lambda: self.version() == self.args.version, "Android installed higher version without uninstall", 180)
         assert self.shell("cat", sentinel) == "beta23-test-state", "Private test state lost"
         assert self.shell("stat", "-c", "%u", f"/data/user/0/{PKG}") == original_uid, "App UID changed"
-        print("PASS: app-private sentinel and UID preserved", flush=True)
+        assert retained_state(), "Shared preferences lost during update"
+        print("PASS: app-private sentinel, shared preferences and UID preserved", flush=True)
         self.observe("installed version confirmed")
         self.shell("am", "force-stop", PKG)
         self.observe("force-stop after successful update")
@@ -401,6 +427,9 @@ class Driver:
         self.update_screen(self.args.version)
         self.screen("same version not offered again", lambda root: point(root, CURRENT))
         self.screenshot("04-current-version")
+        assert retained_state(), "Shared preferences lost after relaunch"
+        assert self.shell("cat", sentinel) == "beta23-test-state", "Private test state lost after relaunch"
+        print("PASS: seeded data preserved after candidate relaunch", flush=True)
         print("PASS: controlled update completed via actual Android installer", flush=True)
 
     def evidence(self):

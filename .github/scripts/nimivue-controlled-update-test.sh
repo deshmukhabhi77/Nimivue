@@ -195,7 +195,7 @@ uid="$(adb shell stat -c %u "$data" | tr -d '\r')"
 gid="$(adb shell stat -c %g "$data" | tr -d '\r')"
 [[ "$uid" =~ ^[0-9]+$ && "$gid" =~ ^[0-9]+$ ]]
 printf '%s\n' '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>' \
-  '<map><boolean name="__APP_STATE_onboarding_complete" value="true" /></map>' > "$private_dir/prefs.xml"
+  '<map><boolean name="__APP_STATE_onboarding_complete" value="true" /><string name="nimivue_ci_preservation_marker">beta23-test-preferences</string></map>' > "$private_dir/prefs.xml"
 printf '%s\n' beta23-test-state > "$private_dir/sentinel.txt"
 adb shell "mkdir -p $data/shared_prefs $data/files"
 adb push "$private_dir/prefs.xml" "$data/shared_prefs/${pkg}_preferences.xml"
