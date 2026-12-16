@@ -39,6 +39,13 @@ class Selectors(unittest.TestCase):
     def test_observed_startup_dialog(self):
         self.assertEqual(M["startup_ok"](dialog()), (821, 1033))
 
+    def test_1_0_1_changelog_title(self):
+        root = dialog()
+        root[0].set("text", "Updated to v1.0.1")
+        self.assertEqual(M["startup_ok"](root), (821, 1033))
+        root[0].set("text", "Updated to v1.0.2")
+        self.assertIsNone(M["startup_ok"](root))
+
     def test_after_upgrade_dialog(self):
         self.assertEqual(M["startup_ok"](dialog("8166")), (821, 1033))
 
