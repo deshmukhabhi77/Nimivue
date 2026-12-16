@@ -4,12 +4,14 @@ set -euo pipefail
 baseline="$(realpath "$1")"
 candidate="$(realpath "$2")"
 version="$3"
+baseline_version="${5:-1023}"
 evidence="$(realpath -m "$4")"
 mkdir -p "$evidence"
 tools="$ANDROID_HOME/build-tools/35.0.1"
 pkg=com.dhiyugata.nimivue.beta
 cert=9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c
-[[ "$version" =~ ^[0-9]+$ ]] && (( version > 1023 ))
+[[ "$version" =~ ^[1-9][0-9]*$ && "$baseline_version" =~ ^[1-9][0-9]*$ ]]
+(( version > baseline_version ))
 private_dir="$(mktemp -d "$RUNNER_TEMP/nimivue-controlled.XXXXXX")"
 emulator_pid=""
 fixture_pid=""
@@ -54,7 +56,7 @@ for item in "$baseline" "$candidate"; do
 done
 "$tools/aapt" dump badging "$baseline" > "$evidence/baseline-manifest.txt"
 "$tools/aapt" dump badging "$candidate" > "$evidence/candidate-manifest.txt"
-grep -Fq "package: name='$pkg' versionCode='1023'" "$evidence/baseline-manifest.txt"
+grep -Fq "package: name='$pkg' versionCode='$baseline_version'" "$evidence/baseline-manifest.txt"
 grep -Fq "package: name='$pkg' versionCode='$version'" "$evidence/candidate-manifest.txt"
 sha256sum "$baseline" "$candidate" > "$evidence/tested-apks.txt"
 mark_stage local-https-fixture
@@ -205,7 +207,7 @@ adb shell "chown -R $uid:$gid $data/shared_prefs $data/files; chmod 700 $data/sh
 adb shell appops set "$pkg" REQUEST_INSTALL_PACKAGES allow
 mark_stage actual-updater-ui-test
 python3 -u .github/scripts/nimivue-controlled-ui.py \
-  --version "$version" --mode "$private_dir/mode" --evidence "$evidence" | tee "$evidence/result.txt"
+  --version "$version" --baseline-version "$baseline_version" --mode "$private_dir/mode" --evidence "$evidence" | tee "$evidence/result.txt"
 grep -q 'FIXTURE APK bad complete' "$evidence/fixture.log"
 grep -q 'FIXTURE APK good complete' "$evidence/fixture.log"
 grep -q 'PASS: controlled update completed via actual Android installer' "$evidence/result.txt"
