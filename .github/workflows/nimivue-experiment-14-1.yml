@@ -1,5 +1,5 @@
 # Modified for Nimivue; independent, non-production beta builds.
-name: Nimivue - Experiment 14.1.5 Continuity RC
+name: Nimivue - Experiment 14.1.6 Continuity RC
 
 on:
   push:
@@ -139,7 +139,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nimivue-14-1-5-preflight-evidence
+          name: nimivue-14-1-6-preflight-evidence
           path: |
             nimivue-preflight/
             app/build/outputs/logs/manifest-merger-preview-report.txt

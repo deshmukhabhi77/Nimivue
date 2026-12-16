@@ -73,7 +73,8 @@ android {
             // Keep test builds separate from both Nimivue production and Aniyomi.
             applicationIdSuffix = if (labOptimized) ".beta" else ".debug"
             isDebuggable = false
-            manifestPlaceholders["nimivueDisplayLabel"] = if (continuityRc) "@string/app_name" else "@string/lab_app_name"
+            manifestPlaceholders["nimivueDisplayLabel"] =
+                if (continuityRc) "@string/app_name" else "@string/lab_app_name"
 
             versionNameSuffix = if (continuityRc) "" else "-beta.${getCommitCount()}"
             signingConfig = debug.signingConfig
