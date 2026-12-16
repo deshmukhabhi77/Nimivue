@@ -22,6 +22,7 @@ import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
+import eu.kanade.tachiyomi.data.updater.NimivueBetaUpdateClient
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -29,6 +30,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import androidx.compose.ui.res.stringResource as androidStringResource
 
 @Composable
 fun MoreScreen(
@@ -47,6 +49,7 @@ fun MoreScreen(
     onClickPlayerSettings: () -> Unit,
     onClickSettings: () -> Unit,
     onClickAbout: () -> Unit,
+    onClickUpdates: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
 
@@ -56,6 +59,26 @@ fun MoreScreen(
         ) {
             item {
                 LogoHeader()
+            }
+            item {
+                TextPreferenceWidget(
+                    title = androidStringResource(
+                        if (NimivueBetaUpdateClient.enabled) {
+                            R.string.nimivue_beta_update_check
+                        } else {
+                            R.string.nimivue_check_releases
+                        },
+                    ),
+                    subtitle = androidStringResource(
+                        if (NimivueBetaUpdateClient.enabled) {
+                            R.string.nimivue_beta_update_summary
+                        } else {
+                            R.string.nimivue_check_releases_summary
+                        },
+                    ),
+                    icon = Icons.Outlined.GetApp,
+                    onPreferenceClick = onClickUpdates,
+                )
             }
             item {
                 SwitchPreferenceWidget(
