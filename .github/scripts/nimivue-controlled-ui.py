@@ -357,9 +357,13 @@ class Driver:
         self.startup()
         self.tap("More")
         self.screen("More menu", more_screen)
-        self.tap_scroll("About")
-        self.screen("About page", about_screen)
-        self.tap_scroll("Check for updates")
+        if installed_version == self.args.version:
+            self.tap("Check for updates")
+            print("PASS: direct update shortcut from More menu", flush=True)
+        else:
+            self.tap_scroll("About")
+            self.screen("About page", about_screen)
+            self.tap_scroll("Check for updates")
         self.screen("update screen loaded", lambda root: updater_screen(root, installed_version), 150)
 
     def shade(self, number, title, body=None):
