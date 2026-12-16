@@ -1,5 +1,5 @@
 # Modified for Nimivue; independent, non-production beta builds.
-name: Nimivue - Experiment 15 OTA 1.0.1 (no publication)
+name: Nimivue - Experiment 15.1 OTA 1.0.1 (no publication)
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/experiment-15-ota-1.0.1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 240
     env:
       NIMIVUE_CENTRAL_MIRROR: google
     permissions:
@@ -139,7 +139,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nimivue-15-preflight-evidence
+          name: nimivue-15-1-preflight-evidence
           path: |
             nimivue-preflight/
             app/build/outputs/logs/manifest-merger-preview-report.txt
@@ -172,12 +172,18 @@ jobs:
         run: |
           set -euo pipefail
           for variant in preview release; do
-            bash .github/scripts/nimivue-gradle.sh :app:nimivueExternalArtifactEvidence \
+            mkdir -p "nimivue-security-evidence/$variant"
+            # Resolve artifact hashes and the dependency report in one Gradle invocation,
+            # retaining the full retry evidence and both independent variant checks.
+            NIMIVUE_GRADLE_EVIDENCE_DIR="nimivue-security-evidence/$variant/gradle-attempts" \
+              bash .github/scripts/nimivue-gradle.sh :app:nimivueExternalArtifactEvidence \
+              :app:dependencies --configuration "$variant"RuntimeClasspath \
               -I scripts/nimivue_security_artifacts.gradle "-Dnimivue.audit.variant=$variant" \
-              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.1 -Pnimivue-version-code="2002" --no-daemon --stacktrace
-            bash .github/scripts/nimivue-gradle.sh :app:dependencies --configuration "$variant"RuntimeClasspath \
-              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.1 -Pnimivue-version-code="2002" --no-daemon \
-              > "nimivue-security-evidence/$variant/DEPENDENCIES.txt"
+              -Plab-optimized -Pnimivue-continuity-rc -Pnimivue-version=1.0.1 -Pnimivue-version-code="2002" --no-daemon --stacktrace --console=plain \
+              | tee "nimivue-security-evidence/$variant/DEPENDENCIES.txt"
+            test -s "nimivue-security-evidence/$variant/SELECTED-MODULES.txt"
+            test -s "nimivue-security-evidence/$variant/EXTERNAL-ARTIFACTS.tsv"
+            grep -Fq "${variant}RuntimeClasspath" "nimivue-security-evidence/$variant/DEPENDENCIES.txt"
           done
           python3 scripts/nimivue_maven_remediation.py graph "$RUNNER_TEMP/security-baseline" nimivue-security-evidence nimivue-security-evidence/MAVEN-REMEDIATION.json
 
