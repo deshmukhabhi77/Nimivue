@@ -22,7 +22,6 @@ import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.data.updater.NimivueBetaUpdateClient
 import eu.kanade.tachiyomi.data.updater.RELEASE_URL
 import eu.kanade.tachiyomi.util.CrashLogUtil
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
@@ -123,26 +122,6 @@ object AboutScreen : Screen() {
                                 ),
                             )
                         },
-                    )
-                }
-
-                item {
-                    TextPreferenceWidget(
-                        title = androidStringResource(
-                            if (NimivueBetaUpdateClient.enabled) {
-                                R.string.nimivue_beta_update_check
-                            } else {
-                                R.string.nimivue_check_releases
-                            },
-                        ),
-                        subtitle = androidStringResource(
-                            if (NimivueBetaUpdateClient.enabled) {
-                                R.string.nimivue_beta_update_summary
-                            } else {
-                                R.string.nimivue_check_releases_summary
-                            },
-                        ),
-                        onPreferenceClick = { navigator.push(NimivueUpdatesScreen()) },
                     )
                 }
 
