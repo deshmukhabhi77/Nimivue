@@ -1,5 +1,5 @@
 # Experiment 16.2: isolated source-built TorrServer candidate, no APK changes or release.
-name: Nimivue - Experiment 16.2 TorrServer source and compatibility
+name: Nimivue - Experiment 16.2.1 TorrServer exact bridge verification
 
 on:
   push:
@@ -103,6 +103,33 @@ jobs:
         run: |
           set -euo pipefail
           bash native-recipe/scripts/nimivue_torrserver_rebuild.sh evidence "$RUNNER_TEMP/torrserver-stage"
+      - name: Verify generated bridge header function types and source archive integrity
+        run: |
+          set -euo pipefail
+          (cd evidence && sha256sum -c TORRSERVER-SOURCE-ARCHIVE-SHA256.txt)
+          stage="$RUNNER_TEMP/torrserver-stage"
+          cc="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+          cat > "$RUNNER_TEMP/bridge-types.c" <<'C'
+          #include "libtorrserver.h"
+          #define TYPECHECK(fn, type) _Static_assert(__builtin_types_compatible_p(__typeof__(&fn), type), #fn)
+          TYPECHECK(freeStr, void (*)(char*));
+          TYPECHECK(tsAddTrackers, void (*)(char*));
+          TYPECHECK(tsInitLogCallback, void (*)(LogCallback));
+          TYPECHECK(tsStart, int (*)(char*, char*, char*, char*));
+          TYPECHECK(tsStop, void (*)(void));
+          TYPECHECK(tsWait, char* (*)(void));
+          _Static_assert(__builtin_types_compatible_p(LogCallback, void (*)(const char*)), "LogCallback");
+          C
+          "$cc" -std=c11 -Werror -fsyntax-only -I"$stage" "$RUNNER_TEMP/bridge-types.c"
+          cp "$RUNNER_TEMP/bridge-types.c" evidence/TORRSERVER-BRIDGE-TYPE-CHECK.c
+          # Negative control: a deliberately wrong signature must be rejected.
+          cp "$RUNNER_TEMP/bridge-types.c" "$RUNNER_TEMP/bridge-types-negative.c"
+          sed -i 's/TYPECHECK(tsStart, int (/TYPECHECK(tsStart, void (/' "$RUNNER_TEMP/bridge-types-negative.c"
+          if "$cc" -std=c11 -Werror -fsyntax-only -I"$stage" "$RUNNER_TEMP/bridge-types-negative.c" > evidence/BRIDGE-NEGATIVE-CONTROL.log 2>&1; then
+            echo "::error::Wrong bridge signature unexpectedly accepted"
+            exit 1
+          fi
+          echo "PASS: all six generated bridge types and callback verified; wrong-signature control rejected" | tee evidence/BRIDGE-TYPE-CHECK.txt
       - name: Check exact Android bridge compatibility and 16 KiB ELF alignment
         run: |
           set -euo pipefail
@@ -124,7 +151,12 @@ jobs:
                   return hashlib.file_digest(f, "sha256").hexdigest()
           original_exports = symbols(old, "--defined-only")
           candidate_exports = symbols(rebuilt, "--defined-only")
-          public = {name for name in original_exports if re.fullmatch(r"[A-Z][A-Za-z0-9_]*", name.split("@")[0])}
+          # Exact bridge contract is derived from the authenticated original APK:
+          # liblibrary.so imports all six of these names. Do not guess by capitalization.
+          public = {"freeStr", "tsAddTrackers", "tsInitLogCallback", "tsStart", "tsStop", "tsWait"}
+          original_bridge = {name for name in original_exports if re.fullmatch(r"(?:freeStr|ts[A-Z][A-Za-z0-9_]*)", name)}
+          original_missing = sorted(public - original_exports)
+          unexpected_original_bridge = sorted(original_bridge - public)
           linked = set()
           apk = root / "baseline/nimivue-arm64-v8a-beta.apk"
           with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory() as tmp:
@@ -137,10 +169,16 @@ jobs:
           loads = elf(rebuilt.read_bytes(), "arm64-v8a")
           missing = sorted((public | linked) - candidate_exports)
           new_needed = sorted(set(after["needed"]) - set(before["needed"]))
-          passed = bool(public) and not missing and not new_needed and before["soname"] == after["soname"] and all(x["alignment_16k_passed"] for x in loads)
+          # Require independent confirmation from the existing consumer and the new binary.
+          consumer_missing = sorted(public - linked)
+          passed = (not original_missing and not unexpected_original_bridge and not consumer_missing and
+                    not missing and not new_needed and before["soname"] == after["soname"] and
+                    all(x["alignment_16k_passed"] for x in loads))
           report = {"scope": "Static ARM64 bridge ABI and alignment only; no APK integration or runtime clearance",
                     "baseline_sha256": digest(old), "candidate_sha256": digest(rebuilt),
-                    "public_exports_checked": len(public), "linked_exports_checked": len(linked), "missing_exports": missing,
+                    "public_exports_checked": len(public), "required_bridge_exports": sorted(public),
+                    "original_missing": original_missing, "unexpected_original_bridge": unexpected_original_bridge,
+                    "consumer_missing": consumer_missing, "linked_exports_checked": len(linked), "missing_exports": missing,
                     "old_dynamic": before, "new_dynamic": after, "new_needed": new_needed, "load_segments": loads,
                     "passed": passed, "production_release_approved": False}
           pathlib.Path("evidence/TORRSERVER-ARM64-ABI.json").write_text(json.dumps(report, indent=2) + "\n")
@@ -151,12 +189,12 @@ jobs:
         if: always()
         run: |
           mkdir -p evidence
-          printf '%s\n' 'Experiment 16.2 is an isolated ARM64 source replacement trial. The historical modified source tree is not recovered. Other ABIs, Android runtime tests, integration, full license/security review and FFmpeg remain open. No release or APK was produced.' > evidence/RELEASE-STATUS.txt
+          printf '%s\n' 'Experiment 16.2.1 is an isolated ARM64 source replacement trial. The historical modified source tree is not recovered. Other ABIs, Android runtime tests, integration, full license/security review and FFmpeg remain open. No release or APK was produced.' > evidence/RELEASE-STATUS.txt
       - name: Retain source and audit evidence only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nimivue-16-2-torrserver-source-evidence
+          name: nimivue-16-2-1-torrserver-source-evidence
           path: evidence/
           if-no-files-found: error
           retention-days: 30
