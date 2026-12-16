@@ -1,0 +1,162 @@
+name: Nimivue - Experiment 16.6 JNI alignment and native source review (no publication)
+on:
+  push:
+    branches:
+      - experiment-16.6-native-alignment
+    paths:
+      - '.github/workflows/nimivue-experiment-16-6.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-16-6-native-alignment
+  cancel-in-progress: true
+jobs:
+  jni-alignment:
+    if: github.ref == 'refs/heads/experiment-16.6-native-alignment'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Preflight static audit scripts
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/nimivue_16_6_jni_audit.py scripts/nimivue_16_6_source_review.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+          python3 scripts/nimivue_osv_audit.py --self-test
+      - name: Set up Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install pinned tools and isolated x86_64 emulator
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "ndk;27.2.12479018" "build-tools;35.0.1" "platform-tools" "emulator" "system-images;android-32;default;x86_64"
+      - name: Authenticate signed candidate, exact readiness report and replacement source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/source-evidence" "$RUNNER_TEMP/source" evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49831137369" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17015984050" --jq '.digest')" = 'sha256:6ad3778a6157a939054ea1686b8d02758f7893256d461bbd6319f5d9e6938fd5'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17015984050" --jq '.workflow_run.head_sha')" = '853f395aa8af73ff8158ae10ad11678256b49d33'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17018523860" --jq '.digest')" = 'sha256:15af9ad4bbe01dd1e6160e78419dfcf33ac5f1383085ebf289072b7a3993f047'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17018523860" --jq '.workflow_run.head_sha')" = '2fb9bac7d226e96890c412edc42c61255cb8a15c'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17011991283" --jq '.digest')" = 'sha256:204bc9b18e07988bb63dfdcb8d4481eaed289231ea1e91b822d5a320fd83076d'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17011991283" --jq '.workflow_run.head_sha')" = 'e7eb17f973aaab23396ab640fe2834af54248216'
+          gh run download 49831137369 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$RUNNER_TEMP/baseline"
+          gh run download 49837806262 --repo "$GITHUB_REPOSITORY" --name nimivue-16-5-readiness-evidence --dir evidence
+          gh run download 49820757014 --repo "$GITHUB_REPOSITORY" --name nimivue-16-2-1-torrserver-source-evidence --dir "$RUNNER_TEMP/source-evidence"
+          (cd "$RUNNER_TEMP/baseline" && sha256sum -c SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/source-evidence" && sha256sum -c TORRSERVER-SOURCE-ARCHIVE-SHA256.txt)
+          cmp "$RUNNER_TEMP/source-evidence/TORRSERVER-SOURCE-ARCHIVE-SHA256.txt" evidence/TORRSERVER-SOURCE-ARCHIVE-SHA256.txt
+          python3 - <<'PY'
+          import os,pathlib,tarfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          with tarfile.open(root/"source-evidence/TORRSERVER-REBUILT-SOURCE.tar.gz") as a:
+              a.extractall(root/"source",filter="data")
+          PY
+          (cd "$RUNNER_TEMP/source" && sha256sum -c "$GITHUB_WORKSPACE/evidence/SOURCE-LICENSE-INVENTORY.txt")
+          for apk in "$RUNNER_TEMP"/baseline/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" > "evidence/$(basename "$apk" .apk)-signers.txt"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "evidence/$(basename "$apk" .apk)-signers.txt")" -eq 1
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$(basename "$apk" .apk)-signers.txt"
+          done
+      - name: Rebuild library JNI bridge from archived source with 16 KiB linker alignment
+        run: |
+          set -euo pipefail
+          tool="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          src="$RUNNER_TEMP/source/library/src/main/cpp"
+          stage="$RUNNER_TEMP/stage"
+          mkdir -p "$stage"
+          cp "$src/library.cpp" evidence/library.cpp.original.txt
+          python3 - "$src/library.cpp" <<'PY'
+          import pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          s=p.read_text()
+          # Preserve bridge functionality; release each JNI string using its matching reference.
+          for old,new in [("ReleaseStringUTFChars(path, proxyModeStr)","ReleaseStringUTFChars(proxyMode, proxyModeStr)"),
+                          ("ReleaseStringUTFChars(path, proxyUrlStr)","ReleaseStringUTFChars(proxyUrl, proxyUrlStr)")]:
+              assert s.count(old)==1
+              s=s.replace(old,new)
+          p.write_text(s)
+          PY
+          cp "$src/library.cpp" evidence/library.cpp.patched.txt
+          diff -u evidence/library.cpp.original.txt evidence/library.cpp.patched.txt > evidence/JNI-SOURCE.patch || test "$?" = 1
+          cp "$RUNNER_TEMP/source/LICENSE" evidence/TORRSERVER-LICENSE.txt
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            case "$abi" in
+              arm64-v8a) triple=aarch64-linux-android ;;
+              armeabi-v7a) triple=armv7a-linux-androideabi ;;
+              x86) triple=i686-linux-android ;;
+              x86_64) triple=x86_64-linux-android ;;
+            esac
+            mkdir -p "$stage/$abi"
+            unzip -p "$RUNNER_TEMP/baseline/nimivue-$abi-beta.apk" "lib/$abi/libtorrserver.so" > "$stage/$abi/libtorrserver.so"
+            "$tool/${triple}26-clang++" -O2 -std=c++17 -fPIC -shared -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,-soname,liblibrary.so -Wl,--no-undefined -I"$src" "$src/library.cpp" -L"$stage/$abi" -ltorrserver -landroid -llog -o "$stage/$abi/liblibrary.so"
+          done
+      - name: Confirm exact five JNI methods, six Go bridge imports, dependencies, hashes and ELF alignment
+        run: |
+          set -euo pipefail
+          tool="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          python3 scripts/nimivue_16_6_jni_audit.py "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$tool" evidence
+      - name: Compile isolated Java JNI smoke harness
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jni-java/classes" "$RUNNER_TEMP/jni-java/dex"
+          javac --release 8 -d "$RUNNER_TEMP/jni-java/classes" scripts/nimivue_16_6/TorrServer.java
+          "$ANDROID_HOME/build-tools/35.0.1/d8" --min-api 26 --output "$RUNNER_TEMP/jni-java/dex" "$RUNNER_TEMP/jni-java/classes/xyz/secozzi/torrserver/TorrServer.class"
+          test -s "$RUNNER_TEMP/jni-java/dex/classes.dex"
+      - name: Exercise replacement JNI bridge on disposable x86_64 Android
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nimivue-16-6-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          test -z "$(adb devices | awk 'NR>1 && NF {print $1}')"
+          echo no | avdmanager create avd --force --name nimivue-16-6 --path "$ANDROID_AVD_HOME/nimivue-16-6.avd" --package "system-images;android-32;default;x86_64" --device pixel_2
+          "$ANDROID_HOME/emulator/emulator" -avd nimivue-16-6 -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -cores 2 -memory 3072 > evidence/jni-emulator.log 2>&1 &
+          pid=$!
+          export ANDROID_SERIAL=emulator-5554
+          trap 'timeout 15 adb emu kill >/dev/null 2>&1 || true; kill "$pid" 2>/dev/null || true' EXIT
+          timeout 420 adb wait-for-device
+          for i in $(seq 1 90); do
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 && break
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb root
+          timeout 60 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell 'iptables -I OUTPUT 1 ! -o lo -j REJECT && ip6tables -I OUTPUT 1 ! -o lo -j REJECT'
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT && ip6tables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'mkdir -p /data/local/tmp/nimivue-16-6/data'
+          adb push "$RUNNER_TEMP/stage/x86_64/libtorrserver.so" /data/local/tmp/nimivue-16-6/
+          adb push "$RUNNER_TEMP/stage/x86_64/liblibrary.so" /data/local/tmp/nimivue-16-6/
+          adb push "$RUNNER_TEMP/jni-java/dex/classes.dex" /data/local/tmp/nimivue-16-6/
+          timeout 120 adb shell 'cd /data/local/tmp/nimivue-16-6 && CLASSPATH=./classes.dex LD_LIBRARY_PATH=. app_process /system/bin xyz.secozzi.torrserver.TorrServer /data/local/tmp/nimivue-16-6 /data/local/tmp/nimivue-16-6/data' | tee evidence/JNI-RUNTIME.txt
+          grep -Fxq 'PASS: Android JNI start, loopback HTTP response, and stop returned' evidence/JNI-RUNTIME.txt
+      - name: Review remaining native dependency source and license metadata
+        if: always()
+        run: |
+          mkdir -p evidence
+          python3 scripts/nimivue_16_6_source_review.py evidence
+      - name: Retain source patch and test evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-16-6-jni-alignment-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
