@@ -1,0 +1,192 @@
+name: Nimivue - Experiment 17.10 64-bit only package and controlled OTA (no publication)
+on:
+  push:
+    branches: [experiment-17.10-64bit-only]
+    paths: ['.github/workflows/nimivue-experiment-17-10.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-10-private
+  cancel-in-progress: true
+jobs:
+  package-64bit:
+    if: github.ref == 'refs/heads/experiment-17.10-64bit-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Ensure changes are limited to experiment and ABI packaging
+        run: |
+          set -euo pipefail
+          git diff --name-only 9b0403509894fee6c6c610611b18932809c92704 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-10.yml' 'app/build.gradle.kts' 'scripts/nimivue_17_10_64bit.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          git show 9b0403509894fee6c6c610611b18932809c92704:app/build.gradle.kts > "$RUNNER_TEMP/original.gradle.kts"
+          python3 - <<'PY'
+          import pathlib,os
+          old=pathlib.Path(os.environ['RUNNER_TEMP'],'original.gradle.kts').read_text()
+          expected=old.replace('include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")','include("arm64-v8a", "x86_64")').replace('        jniLibs {\n            keepDebugSymbols','        jniLibs {\n            // Experiment 17.10: exclude legacy 32-bit payloads in every packaged variant.\n            excludes += setOf("lib/armeabi-v7a/**", "lib/x86/**")\n            keepDebugSymbols')
+          assert expected==pathlib.Path('app/build.gradle.kts').read_text()
+          PY
+          python3 -m py_compile scripts/nimivue_17_10_64bit.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+      - uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install pinned APK tools
+        run: sdkmanager --install "build-tools;35.0.1"
+      - name: Authenticate successful 17.8.7 baseline and runtime evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/prior-runtime" evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50010971771" --jq '.conclusion')" = success
+          fetch_pinned() {
+            local id="$1" digest="$2" name="$3" destination="$4"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.digest')" = "sha256:$digest"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.head_sha')" = "9b0403509894fee6c6c610611b18932809c92704"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.name')" = "$name"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-filesize 500000000 --max-time 600 --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$RUNNER_TEMP/$id.zip"
+            printf '%s  %s\n' "$digest" "$RUNNER_TEMP/$id.zip" | sha256sum -c -
+            unzip -q "$RUNNER_TEMP/$id.zip" -d "$destination"
+            printf '%s %s %s\n' "$id" "$digest" "$name" >> evidence/PINNED-ARTIFACTS.txt
+          }
+          fetch_pinned 17094474871 a0179e9085f91720dea49562abc5a705eae0ec5821136e4e4e4ef21c37cd5646 nimivue-all-architectures-beta "$RUNNER_TEMP/baseline"
+          fetch_pinned 17095867993 64b29e990c289f6a3631736e2d10c3ef779c746182d92f8db245220b7273a1c4 nimivue-17-8-7-remediation-evidence "$RUNNER_TEMP/prior-runtime"
+          (cd "$RUNNER_TEMP/baseline" && sha256sum -c SHA256SUMS.txt)
+          grep -Fxq 'Source commit: 9b0403509894fee6c6c610611b18932809c92704' "$RUNNER_TEMP/baseline/SIGNING.txt"
+          grep -Fxq 'Certificate SHA-256: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "$RUNNER_TEMP/baseline/SIGNING.txt"
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          for v in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/baseline/nimivue-$v-beta.apk" > "evidence/baseline-$v-signer.txt"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "evidence/baseline-$v-signer.txt")" = 1
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/baseline-$v-signer.txt"
+          done
+          old="$RUNNER_TEMP/prior-runtime"
+          grep -Fxq 'PASS: corrected HEIC geometry, five unchanged image formats and QuickJS cross-bytecode fixtures verified' "$old/IMAGE-QUICKJS-RUNTIME-GATE.txt"
+          grep -Fxq 'PASS: all 18 corrected candidate pixel digests and 40 case results exactly match Experiment 17.8.5' "$old/POST-STRIP-REGRESSION.txt"
+          grep -Fxq 'PASS: old/new archive and SQLite fixtures and cross-read migration matched' "$old/ARCHIVE-SQLITE-RUNTIME-GATE.txt"
+          test "$(wc -l < "$old/RUNTIME-CASE-RESULTS.tsv")" = 41
+          test "$(awk -F '\t' '$2=="PASS"{n++} END{print n}' "$old/RUNTIME-CASE-RESULTS.tsv")" = 37
+          test "$(awk -F '\t' '$2=="FAIL" && $1 ~ /^old-image-heic-/{n++} END{print n}' "$old/RUNTIME-CASE-RESULTS.tsv")" = 3
+          cp "$old/"{IMAGE-QUICKJS-RUNTIME-GATE.txt,POST-STRIP-REGRESSION.txt,ARCHIVE-SQLITE-RUNTIME-GATE.txt,RUNTIME-CASE-RESULTS.tsv,new-image-pixels.txt} evidence/
+          printf '%s\n' 'Authenticated previous runtime evidence; reused because retained APK payloads are byte-identical. Physical device testing and licensing remain separate.' > evidence/REGRESSION-SCOPE.txt
+      - name: Repackage universal and statically verify all retained ELF entries before signing
+        run: python3 scripts/nimivue_17_10_64bit.py prepare "$RUNNER_TEMP/baseline" nimivue-beta evidence "$ANDROID_HOME/build-tools/35.0.1"
+      - name: Sign universal APK using existing permanent certificate
+        env:
+          NIMIVUE_PERMANENT_BETA_KEYSTORE_B64: ${{ secrets.NIMIVUE_PERMANENT_BETA_KEYSTORE_B64 }}
+          NIMIVUE_PERMANENT_BETA_PASSWORD: ${{ secrets.NIMIVUE_PERMANENT_BETA_PASSWORD }}
+          NIMIVUE_PERMANENT_BETA_CERT_SHA256: ${{ vars.NIMIVUE_PERMANENT_BETA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          private_dir="$(mktemp -d "$RUNNER_TEMP/nimivue-beta-signing.XXXXXX")"
+          trap 'rm -rf "$private_dir"' EXIT
+          expected="$(printf '%s' "$NIMIVUE_PERMANENT_BETA_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test "$expected" = 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c
+          printf '%s' "$NIMIVUE_PERMANENT_BETA_KEYSTORE_B64" | base64 --decode > "$private_dir/beta.p12"
+          unset NIMIVUE_PERMANENT_BETA_KEYSTORE_B64
+          actual="$(keytool -exportcert -storetype PKCS12 -keystore "$private_dir/beta.p12" -alias nimivue-beta -storepass:env NIMIVUE_PERMANENT_BETA_PASSWORD | sha256sum | cut -d ' ' -f1)"
+          test "$actual" = "$expected"
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          "$tools/apksigner" sign --ks "$private_dir/beta.p12" --ks-type PKCS12 --ks-key-alias nimivue-beta --ks-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --key-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --out nimivue-beta/nimivue-universal-beta.apk unsigned-universal.apk
+          printf 'Signing mode: permanent-beta\nCertificate SHA-256: %s\nSource commit: %s\nExact signed ARM64 and x86_64 APK baseline: 9b0403509894fee6c6c610611b18932809c92704\n' "$expected" "$GITHUB_SHA" > nimivue-beta/SIGNING.txt
+      - name: Verify final signature, version, payload inventory and future OTA plan
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_10_64bit.py verify "$RUNNER_TEMP/baseline" nimivue-beta evidence "$ANDROID_HOME/build-tools/35.0.1"
+          python3 scripts/nimivue_native_inventory.py nimivue-beta > nimivue-beta/NATIVE-LIBRARIES.tsv
+          cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md nimivue-beta/
+          cp "$RUNNER_TEMP/baseline/DEPENDENCIES.txt" nimivue-beta/
+          printf '%s\n' 'Test only. Retired ARMv7 and x86. Universal artifact is NOT an OTA asset. 1.0.1 (2002); equal-version clients will not receive an OTA. Source licensing and physical device tests pending. No publication approved.' > nimivue-beta/RELEASE-STATUS.txt
+          (cd nimivue-beta && sha256sum ./*.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-10-64bit-signed-test-apks
+          path: nimivue-beta/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: nimivue-17-10-packaging-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
+  controlled-update:
+    needs: package-64bit
+    if: github.ref == 'refs/heads/experiment-17.10-64bit-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install disposable x86_64 AOSP test emulator
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "platform-tools" "emulator" "build-tools;35.0.1" "system-images;android-32;default;x86_64"
+      - name: Authenticate exact 2001 baseline and signed candidate from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old="$RUNNER_TEMP/build2001"
+          new="$RUNNER_TEMP/candidate"
+          mkdir -p "$old" "$new" evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16964892110" --jq '.digest')" = "sha256:542490981ab0c8de9d3c40df5bea423e1a8d503838a992f0d9750a771ae96352"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16964892110" --jq '.workflow_run.head_sha')" = "dfaf705063069034d2a5360da4ee15a5138fa937"
+          gh run download 49721808689 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$old"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nimivue-17-10-64bit-signed-test-apks --dir "$new"
+          for dir in "$old" "$new"; do
+            (cd "$dir" && sha256sum -c SHA256SUMS.txt)
+            grep -Fxq 'Certificate SHA-256: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "$dir/SIGNING.txt"
+          done
+          grep -Fxq "Source commit: $GITHUB_SHA" "$new/SIGNING.txt"
+          test "$(sha256sum "$old/nimivue-x86_64-beta.apk" | cut -d ' ' -f1)" = "87f4362544a4565a036ee76ddb48c1d915ab78d37491aae9c778bc7d207a52cf"
+          python3 - "$new" <<'PY'
+          import json,pathlib,sys,hashlib
+          p=pathlib.Path(sys.argv[1])
+          plan=json.loads((p/'OTA-RELEASE-PLAN.json').read_text())
+          assert plan['version_code']==2002 and not plan['publication_approved'] and not plan['universal_ota_asset_allowed']
+          assert {a['name'] for a in plan['assets']}=={'nimivue-arm64-v8a-beta.apk','nimivue-x86_64-beta.apk'}
+          for a in plan['assets']:
+              f=p/a['name']
+              assert f.stat().st_size==a['size']
+              with f.open('rb') as b:
+                  assert 'sha256:'+hashlib.file_digest(b,'sha256').hexdigest()==a['digest']
+          print('PASS: OTA plan offers only supported ABI-specific signed payloads')
+          PY
+      - name: Repeat actual 2001 to 2002 in-app update and data preservation test
+        run: |
+          set -euo pipefail
+          bash .github/scripts/nimivue-17-6-controlled-update-test.sh "$RUNNER_TEMP/build2001/nimivue-x86_64-beta.apk" "$RUNNER_TEMP/candidate/nimivue-x86_64-beta.apk" 2002 evidence 2001
+          grep -Fxq 'PASS: direct update shortcut from More menu' evidence/result.txt
+          grep -Fxq 'PASS: synthetic SQLite database byte-for-byte and row preservation across actual OTA installer' evidence/result.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: nimivue-17-10-controlled-ota-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
