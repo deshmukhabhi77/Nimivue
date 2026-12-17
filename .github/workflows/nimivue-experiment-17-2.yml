@@ -1,0 +1,321 @@
+name: Nimivue - Experiment 17.2 verified JNI integration and native remediation (no publication)
+on:
+  push:
+    branches:
+      - experiment-17.2-native-remediation
+    paths:
+      - '.github/workflows/nimivue-experiment-17-2.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-2-native-remediation
+  cancel-in-progress: true
+jobs:
+  remediate:
+    if: github.ref == 'refs/heads/experiment-17.2-native-remediation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout isolated remediation branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Obtain pinned verified trial test harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: aad8547a9df23a5aa7f9ede8501f4874b511d204
+          path: trial-tools
+          persist-credentials: false
+      - name: Confirm no application source, updater or version changes
+        run: |
+          set -euo pipefail
+          git diff --name-only 39f163360f9c9b2fed36e384de4c5b3ed1d30321 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-2.yml' 'scripts/nimivue_17_2_integrate.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          test "$(git -C trial-tools rev-parse HEAD)" = aad8547a9df23a5aa7f9ede8501f4874b511d204
+          python3 -m py_compile scripts/nimivue_17_2_integrate.py trial-tools/scripts/nimivue_16_6_jni_audit.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+      - name: Set up Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install pinned tools and isolated emulator
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "ndk;27.2.12479018" "build-tools;35.0.1" "platform-tools" "emulator" "system-images;android-32;default;x86_64"
+      - name: Authenticate exact Experiment 17 signed candidate, 17.1 readiness and source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/prior" "$RUNNER_TEMP/source-evidence" "$RUNNER_TEMP/source" evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49842076237" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49971166291" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17032737848" --jq '.digest')" = 'sha256:fedc4da14d9037514dcec32441f4356ef5f37b85a338d68b79edc3e502c4aac8'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17032737848" --jq '.workflow_run.head_sha')" = '047d4dbe82425c9b436eb7a00aab4849be8678c9'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17077913412" --jq '.digest')" = 'sha256:088163b327c58669cd17f1682b157f9476891e71732c768c7c2f9b88c43393e7'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17077913412" --jq '.workflow_run.head_sha')" = '39f163360f9c9b2fed36e384de4c5b3ed1d30321'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17011991283" --jq '.digest')" = 'sha256:204bc9b18e07988bb63dfdcb8d4481eaed289231ea1e91b822d5a320fd83076d'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17011991283" --jq '.workflow_run.head_sha')" = 'e7eb17f973aaab23396ab640fe2834af54248216'
+          gh run download 49842076237 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$RUNNER_TEMP/baseline"
+          gh run download 49971166291 --repo "$GITHUB_REPOSITORY" --name nimivue-17-1-readiness-evidence --dir "$RUNNER_TEMP/prior"
+          gh run download 49820757014 --repo "$GITHUB_REPOSITORY" --name nimivue-16-2-1-torrserver-source-evidence --dir "$RUNNER_TEMP/source-evidence"
+          (cd "$RUNNER_TEMP/baseline" && sha256sum -c SHA256SUMS.txt && grep -Fxq 'Source commit: 047d4dbe82425c9b436eb7a00aab4849be8678c9' SIGNING.txt)
+          (cd "$RUNNER_TEMP/source-evidence" && sha256sum -c TORRSERVER-SOURCE-ARCHIVE-SHA256.txt)
+          cmp "$RUNNER_TEMP/source-evidence/TORRSERVER-SOURCE-ARCHIVE-SHA256.txt" "$RUNNER_TEMP/prior/TORRSERVER-SOURCE-ARCHIVE-SHA256.txt"
+          cp "$RUNNER_TEMP/prior/RELEASE-GATE-REPORT.json" evidence/
+          grep -Fxq 'PASS: Android JNI start, loopback HTTP response, and stop returned' "$RUNNER_TEMP/prior/isolated-16-6-trial/JNI-RUNTIME.txt"
+          python3 - <<'PYTHON'
+          import os,pathlib,tarfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          with tarfile.open(root/"source-evidence/TORRSERVER-REBUILT-SOURCE.tar.gz") as a:
+              a.extractall(root/"source",filter="data")
+          PYTHON
+          (cd "$RUNNER_TEMP/source" && sha256sum -c "$RUNNER_TEMP/prior/SOURCE-LICENSE-INVENTORY.txt") | tee evidence/SOURCE-LICENSE-CHECK.txt
+          for apk in "$RUNNER_TEMP"/baseline/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" > "evidence/$(basename "$apk" .apk)-baseline-signers.txt"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "evidence/$(basename "$apk" .apk)-baseline-signers.txt")" -eq 1
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$(basename "$apk" .apk)-baseline-signers.txt"
+          done
+      - name: Rebuild library JNI bridge from archived source with 16 KiB linker alignment
+        run: |
+          set -euo pipefail
+          tool="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          src="$RUNNER_TEMP/source/library/src/main/cpp"
+          stage="$RUNNER_TEMP/stage"
+          mkdir -p "$stage"
+          cp "$src/library.cpp" evidence/library.cpp.original.txt
+          python3 - "$src/library.cpp" <<'PY'
+          import pathlib,sys
+          p=pathlib.Path(sys.argv[1])
+          s=p.read_text()
+          # Preserve bridge functionality; release each JNI string using its matching reference.
+          for old,new in [("ReleaseStringUTFChars(path, proxyModeStr)","ReleaseStringUTFChars(proxyMode, proxyModeStr)"),
+                          ("ReleaseStringUTFChars(path, proxyUrlStr)","ReleaseStringUTFChars(proxyUrl, proxyUrlStr)")]:
+              assert s.count(old)==1
+              s=s.replace(old,new)
+          p.write_text(s)
+          PY
+          cp "$src/library.cpp" evidence/library.cpp.patched.txt
+          diff -u evidence/library.cpp.original.txt evidence/library.cpp.patched.txt > evidence/JNI-SOURCE.patch || test "$?" = 1
+          cp "$RUNNER_TEMP/source/LICENSE" evidence/TORRSERVER-LICENSE.txt
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            case "$abi" in
+              arm64-v8a) triple=aarch64-linux-android ;;
+              armeabi-v7a) triple=armv7a-linux-androideabi ;;
+              x86) triple=i686-linux-android ;;
+              x86_64) triple=x86_64-linux-android ;;
+            esac
+            mkdir -p "$stage/$abi"
+            unzip -p "$RUNNER_TEMP/baseline/nimivue-$abi-beta.apk" "lib/$abi/libtorrserver.so" > "$stage/$abi/libtorrserver.so"
+            "$tool/${triple}26-clang++" -O2 -std=c++17 -fPIC -shared -static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,-soname,liblibrary.so -Wl,--no-undefined -I"$src" "$src/library.cpp" -L"$stage/$abi" -ltorrserver -landroid -llog -o "$stage/$abi/liblibrary.so"
+          done
+      - name: Confirm exact five JNI methods, six Go bridge imports, dependencies, hashes and ELF alignment
+        run: |
+          set -euo pipefail
+          tool="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          python3 trial-tools/scripts/nimivue_16_6_jni_audit.py "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$tool" evidence
+      - name: Compile isolated Java JNI smoke harness
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jni-java/classes" "$RUNNER_TEMP/jni-java/dex"
+          javac --release 8 -d "$RUNNER_TEMP/jni-java/classes" trial-tools/scripts/nimivue_16_6/TorrServer.java
+          "$ANDROID_HOME/build-tools/35.0.1/d8" --min-api 26 --output "$RUNNER_TEMP/jni-java/dex" "$RUNNER_TEMP/jni-java/classes/xyz/secozzi/torrserver/TorrServer.class"
+          test -s "$RUNNER_TEMP/jni-java/dex/classes.dex"
+      - name: Exercise replacement JNI bridge on disposable x86_64 Android
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nimivue-16-6-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          test -z "$(adb devices | awk 'NR>1 && NF {print $1}')"
+          echo no | avdmanager create avd --force --name nimivue-16-6 --path "$ANDROID_AVD_HOME/nimivue-16-6.avd" --package "system-images;android-32;default;x86_64" --device pixel_2
+          "$ANDROID_HOME/emulator/emulator" -avd nimivue-16-6 -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -cores 2 -memory 3072 > evidence/jni-emulator.log 2>&1 &
+          pid=$!
+          export ANDROID_SERIAL=emulator-5554
+          trap 'timeout 15 adb emu kill >/dev/null 2>&1 || true; kill "$pid" 2>/dev/null || true' EXIT
+          timeout 420 adb wait-for-device
+          for i in $(seq 1 90); do
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 && break
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb root
+          timeout 60 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell 'iptables -I OUTPUT 1 ! -o lo -j REJECT && ip6tables -I OUTPUT 1 ! -o lo -j REJECT'
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT && ip6tables -C OUTPUT ! -o lo -j REJECT'
+          adb shell 'mkdir -p /data/local/tmp/nimivue-16-6/data'
+          adb push "$RUNNER_TEMP/stage/x86_64/libtorrserver.so" /data/local/tmp/nimivue-16-6/
+          adb push "$RUNNER_TEMP/stage/x86_64/liblibrary.so" /data/local/tmp/nimivue-16-6/
+          adb push "$RUNNER_TEMP/jni-java/dex/classes.dex" /data/local/tmp/nimivue-16-6/
+          timeout 120 adb shell 'cd /data/local/tmp/nimivue-16-6 && CLASSPATH=./classes.dex LD_LIBRARY_PATH=. app_process /system/bin xyz.secozzi.torrserver.TorrServer /data/local/tmp/nimivue-16-6 /data/local/tmp/nimivue-16-6/data' | tee evidence/JNI-RUNTIME.txt
+          grep -Fxq 'PASS: Android JNI start, loopback HTTP response, and stop returned' evidence/JNI-RUNTIME.txt
+      - name: Integrate only reproduced and runtime-tested JNI wrapper bytes
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_2_integrate.py prepare "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/prior" evidence "$ANDROID_HOME/build-tools/35.0.1"
+      - name: Sign and verify beta with dedicated owner key
+        env:
+          NIMIVUE_PERMANENT_BETA_KEYSTORE_B64: ${{ secrets.NIMIVUE_PERMANENT_BETA_KEYSTORE_B64 }}
+          NIMIVUE_PERMANENT_BETA_PASSWORD: ${{ secrets.NIMIVUE_PERMANENT_BETA_PASSWORD }}
+          NIMIVUE_PERMANENT_BETA_CERT_SHA256: ${{ vars.NIMIVUE_PERMANENT_BETA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          private_dir="$(mktemp -d "$RUNNER_TEMP/nimivue-beta-signing.XXXXXX")"
+          trap 'rm -rf "$private_dir"' EXIT
+          expected="$(printf '%s' "$NIMIVUE_PERMANENT_BETA_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s' "$NIMIVUE_PERMANENT_BETA_KEYSTORE_B64" | base64 --decode > "$private_dir/beta.p12"
+          unset NIMIVUE_PERMANENT_BETA_KEYSTORE_B64
+          actual="$(keytool -exportcert -storetype PKCS12 -keystore "$private_dir/beta.p12" -alias nimivue-beta -storepass:env NIMIVUE_PERMANENT_BETA_PASSWORD | sha256sum | cut -d ' ' -f1)"
+          test "$actual" = "$expected"
+          tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/35.0.1"
+          mkdir -p nimivue-beta
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="unsigned-apks/nimivue-$abi-unsigned.apk"
+            output="nimivue-beta/nimivue-$abi-beta.apk"
+            test -s "$apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/apksigner" sign --ks "$private_dir/beta.p12" --ks-type PKCS12 --ks-key-alias nimivue-beta --ks-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --key-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --out "$output" "$apk"
+            badging="$("$tools/aapt" dump badging "$output")"
+            grep -Fq "package: name='com.dhiyugata.nimivue.beta'" <<< "$badging"
+            grep -Fq "versionCode='2002'" <<< "$badging"
+            grep -Fq "versionName='1.0.1'" <<< "$badging"
+            grep -Fxq "application-label:'Nimivue'" <<< "$badging"
+            if grep -q '^application-debuggable' <<< "$badging"; then
+              echo "::error::Beta APK is debuggable."
+              exit 1
+            fi
+            "$tools/zipalign" -c -P 16 4 "$output"
+            certs="$("$tools/apksigner" verify --print-certs "$output")"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$certs")" -eq 1
+            fingerprint="$(printf '%s\n' "$certs" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
+            test "$fingerprint" = "$expected"
+          done
+          printf 'Signing mode: permanent-beta\nCertificate SHA-256: %s\nSource commit: %s\n' "$expected" "$GITHUB_SHA" > nimivue-beta/SIGNING.txt
+          cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md nimivue-beta/
+          (cd nimivue-beta && sha256sum ./*.apk > SHA256SUMS.txt)
+
+      - name: Verify signed APKs and exact remaining alignment gates
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_2_integrate.py verify "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/prior" evidence "$ANDROID_HOME/build-tools/35.0.1"
+          python3 scripts/nimivue_native_inventory.py nimivue-beta > nimivue-beta/NATIVE-LIBRARIES.tsv
+          cp "$RUNNER_TEMP/baseline/DEPENDENCIES.txt" nimivue-beta/
+          printf '%s\n' 'Experiment 17.2 is a non-public partial remediation candidate. Remaining native alignment, source, licenses and physical device tests require clearance.' > nimivue-beta/RELEASE-STATUS.txt
+      - name: Retain corresponding source material and unresolved dependency review
+        if: always()
+        run: |
+          mkdir -p evidence/source-review
+          cp "$RUNNER_TEMP/prior/isolated-16-6-trial/DEPENDENCY-SOURCE-METADATA.json" evidence/source-review/
+          cp "$RUNNER_TEMP/prior/isolated-16-6-trial/REMAINING-ALIGNMENT-GATES.json" evidence/source-review/
+          cp "$RUNNER_TEMP/prior/SOURCE-LICENSE-INVENTORY.txt" "$RUNNER_TEMP/source-evidence/TORRSERVER-SOURCE-ARCHIVE-SHA256.txt" evidence/source-review/
+          cp "$RUNNER_TEMP/source-evidence/TORRSERVER-REBUILT-SOURCE.tar.gz" evidence/source-review/
+          if test -f evidence/JNI-SOURCE.patch; then cp evidence/JNI-SOURCE.patch evidence/source-review/; fi
+          printf '%s\n' 'Preserve the source archive, exact JNI patch, and license file inventory for review. This is not legal clearance or complete corresponding-source fulfillment. The remaining dependency families need exact source/configuration, verified builds and functionality checks.' > evidence/source-review/STATUS.txt
+      - name: Retain ARM64 candidate for maintainer testing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-arm64-beta
+          path: |
+            nimivue-beta/nimivue-arm64-v8a-beta.apk
+            nimivue-beta/SIGNING.txt
+            nimivue-beta/SHA256SUMS.txt
+            nimivue-beta/OTA-RELEASE-PLAN.json
+            nimivue-beta/RELEASE-STATUS.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain all five signed candidates
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-all-architectures-beta
+          path: nimivue-beta/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain partial remediation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-2-remediation-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
+  controlled-update:
+    needs: remediate
+    if: github.ref == 'refs/heads/experiment-17.2-native-remediation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout test harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install disposable AOSP x86_64 emulator
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "platform-tools" "emulator" "build-tools;35.0.1" "system-images;android-32;default;x86_64"
+          test -x "$ANDROID_HOME/emulator/emulator"
+      - name: Obtain exact 1.0.0 build 2001 and current signed candidate from CI artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old="$RUNNER_TEMP/build2001"
+          new="$RUNNER_TEMP/candidate"
+          mkdir -p "$old" "$new" evidence
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16964892110" --jq '.digest')"
+          test "$actual" = "sha256:542490981ab0c8de9d3c40df5bea423e1a8d503838a992f0d9750a771ae96352"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16964892110" --jq '.workflow_run.head_sha')" = "dfaf705063069034d2a5360da4ee15a5138fa937"
+          gh run download 49721808689 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$old"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$new"
+          for dir in "$old" "$new"; do
+            (cd "$dir" && sha256sum -c SHA256SUMS.txt)
+            grep -Fxq "Signing mode: permanent-beta" "$dir/SIGNING.txt"
+            grep -Fxq "Certificate SHA-256: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c" "$dir/SIGNING.txt"
+          done
+          grep -Fxq "Source commit: dfaf705063069034d2a5360da4ee15a5138fa937" "$old/SIGNING.txt"
+          grep -Fxq "Source commit: $GITHUB_SHA" "$new/SIGNING.txt"
+          test "$(sha256sum "$old/nimivue-x86_64-beta.apk" | cut -d ' ' -f1)" = "87f4362544a4565a036ee76ddb48c1d915ab78d37491aae9c778bc7d207a52cf"
+      - name: Exercise actual 1.0.0 build 2001 updater and Android installer against isolated HTTPS fixture
+        run: |
+          set -euo pipefail
+          bash .github/scripts/nimivue-controlled-update-test.sh \
+            "$RUNNER_TEMP/build2001/nimivue-x86_64-beta.apk" \
+            "$RUNNER_TEMP/candidate/nimivue-x86_64-beta.apk" \
+            "2002" evidence "2001"
+      - name: Confirm direct update navigation passed after installation
+        run: |
+          grep -Fxq 'PASS: direct update shortcut from More menu' evidence/result.txt
+      - name: Retain private test results and diagnostics (no APKs or keys)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-2-controlled-update-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
