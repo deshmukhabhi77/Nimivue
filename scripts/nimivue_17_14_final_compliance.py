@@ -52,6 +52,29 @@ def main(apks,old12,old13,old11,source_zips,out,work):
         upstream["release_record"]["assets"]=[{k:a.get(k) for k in ("name","size","digest","created_at","updated_at")} for a in rd.get("assets",[])]
     if isinstance(ad,dict):
         upstream["original_workflow_runs"]=[{k:r.get(k) for k in ("id","name","head_sha","event","status","conclusion","created_at","html_url")} for r in ad.get("workflow_runs",[]) if r.get("head_sha")==release_sha]
+    # Public build logs, if retained and anonymously accessible, can provide stronger clues.
+    # Never assume a release date or a version string identifies a git commit.
+    upstream["public_build_log_receipts"]=[]
+    for run in upstream["original_workflow_runs"][:3]:
+        if run.get("status")!="completed" or not isinstance(run.get("id"),int):continue
+        dest=work/f"upstream-run-{run['id']}-logs.zip"
+        rr=p.fetch(release_api+f"/actions/runs/{run['id']}/logs",dest,40*1024*1024)
+        row={"run_id":run["id"],"receipt":prev.clean(rr),"dependency_version_lines":[]}
+        if rr["status"]=="retrieved":
+            try:
+                with zipfile.ZipFile(dest) as z:
+                    for item in z.infolist():
+                        if item.is_dir() or item.file_size>8*1024*1024:continue
+                        for line in z.read(item).decode(errors="replace").splitlines():
+                            if VERSION_PAT.search(line) and any(dep in line.lower() for dep in ("dav1d","libass","libplacebo")):
+                                # Retain only dependency-specific version text, not unrelated log context.
+                                match=VERSION_PAT.search(line)
+                                row["dependency_version_lines"].append(match.group(0)[:200])
+                                if len(row["dependency_version_lines"])>=200:break
+                        if len(row["dependency_version_lines"])>=200:break
+            except (zipfile.BadZipFile,OSError):row["inspection_status"]="unavailable"
+            dest.unlink(missing_ok=True)
+        upstream["public_build_log_receipts"].append(row)
     p.write(out/"MPV-UPSTREAM-RELEASE-EVIDENCE.json",upstream)
     # Complete the recipe-pinned dependency source candidates. No floating version guesses.
     candidates={
