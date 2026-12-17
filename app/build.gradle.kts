@@ -110,12 +110,14 @@ android {
             isEnable = true
             isUniversalApk = true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            include("arm64-v8a", "x86_64")
         }
     }
 
     packaging {
         jniLibs {
+            // Experiment 17.10: exclude legacy 32-bit payloads in every packaged variant.
+            excludes += setOf("lib/armeabi-v7a/**", "lib/x86/**")
             keepDebugSymbols += listOf(
                 "libandroidx.graphics.path",
                 "libarchive-jni",
