@@ -1,0 +1,534 @@
+name: Nimivue - Experiment 17.8.5 isolated image/QuickJS runtime retry, signing and OTA (no publication)
+on:
+  push:
+    branches:
+      - experiment-17.8.5-native-size-optimization
+    paths:
+      - '.github/workflows/nimivue-experiment-17-8-5.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-8-5-isolated-runtime-diagnostics
+  cancel-in-progress: true
+jobs:
+  remediate:
+    if: github.ref == 'refs/heads/experiment-17.8.5-native-size-optimization'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout isolated integration branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify app and OTA feature sources unchanged
+        run: |
+          set -euo pipefail
+          git diff --name-only d9cffffa522cc3c1bfc62a9fec06a9b5969f2a90 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-8-5.yml' 'scripts/nimivue_17_8_5_strip.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          python3 -m py_compile scripts/nimivue_17_8_4_integrate.py scripts/nimivue_17_8_5_strip.py scripts/nimivue_17_8_3_runtime.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+      - name: Setup Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install pinned inspection tools and disposable emulator
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "platforms;android-33" "build-tools;35.0.1" "platform-tools" "emulator" "system-images;android-32;default;x86_64"
+      - name: Authenticate exact 17.6 APKs and all eight verified trial candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/"{baseline,trial,stage,image-stage,quickjs-stage,image-trial,quickjs-trial,image-source,quickjs-source} evidence/source-review
+          fetch_pinned() {
+            local run="$1" name="$2" id="$3" digest="$4" commit="$5" dest="$6"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.digest')" = "sha256:$digest"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.head_sha')" = "$commit"
+            printf '%s %s %s %s\n' "$name" "$id" "$digest" "$commit" >> evidence/PINNED-ARTIFACTS.txt
+            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$dest"
+          }
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49986188270" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49988461885" --jq '.conclusion')" = success
+          fetch_pinned 49986188270 nimivue-all-architectures-beta 17084842234 d9293c3b3f9be2a6f9a28b6d6714206da76841849476d2a9af929a5e34fbc3c8 cc1cbf5b986d8f396e5281d4b46fe79b37a63e74 "$RUNNER_TEMP/baseline"
+          fetch_pinned 50005249374 nimivue-17-8-4-corrected-image-native-candidates 17093921167 dc25ae068126f0e3e3c0c7e557ecef73a15a7429d6e40b0ec2c34dd74f9ad52c d9cffffa522cc3c1bfc62a9fec06a9b5969f2a90 "$RUNNER_TEMP/image-stage"
+          fetch_pinned 50005249374 nimivue-17-8-4-remediation-evidence 17093986011 1585a9ef2099c09d0b6712de5ef4fc849caf786f7ae67e0207b1b81b7891e807 d9cffffa522cc3c1bfc62a9fec06a9b5969f2a90 "$RUNNER_TEMP/image-trial"
+          fetch_pinned 49988461885 nimivue-17-7-image-source-evidence 17087200035 40fbe987f8f4608056b882d579f9549efc986886baea8fd9712f01dd75d25706 9720095c1659b955dd04f75ca1d09f5b095fd228 "$RUNNER_TEMP/image-source"
+          fetch_pinned 49988461885 nimivue-17-7-quickjs-native-candidates 17085638298 7acbd24354a2557784e537321ca3fff58ad43e78b8448e2aa561f4b254860a60 9720095c1659b955dd04f75ca1d09f5b095fd228 "$RUNNER_TEMP/quickjs-stage"
+          fetch_pinned 49988461885 nimivue-17-7-quickjs-trial-evidence 17086631304 ddcf6a9e7e7ca74a13b708c852f829c723ed5f454b177372d17042813f8b8e41 9720095c1659b955dd04f75ca1d09f5b095fd228 "$RUNNER_TEMP/quickjs-trial"
+          fetch_pinned 49988461885 nimivue-17-7-quickjs-source-evidence 17085817433 6610f84c53a58e7945c13d6c86d9b3158fa104084c212edb97ec9048ba793027 9720095c1659b955dd04f75ca1d09f5b095fd228 "$RUNNER_TEMP/quickjs-source"
+          (cd "$RUNNER_TEMP/baseline" && sha256sum -c SHA256SUMS.txt && grep -Fxq 'Source commit: cc1cbf5b986d8f396e5281d4b46fe79b37a63e74' SIGNING.txt)
+          for family in image quickjs; do
+            (cd "$RUNNER_TEMP/$family-stage" && sha256sum -c SHA256SUMS.txt)
+            (cd "$RUNNER_TEMP/$family-source" && sha256sum -c SOURCE-ARCHIVE-SHA256SUMS.txt)
+            mkdir -p "evidence/source-review/$family"
+            cp "$RUNNER_TEMP/$family-source/"{SOURCE-COMMITS.txt,SOURCE-ARCHIVE-SHA256SUMS.txt,PROVENANCE-LIMITATIONS.txt,LICENSE-INVENTORY.txt,ALIGNMENT-RECIPE.txt} "evidence/source-review/$family/"
+            if [[ "$family" == image ]]; then
+              cp "$RUNNER_TEMP/image-trial/image-rebuild/NATIVE-ALIGNMENT-TRIAL.json" "$RUNNER_TEMP/trial/image-trial.json"
+            else
+              cp "$RUNNER_TEMP/quickjs-trial/NATIVE-ALIGNMENT-TRIAL.json" "$RUNNER_TEMP/trial/quickjs-trial.json"
+            fi
+          done
+          # The prior workflow failed only after runtime/integration/signing. Reuse
+          # its exact successful stage evidence, without assuming a successful release.
+          (cd "$RUNNER_TEMP/image-trial" && printf '%s\n' \
+            'f55ad7b0738811bc29660c20b9fb7077c4a9e6fdff53db0f73b07996148c2730  new-image-pixels.txt' \
+            '9e4685414e10cceb95dcb47023d676bce03e16e968ee1636ae1ca1b479d170fd  RUNTIME-CASE-RESULTS.tsv' \
+            '0f5d39ee2356c4e3749c34fa7b37e6bd9c5c76b621ee7d2ef75b1871a99b79c9  IMAGE-QUICKJS-RUNTIME-GATE.txt' \
+            '19b32f5f03149daf2c81dff252bb966097622bba791a1ed555f46b6f4578e23e  source-review/image/HEIC-GEOMETRY.patch' \
+            'ce7a4acfa638797f2d103e5dc90ae5c9009635067393ddde0dda2f16136bd38b  image-rebuild/NATIVE-ALIGNMENT-TRIAL.json' | sha256sum -c)
+          grep -Fxq 'PASS: corrected HEIC geometry, five unchanged image formats and QuickJS cross-bytecode fixtures verified' "$RUNNER_TEMP/image-trial/IMAGE-QUICKJS-RUNTIME-GATE.txt"
+          cp "$RUNNER_TEMP/image-trial/source-review/image/"{HEIC-GEOMETRY.patch,HEIC-GEOMETRY-SOURCE-HASHES.txt} evidence/source-review/image/
+          mkdir -p evidence/17-8-4-reference
+          cp "$RUNNER_TEMP/image-trial/"{new-image-pixels.txt,RUNTIME-CASE-RESULTS.tsv,IMAGE-QUICKJS-RUNTIME-GATE.txt} evidence/17-8-4-reference/
+          cp "$RUNNER_TEMP/trial/"*.json evidence/
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="$RUNNER_TEMP/baseline/nimivue-$abi-beta.apk"
+            certs="evidence/$abi-baseline-signers.txt"
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" > "$certs"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "$certs")" -eq 1
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "$certs"
+            if [[ "$abi" != universal ]]; then
+              mkdir -p "$RUNNER_TEMP/stage/$abi"
+              cp "$RUNNER_TEMP/image-stage/$abi/libimagedecoder.so" "$RUNNER_TEMP/stage/$abi/"
+              cp "$RUNNER_TEMP/quickjs-stage/$abi/libquickjs.so" "$RUNNER_TEMP/stage/$abi/"
+            fi
+          done
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 4 --max-time 120 --max-filesize 1048576 \
+            --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' \
+            --output "$RUNNER_TEMP/image-fixture-reference.zip" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/16723168500/zip"
+          printf '%s  %s\n' '5c72a2e5eff8d36056574f857fc8e25d01ddb1d3ab8e28f431bf590ef007285a' "$RUNNER_TEMP/image-fixture-reference.zip" | sha256sum -c
+      - name: Remove only non-runtime debug sections from confirmed HEIC-fixed four-ABI libraries
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;26.2.11394342"
+          ndk="$ANDROID_HOME/ndk/26.2.11394342"
+          grep -Fxq 'Pkg.Revision = 26.2.11394342' "$ndk/source.properties"
+          tools="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p "$RUNNER_TEMP/optimized-image" evidence/image-size-review
+          python3 scripts/nimivue_17_8_5_strip.py "$RUNNER_TEMP/image-stage" "$RUNNER_TEMP/optimized-image" "$tools/llvm-strip" evidence/image-size-review
+          python3 scripts/nimivue_17_7_image_quickjs_trial.py image "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/optimized-image" "$tools" evidence/image-size-review
+          cp evidence/image-trial.json evidence/17-8-4-image-trial.json
+          cp evidence/image-size-review/NATIVE-ALIGNMENT-TRIAL.json "$RUNNER_TEMP/trial/image-trial.json"
+          cp "$RUNNER_TEMP/trial/image-trial.json" evidence/image-trial.json
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            cp "$RUNNER_TEMP/optimized-image/$abi/libimagedecoder.so" "$RUNNER_TEMP/stage/$abi/"
+          done
+          (cd "$RUNNER_TEMP/optimized-image" && find . -type f -name '*.so' -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          cp "$RUNNER_TEMP/optimized-image/SHA256SUMS.txt" evidence/image-size-review/
+          printf '%s\n' 'Only non-runtime debug information removed; exact 17.8.4 HEIC source, QuickJS, loadable ELF data, dynamic ABI and four-ABI 16 KiB alignment preserved. Runtime checks still pending.' > evidence/image-size-review/STATUS.txt
+      - name: Retain optimized unintegrated image libraries and hashes
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-8-5-optimized-image-native-candidates
+          path: ${{ runner.temp }}/optimized-image/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Prepare original and replacement native payloads and compile local JNI fixture harness
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_8_4_integrate.py prepare-runtime "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/trial" evidence "$ANDROID_HOME/build-tools/35.0.1"
+          java="$RUNNER_TEMP/fixture-java"
+          classes="$RUNNER_TEMP/fixture-classes"
+          dex="$RUNNER_TEMP/fixture-dex"
+          android_jar="$ANDROID_HOME/platforms/android-33/android.jar"
+          mkdir -p "$java" "$classes" "$dex"
+          python3 scripts/nimivue_17_8_3_runtime.py "$RUNNER_TEMP/quickjs-source/native-source.tar.gz" \
+            "$RUNNER_TEMP/image-fixture-reference.zip" "$java" "$RUNNER_TEMP/fixtures" evidence
+          mapfile -d '' sources < <(find "$java" -type f -name '*.java' -print0)
+          javac --release 8 -cp "$android_jar" -d "$classes" "${sources[@]}"
+          mapfile -d '' inputs < <(find "$classes" -type f -name '*.class' -print0)
+          "$ANDROID_HOME/build-tools/35.0.1/d8" --lib "$android_jar" --min-api 26 --output "$dex" "${inputs[@]}"
+          test -s "$dex/classes.dex"
+      - name: Isolate each image scenario and independently test QuickJS with failure diagnostics
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nimivue-17-8-5-avd"
+          mkdir -p "$ANDROID_AVD_HOME" evidence/runtime-cases
+          test -z "$(adb devices | awk 'NR>1 && NF {print $1}')"
+          echo no | avdmanager create avd --force --name nimivue-17-8-5 --path "$ANDROID_AVD_HOME/nimivue-17-8-5.avd" --package "system-images;android-32;default;x86_64" --device pixel_2
+          "$ANDROID_HOME/emulator/emulator" -avd nimivue-17-8-5 -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -cores 2 -memory 4096 > evidence/native-emulator.log 2>&1 &
+          pid=$!
+          export ANDROID_SERIAL=emulator-5554
+          cleanup() {
+            local result=$?
+            trap - EXIT
+            if [[ "$result" != 0 ]]; then
+              timeout 15 adb logcat -b all -d -t 300 > evidence/final-logcat.txt 2>&1 || true
+              timeout 15 adb shell cat /proc/meminfo > evidence/final-guest-memory.txt 2>&1 || true
+              free -m > evidence/final-host-memory.txt || true
+            fi
+            timeout 15 adb emu kill >/dev/null 2>&1 || true
+            kill "$pid" 2>/dev/null || true
+            adb kill-server || true
+            exit "$result"
+          }
+          trap cleanup EXIT
+          timeout 420 adb wait-for-device
+          for i in $(seq 1 90); do
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 && break
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb root
+          timeout 60 adb wait-for-device
+          # Root adbd can be ready before the guest package service and netd finish startup.
+          readiness_ok=0
+          for attempt in $(seq 1 30); do
+            if ready="$(timeout 12 adb shell 'getprop sys.boot_completed; id -u; pm path android' 2>&1)"; then
+              ready="$(printf '%s\n' "$ready" | tr -d '\r')"
+              if [[ "$(printf '%s\n' "$ready" | sed -n '1p')" == 1 &&
+                    "$(printf '%s\n' "$ready" | sed -n '2p')" == 0 ]] &&
+                 printf '%s\n' "$ready" | grep -q '^package:'; then
+                readiness_ok=1
+                printf '%s\n' "$ready" > evidence/guest-readiness.txt
+                break
+              fi
+            fi
+            printf 'readiness attempt %s: %s\n' "$attempt" "$ready" >> evidence/guest-startup-retries.txt
+            sleep 3
+          done
+          test "$readiness_ok" = 1
+          # Only the freshly created CI emulator is affected. Never continue without both
+          # guest OUTPUT chains rejecting non-loopback traffic at their first rule.
+          firewall_top_is_reject() {
+            local family="$1" rules top
+            if ! rules="$(timeout 15 adb shell "$family -w 5 -S OUTPUT" 2>&1)"; then
+              printf '%s rules unavailable: %s\n' "$family" "$rules" >> evidence/firewall-retries.txt
+              return 1
+            fi
+            rules="$(printf '%s\n' "$rules" | tr -d '\r')"
+            top="$(printf '%s\n' "$rules" | awk '/^-A OUTPUT / && !seen { print; seen=1 }')"
+            [[ "$top" == '-A OUTPUT ! -o lo -j REJECT' || "$top" == '-A OUTPUT ! -o lo -j REJECT '* ]] || return 1
+            timeout 15 adb shell "$family -w 5 -C OUTPUT ! -o lo -j REJECT" >> evidence/firewall-retries.txt 2>&1 || return 1
+            printf '%s\n' "$rules" > "evidence/$family-output-rules.txt"
+          }
+          for family in iptables ip6tables; do
+            configured=0
+            for attempt in $(seq 1 8); do
+              printf '%s attempt %s\n' "$family" "$attempt" >> evidence/firewall-retries.txt
+              if firewall_top_is_reject "$family"; then
+                configured=1
+                break
+              fi
+              if timeout 15 adb shell "$family -w 5 -I OUTPUT 1 ! -o lo -j REJECT" >> evidence/firewall-retries.txt 2>&1 &&
+                 firewall_top_is_reject "$family"; then
+                configured=1
+                break
+              fi
+              sleep 3
+            done
+            if [[ "$configured" != 1 ]]; then
+              echo "FAIL: $family guest isolation could not be established" | tee -a evidence/firewall-retries.txt
+              exit 1
+            fi
+          done
+          assert_guest_isolation() {
+            firewall_top_is_reject iptables && firewall_top_is_reject ip6tables
+          }
+          assert_guest_isolation
+          printf '%s\n' 'PASS: AOSP guest ready and IPv4/IPv6 non-loopback OUTPUT reject rules verified' | tee evidence/GUEST-ISOLATION-GATE.txt
+          base=/data/local/tmp/nimivue-17-8-5
+          adb shell "mkdir -p '$base'"
+          adb push "$RUNNER_TEMP/fixture-dex/classes.dex" "$base/classes.dex"
+          adb push "$RUNNER_TEMP/fixtures" "$base/"
+          for mode in old new; do
+            root="$base/$mode"
+            adb shell "mkdir -p '$root/fixtures' '$root/cross'"
+            adb push "runtime-inputs/$mode/lib" "$root/"
+          done
+          printf 'case\tstatus\texit_code\n' > evidence/RUNTIME-CASE-RESULTS.tsv
+          timeout 10 adb shell cat /proc/meminfo > evidence/initial-guest-memory.txt
+          free -m > evidence/initial-host-memory.txt
+          run_case() {
+            local label="$1" marker="$2" command="$3" seconds="$4" code=0 prefix
+            prefix="evidence/runtime-cases/$label"
+            if ! assert_guest_isolation; then
+              echo "FAIL: guest isolation lost before $label" | tee -a evidence/firewall-retries.txt
+              exit 1
+            fi
+            timeout 10 adb shell cat /proc/meminfo > "$prefix-before-memory.txt" 2>&1 || true
+            timeout 10 adb logcat -c >/dev/null 2>&1 || true
+            echo "BEGIN CASE $label"
+            if timeout "$seconds" adb shell "$command" 2>&1 | tee "$prefix-output.txt"; then
+              code=0
+            else
+              code=$?
+            fi
+            timeout 10 adb shell cat /proc/meminfo > "$prefix-after-memory.txt" 2>&1 || true
+            if [[ "$code" == 0 ]] && grep -Fxq "$marker" "$prefix-output.txt"; then
+              printf '%s\tPASS\t0\n' "$label" | tee -a evidence/RUNTIME-CASE-RESULTS.tsv
+              return 0
+            fi
+            printf '%s\tFAIL\t%s\n' "$label" "$code" | tee -a evidence/RUNTIME-CASE-RESULTS.tsv
+            timeout 15 adb logcat -b all -d -t 350 > "$prefix-logcat.txt" 2>&1 || true
+            timeout 15 adb shell 'dmesg | tail -n 200' > "$prefix-kernel.txt" 2>&1 || true
+            timeout 20 adb shell dumpsys meminfo > "$prefix-dumpsys-memory.txt" 2>&1 || true
+            timeout 10 adb shell 'ls -lt /data/tombstones' > "$prefix-tombstones.txt" 2>&1 || true
+            free -m > "$prefix-host-memory.txt" || true
+            return 1
+          }
+          # Test QuickJS first, independently of any image decode outcome.
+          quick_failures=0
+          quick_marker='PASS: QuickJS evaluation, JSON, Unicode, Java bridge, normal exception, bytecode and context lifecycle'
+          for mode in old new; do
+            root="$base/$mode"
+            command="CLASSPATH='$base/classes.dex' LD_LIBRARY_PATH='$root/lib' app_process /system/bin app.cash.quickjs.NimivueQuickJsSmoke '$root/lib/libquickjs.so' '$root/fixtures' create"
+            if ! run_case "$mode-quickjs-create" "$quick_marker" "$command" 90; then
+              quick_failures=$((quick_failures+1))
+            fi
+          done
+          if [[ "$quick_failures" == 0 ]]; then
+            for mode in old new; do
+              if [[ "$mode" == old ]]; then other=new; else other=old; fi
+              root="$base/$mode"
+              if timeout 15 adb shell "cp '$base/$other/fixtures/quickjs-fixture.bin' '$root/cross/quickjs-fixture.bin'"; then
+                command="CLASSPATH='$base/classes.dex' LD_LIBRARY_PATH='$root/lib' app_process /system/bin app.cash.quickjs.NimivueQuickJsSmoke '$root/lib/libquickjs.so' '$root/cross' read"
+                if ! run_case "$mode-quickjs-cross" "$quick_marker" "$command" 90; then
+                  quick_failures=$((quick_failures+1))
+                fi
+              else
+                printf '%s\tFAIL\tcopy\n' "$mode-quickjs-cross" | tee -a evidence/RUNTIME-CASE-RESULTS.tsv
+                quick_failures=$((quick_failures+1))
+              fi
+            done
+          else
+            printf 'quickjs-cross\tSKIPPED\tcreation failed\n' >> evidence/RUNTIME-CASE-RESULTS.tsv
+          fi
+          # A corrected candidate must pass every assertion. The unchanged original
+          # HEIC failures are retained as exact baseline controls, not counted as passes.
+          image_failures=0
+          known_baseline_heic=0
+          for mode in old new; do
+            root="$base/$mode"
+            : > "evidence/$mode-image-pixels.txt"
+            for format in jpeg png webp heic avif jxl; do
+              for scenario in full region sample; do
+                label="$mode-image-$format-$scenario"
+                marker="PASS: image $format $scenario decoded and recycled"
+                command="CLASSPATH='$base/classes.dex' LD_LIBRARY_PATH='$root/lib' app_process /system/bin tachiyomi.decoder.ImageDecoder '$root/lib/libimagedecoder.so' '$base/fixtures' '$format' '$scenario'"
+                if run_case "$label" "$marker" "$command" 60; then
+                  if [[ "$mode" == old && "$format" == heic ]]; then
+                    echo "Unexpected original HEIC result; investigate baseline provenance"
+                    image_failures=$((image_failures+1))
+                  elif [[ "$(grep -c "^IMAGE $format $scenario " "evidence/runtime-cases/$label-output.txt")" == 1 ]]; then
+                    grep "^IMAGE $format $scenario " "evidence/runtime-cases/$label-output.txt" >> "evidence/$mode-image-pixels.txt"
+                  else
+                    echo "Invalid pixel digest record for $label"
+                    image_failures=$((image_failures+1))
+                  fi
+                elif [[ "$mode" == old && "$format" == heic ]] &&
+                     grep -Fxq "$(printf '%s\tFAIL\t1' "$label")" evidence/RUNTIME-CASE-RESULTS.tsv &&
+                     grep -Fxq "DIMENSIONS heic $scenario actual=64x48 expected=65x49 contextValid=true" "evidence/runtime-cases/$label-output.txt" &&
+                     grep -Fxq "ASSERTION FAILURE heic $scenario: incorrect decoder dimensions heic: actual=64x48 expected=65x49" "evidence/runtime-cases/$label-output.txt"; then
+                  known_baseline_heic=$((known_baseline_heic+1))
+                  echo "Confirmed exact original HEIC geometry failure: $label"
+                else
+                  image_failures=$((image_failures+1))
+                fi
+              done
+            done
+          done
+          if [[ "$image_failures" == 0 ]]; then
+            grep -v '^IMAGE heic ' evidence/new-image-pixels.txt > evidence/new-non-heic-pixels.txt
+            if [[ "$(wc -l < evidence/old-image-pixels.txt)" == 15 && "$(wc -l < evidence/new-image-pixels.txt)" == 18 &&
+                  "$(grep -c '^IMAGE heic ' evidence/new-image-pixels.txt)" == 3 ]] &&
+               cmp evidence/old-image-pixels.txt evidence/new-non-heic-pixels.txt; then
+              printf '%s\n' 'PASS: 15/15 unchanged image digests match; all three corrected HEIC scenarios passed strict dimensions and colors' | tee evidence/IMAGE-PIXEL-COMPARISON.txt
+            else
+              diff -u evidence/old-image-pixels.txt evidence/new-non-heic-pixels.txt > evidence/IMAGE-PIXEL-DIFFERENCES.txt || true
+              image_failures=$((image_failures+1))
+            fi
+          fi
+          printf 'QuickJS failures: %s\nRequired image failures: %s\nDocumented original HEIC failures: %s\n' "$quick_failures" "$image_failures" "$known_baseline_heic" | tee evidence/RUNTIME-SUMMARY.txt
+          cat evidence/RUNTIME-CASE-RESULTS.tsv
+          test "$quick_failures" == 0
+          test "$image_failures" == 0
+          test "$known_baseline_heic" == 3
+          test "$(wc -l < evidence/RUNTIME-CASE-RESULTS.tsv)" == 41
+          assert_guest_isolation
+          cmp evidence/new-image-pixels.txt "$RUNNER_TEMP/image-trial/new-image-pixels.txt"
+          cmp evidence/RUNTIME-CASE-RESULTS.tsv "$RUNNER_TEMP/image-trial/RUNTIME-CASE-RESULTS.tsv"
+          printf '%s\n' 'PASS: all 18 corrected candidate pixel digests and 40 case results exactly match Experiment 17.8.4' | tee evidence/POST-STRIP-REGRESSION.txt
+          printf '%s\n' 'PASS: corrected HEIC geometry, five unchanged image formats and QuickJS cross-bytecode fixtures verified' | tee evidence/IMAGE-QUICKJS-RUNTIME-GATE.txt
+      - name: Integrate exactly eight authenticated native entries into the five existing APK payloads
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_8_4_integrate.py integrate "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/trial" evidence "$ANDROID_HOME/build-tools/35.0.1"
+      - name: Record all unsigned APK sizes and enforce original 300 MiB gate before signing
+        run: |
+          set -euo pipefail
+          printf 'variant\tbaseline_bytes\tunsigned_bytes\n' > evidence/APK-SIZES-UNSIGNED.tsv
+          failures=0
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            old="$(stat -c %s "$RUNNER_TEMP/baseline/nimivue-$abi-beta.apk")"
+            new="$(stat -c %s "unsigned-apks/nimivue-$abi-unsigned.apk")"
+            printf '%s\t%s\t%s\n' "$abi" "$old" "$new" | tee -a evidence/APK-SIZES-UNSIGNED.tsv
+            if [[ "$new" -le 0 || "$new" -gt $((300*1024*1024)) ]]; then
+              failures=$((failures+1))
+            fi
+          done
+          test "$failures" == 0
+      - name: Sign and verify beta with dedicated owner key
+        env:
+          NIMIVUE_PERMANENT_BETA_KEYSTORE_B64: ${{ secrets.NIMIVUE_PERMANENT_BETA_KEYSTORE_B64 }}
+          NIMIVUE_PERMANENT_BETA_PASSWORD: ${{ secrets.NIMIVUE_PERMANENT_BETA_PASSWORD }}
+          NIMIVUE_PERMANENT_BETA_CERT_SHA256: ${{ vars.NIMIVUE_PERMANENT_BETA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          private_dir="$(mktemp -d "$RUNNER_TEMP/nimivue-beta-signing.XXXXXX")"
+          trap 'rm -rf "$private_dir"' EXIT
+          expected="$(printf '%s' "$NIMIVUE_PERMANENT_BETA_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s' "$NIMIVUE_PERMANENT_BETA_KEYSTORE_B64" | base64 --decode > "$private_dir/beta.p12"
+          unset NIMIVUE_PERMANENT_BETA_KEYSTORE_B64
+          actual="$(keytool -exportcert -storetype PKCS12 -keystore "$private_dir/beta.p12" -alias nimivue-beta -storepass:env NIMIVUE_PERMANENT_BETA_PASSWORD | sha256sum | cut -d ' ' -f1)"
+          test "$actual" = "$expected"
+          tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/35.0.1"
+          mkdir -p nimivue-beta
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="unsigned-apks/nimivue-$abi-unsigned.apk"
+            output="nimivue-beta/nimivue-$abi-beta.apk"
+            test -s "$apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/apksigner" sign --ks "$private_dir/beta.p12" --ks-type PKCS12 --ks-key-alias nimivue-beta --ks-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --key-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --out "$output" "$apk"
+            badging="$("$tools/aapt" dump badging "$output")"
+            grep -Fq "package: name='com.dhiyugata.nimivue.beta'" <<< "$badging"
+            grep -Fq "versionCode='2002'" <<< "$badging"
+            grep -Fq "versionName='1.0.1'" <<< "$badging"
+            grep -Fxq "application-label:'Nimivue'" <<< "$badging"
+            if grep -q '^application-debuggable' <<< "$badging"; then
+              echo "::error::Beta APK is debuggable."
+              exit 1
+            fi
+            "$tools/zipalign" -c -P 16 4 "$output"
+            certs="$("$tools/apksigner" verify --print-certs "$output")"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$certs")" -eq 1
+            fingerprint="$(printf '%s\n' "$certs" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
+            test "$fingerprint" = "$expected"
+          done
+          printf 'Signing mode: permanent-beta\nCertificate SHA-256: %s\nSource commit: %s\n' "$expected" "$GITHUB_SHA" > nimivue-beta/SIGNING.txt
+          cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md nimivue-beta/
+          (cd nimivue-beta && sha256sum ./*.apk > SHA256SUMS.txt)
+
+      - name: Verify signed candidate and remaining exact alignment gates
+        run: |
+          set -euo pipefail
+          printf 'variant\tbaseline_bytes\tsigned_bytes\n' > evidence/APK-SIZES-SIGNED.tsv
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            old="$(stat -c %s "$RUNNER_TEMP/baseline/nimivue-$abi-beta.apk")"
+            new="$(stat -c %s "nimivue-beta/nimivue-$abi-beta.apk")"
+            printf '%s\t%s\t%s\n' "$abi" "$old" "$new" | tee -a evidence/APK-SIZES-SIGNED.tsv
+          done
+          python3 scripts/nimivue_17_8_4_integrate.py verify "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/trial" evidence "$ANDROID_HOME/build-tools/35.0.1"
+          python3 scripts/nimivue_native_inventory.py nimivue-beta > nimivue-beta/NATIVE-LIBRARIES.tsv
+          cp "$RUNNER_TEMP/baseline/DEPENDENCIES.txt" nimivue-beta/
+          printf '%s\n' 'Experiment 17.8.5 partial remediation candidate; exact HEIC fix preserved after non-runtime debug removal, with matching 18 image digests and all 40 case results; Image Decoder and QuickJS x86_64 emulator fixtures only. Controlled OTA evidence separate. Remaining alignment, source/license clearance and physical-device tests pending. No publication approved.' > nimivue-beta/RELEASE-STATUS.txt
+      - name: Retain ARM64 signed candidate for maintainer testing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-arm64-beta
+          path: |
+            nimivue-beta/nimivue-arm64-v8a-beta.apk
+            nimivue-beta/SIGNING.txt
+            nimivue-beta/SHA256SUMS.txt
+            nimivue-beta/OTA-RELEASE-PLAN.json
+            nimivue-beta/RELEASE-STATUS.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain all five signed APK candidates
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-all-architectures-beta
+          path: nimivue-beta/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain runtime, source and remediation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-8-5-remediation-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
+  controlled-update:
+    needs: remediate
+    if: github.ref == 'refs/heads/experiment-17.8.5-native-size-optimization'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout test harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install disposable AOSP x86_64 emulator
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "platform-tools" "emulator" "build-tools;35.0.1" "system-images;android-32;default;x86_64"
+          test -x "$ANDROID_HOME/emulator/emulator"
+      - name: Obtain exact 1.0.0 build 2001 and current signed candidate from CI artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old="$RUNNER_TEMP/build2001"
+          new="$RUNNER_TEMP/candidate"
+          mkdir -p "$old" "$new" evidence
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16964892110" --jq '.digest')"
+          test "$actual" = "sha256:542490981ab0c8de9d3c40df5bea423e1a8d503838a992f0d9750a771ae96352"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16964892110" --jq '.workflow_run.head_sha')" = "dfaf705063069034d2a5360da4ee15a5138fa937"
+          gh run download 49721808689 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$old"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$new"
+          for dir in "$old" "$new"; do
+            (cd "$dir" && sha256sum -c SHA256SUMS.txt)
+            grep -Fxq "Signing mode: permanent-beta" "$dir/SIGNING.txt"
+            grep -Fxq "Certificate SHA-256: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c" "$dir/SIGNING.txt"
+          done
+          grep -Fxq "Source commit: dfaf705063069034d2a5360da4ee15a5138fa937" "$old/SIGNING.txt"
+          grep -Fxq "Source commit: $GITHUB_SHA" "$new/SIGNING.txt"
+          test "$(sha256sum "$old/nimivue-x86_64-beta.apk" | cut -d ' ' -f1)" = "87f4362544a4565a036ee76ddb48c1d915ab78d37491aae9c778bc7d207a52cf"
+      - name: Exercise actual 1.0.0 build 2001 updater and Android installer against isolated HTTPS fixture
+        run: |
+          set -euo pipefail
+          bash .github/scripts/nimivue-17-6-controlled-update-test.sh \
+            "$RUNNER_TEMP/build2001/nimivue-x86_64-beta.apk" \
+            "$RUNNER_TEMP/candidate/nimivue-x86_64-beta.apk" \
+            "2002" evidence "2001"
+      - name: Confirm update navigation and synthetic database preservation after installation
+        run: |
+          grep -Fxq 'PASS: direct update shortcut from More menu' evidence/result.txt
+          grep -Fxq 'PASS: synthetic SQLite database byte-for-byte and row preservation across actual OTA installer' evidence/result.txt
+      - name: Retain private test results and diagnostics (no APKs or keys)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-8-5-controlled-update-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
