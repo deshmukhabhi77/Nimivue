@@ -1,0 +1,122 @@
+name: Nimivue - Experiment 17.12 targeted native provenance and compliance review (no publication)
+on:
+  push:
+    branches: [experiment-17.12-native-provenance]
+    paths: ['.github/workflows/nimivue-experiment-17-12.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-12-provenance
+  cancel-in-progress: true
+jobs:
+  native-provenance:
+    if: github.ref == 'refs/heads/experiment-17.12-native-provenance'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Confirm report-only changes and compile review script
+        run: |
+          set -euo pipefail
+          git diff --name-only c3166d5424f95814e3c412a4e562e9559bccc70c HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-12.yml' 'scripts/nimivue_17_12_native_provenance.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          python3 -m py_compile scripts/nimivue_17_12_native_provenance.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+          command -v readelf
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install APK inspection tools only
+        run: sdkmanager --install "build-tools;35.0.1"
+      - name: Authenticate exact successful 17.11 artifacts and 17.2 JNI rebuild evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50041162601" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49973191022" --jq '.conclusion')" = success
+          fetch_pinned() {
+            local id="$1" hash="$2" commit="$3" dest="$4"
+            mkdir -p "$dest"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.digest')" = "sha256:$hash"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.head_sha')" = "$commit"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-filesize 300000000 --max-time 600 --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$RUNNER_TEMP/$id.zip"
+            printf '%s  %s\n' "$hash" "$RUNNER_TEMP/$id.zip" | sha256sum -c -
+            unzip -q "$RUNNER_TEMP/$id.zip" -d "$dest"
+            printf '%s %s %s\n' "$id" "$hash" "$commit" >> evidence/PINNED-ARTIFACTS.txt
+          }
+          fetch_pinned 17111195165 200bf2442adbe88163eba55ecd79863394a35f1314d6c5a93f1cdcdadb37c782 c3166d5424f95814e3c412a4e562e9559bccc70c "$RUNNER_TEMP/apks"
+          fetch_pinned 17111155474 31a507172fccc18564d01c8448d3a41891ad27038e1a4a78cf1566e505fb81e5 c3166d5424f95814e3c412a4e562e9559bccc70c "$RUNNER_TEMP/build"
+          fetch_pinned 17109550999 769172f64de8fb8f259897617b3d6e2221f198eabb03582132d15c226e244b8c c3166d5424f95814e3c412a4e562e9559bccc70c "$RUNNER_TEMP/prior-license"
+          fetch_pinned 17078074612 dbed15abe30d3ca8d527372d9ae3d7253d5120432714c6a376836c1886815e1f 4c76ade531abbe749554d27dad929f6c98edb301 "$RUNNER_TEMP/jni"
+          (cd "$RUNNER_TEMP/apks" && sha256sum -c SHA256SUMS.txt)
+          grep -Fxq 'Source commit: c3166d5424f95814e3c412a4e562e9559bccc70c' "$RUNNER_TEMP/apks/SIGNING.txt"
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          for v in universal arm64-v8a x86_64; do
+            apk="$RUNNER_TEMP/apks/nimivue-$v-beta.apk"
+            "$tools/apksigner" verify --print-certs "$apk" > "evidence/$v-signers.txt"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "evidence/$v-signers.txt")" = 1
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$v-signers.txt"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/aapt" dump badging "$apk" > "evidence/$v-manifest.txt"
+            grep -Fq "package: name='com.dhiyugata.nimivue.beta' versionCode='2002' versionName='1.0.1'" "evidence/$v-manifest.txt"
+          done
+          cp "$RUNNER_TEMP/apks/"{SHA256SUMS.txt,SIGNING.txt,OTA-RELEASE-PLAN.json} evidence/
+          cp "$RUNNER_TEMP/build/evidence/JVM-TEST-SUMMARY.json" evidence/
+          mkdir -p evidence/prior
+          cp "$RUNNER_TEMP/prior-license/"{LICENSE-GATE.json,NATIVE-LICENSE-MATRIX.json,SOURCE-ARCHIVE-NOTICE-INVENTORY.json} evidence/prior/
+      - name: Recover exact original AAR ownership, sources, build references, notices and JNI patch evidence
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_12_native_provenance.py "$RUNNER_TEMP/apks" "$RUNNER_TEMP/prior-license" "$RUNNER_TEMP/build" "$RUNNER_TEMP/jni" evidence "$RUNNER_TEMP/provenance-work"
+          (cd evidence && sha256sum -c SOURCE-MATERIAL-SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/apks" && sha256sum -c SHA256SUMS.txt)
+      - name: Prepare maintainers' compliance review documentation without legal or publication approval
+        run: |
+          set -euo pipefail
+          cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md evidence/
+          cp -r app/src/main/assets/licenses evidence/app-license-texts
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("evidence")
+          gate=json.loads((p/"LICENSE-GATE.json").read_text())
+          maven=json.loads((p/"MAVEN-RECEIPTS.json").read_text())
+          upstream=json.loads((p/"UPSTREAM-SOURCE-RECEIPTS.json").read_text())
+          lines=["# Nimivue 1.0.1 (2002) — Experiment 17.12 compliance review dossier",
+                 "", "**REVIEW REQUIRED — NOT A RELEASE APPROVAL.**",
+                 "", "The permanent signatures, payload checksums and 64-bit native inventory of Experiment 17.11 are retained unchanged.",
+                 "Prior CI executed 36 JVM tests and controlled OTA from 2001 to 2002. Physical ARM64 and 16 KiB runtime are not established by this report.",
+                 "", "## Scope",
+                 f"- {gate['verified_native_abi_entries']} unique native ABI/library entries independently verified.",
+                 f"- {gate['targeted_abi_entries']} targeted original Maven owner records; two JNI wrapper entries have exact candidate hashes bound to the earlier source/patch rebuild.",
+                 f"- {gate['exact_aar_redownload_count']} of six exact AARs downloaded; {gate['pom_receipts']} POM receipts; {gate['source_jar_receipts']} source JAR receipts.",
+                 "", "## Maven evidence",
+                 "| Maven coordinate | Original AAR | POM | Source JAR |",
+                 "|---|---|---|---|"]
+          for c,x in sorted(maven.items()):
+              lines.append(f"| {c} | {x['aar']['status']} | {x['pom']['status']} | {x['sources']['status']} |")
+          lines += ["", "## Upstream source and build references", "| Source | Result |", "|---|---|"]
+          for k,x in sorted(upstream.items()):
+              lines.append(f"| {k} | {x['status']} |")
+          lines += ["", "## Open gates",
+                    "- Verify actual linked versions and complete corresponding source/build inputs, including MPV's prebuilt release, libxml2 and other linked dependencies, NDK/LLVM C++ runtime, Conscrypt/BoringSSL and Zstandard.",
+                    "- Review the complete distribution for applicable license obligations, compatibility, source availability, required notices/relinking materials, and rights to all included content.",
+                    "- Review third-party notices, privacy and service terms with qualified advice.",
+                    "- Complete physical ARM64/16 KiB device tests; do not offer equal-version OTA updates or 32-bit compatibility.",
+                    "- No release approval flag, main-branch changes, signing-key access, or release publishing.",
+                    "", "Source archive and notice inventories, exact hash receipts, ELF notes, source patches and the updated native matrix are included. Available archives are not proof that all binaries were built from those sources."]
+          (p/"COMPLIANCE-REVIEW-DRAFT.md").write_text("\n".join(lines)+"\n")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: nimivue-17-12-native-provenance-compliance-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
