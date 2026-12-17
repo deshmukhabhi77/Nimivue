@@ -1,0 +1,298 @@
+name: Nimivue - Experiment 17.7 Image Decoder and QuickJS alignment trials (no publication)
+on:
+  push:
+    branches:
+      - experiment-17.7-image-quickjs-source-trial
+    paths:
+      - '.github/workflows/nimivue-experiment-17-7.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-7-image-quickjs-source-trial
+  cancel-in-progress: true
+jobs:
+  native-source-trial:
+    if: github.ref == 'refs/heads/experiment-17.7-image-quickjs-source-trial'
+    name: ${{ matrix.family }} four-ABI source trial (report only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - family: image
+            ndk: '26.2.11394342'
+            url: https://github.com/tachiyomiorg/image-decoder.git
+            commit: 41c059e5405c1d982c937767707270ee96c32614
+          - family: quickjs
+            ndk: '21.4.7075529'
+            url: https://github.com/cashapp/zipline.git
+            commit: a738129cc4aa99206c00ae49e9c5b15cb58ad880
+    env:
+      FAMILY: ${{ matrix.family }}
+      NDK_VERSION: ${{ matrix.ndk }}
+      SOURCE_URL: ${{ matrix.url }}
+      SOURCE_COMMIT: ${{ matrix.commit }}
+    steps:
+      - name: Checkout isolated experiment
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Confirm signed app source, updater and signing recipes unchanged
+        run: |
+          set -euo pipefail
+          git diff --name-only cc1cbf5b986d8f396e5281d4b46fe79b37a63e74 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-7.yml' 'scripts/nimivue_17_7_image_quickjs_trial.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          python3 -m py_compile scripts/nimivue_17_7_image_quickjs_trial.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+          mkdir -p evidence source-evidence trial-binaries
+          printf '%s\n' 'Source-only alignment comparison; integration, signing and publication prohibited.' > evidence/RELEASE-STATUS.txt
+      - name: Set up pinned JDK
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install original NDK and pinned build tools
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;$NDK_VERSION" "build-tools;35.0.1" "cmake;3.22.1"
+          grep -Fxq "Pkg.Revision = $NDK_VERSION" "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties"
+          command -v patch
+          command -v unzip
+          cat "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties" > evidence/NDK.txt
+      - name: Authenticate exact Experiment 17.6 signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49986188270" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17084842234" --jq '.digest')" = 'sha256:d9293c3b3f9be2a6f9a28b6d6714206da76841849476d2a9af929a5e34fbc3c8'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17084842234" --jq '.workflow_run.head_sha')" = cc1cbf5b986d8f396e5281d4b46fe79b37a63e74
+          gh run download 49986188270 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$RUNNER_TEMP/baseline"
+          (cd "$RUNNER_TEMP/baseline" && sha256sum -c SHA256SUMS.txt && grep -Fxq 'Source commit: cc1cbf5b986d8f396e5281d4b46fe79b37a63e74' SIGNING.txt)
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            apk="$RUNNER_TEMP/baseline/nimivue-$abi-beta.apk"
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" > "evidence/$abi-signers.txt"
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$abi-signers.txt"
+            "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "evidence/$abi-manifest.txt"
+            grep -Fq "versionCode='2002' versionName='1.0.1'" "evidence/$abi-manifest.txt"
+          done
+          cp "$RUNNER_TEMP/baseline/PACKAGED-NATIVE-REVIEW.json" evidence/17-6-BASELINE-REVIEW.json
+      - name: Install codec build prerequisites
+        if: matrix.family == 'image'
+        run: |
+          set -euo pipefail
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y meson ninja-build nasm pkg-config patch python3-setuptools
+          meson --version
+          nasm -v
+      - name: Recover pinned historical source material
+        run: |
+          set -euo pipefail
+          export SOURCE_EVIDENCE="$GITHUB_WORKSPACE/source-evidence"
+          src="$RUNNER_TEMP/native-source"
+          deps="$RUNNER_TEMP/codec-sources"
+          mkdir -p "$deps"
+          fetch_commit() {
+            local url="$1" commit="$2" dest="$3" tag="${4:-}"
+            mkdir -p "$dest"
+            git -C "$dest" init -q
+            git -C "$dest" remote add origin "$url"
+            if [[ -n "$tag" ]]; then
+              git -C "$dest" fetch --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+              git -C "$dest" checkout --detach "refs/tags/$tag"
+            else
+              git -C "$dest" fetch --depth 1 origin "$commit"
+              git -C "$dest" checkout --detach FETCH_HEAD
+            fi
+            test "$(git -C "$dest" rev-parse HEAD)" = "$commit"
+            printf '%s %s %s\n' "$url" "${tag:-exact-commit}" "$commit" >> "$SOURCE_EVIDENCE/SOURCE-COMMITS.txt"
+            git -C "$dest" archive --format=tar.gz HEAD > "$SOURCE_EVIDENCE/$(basename "$dest").tar.gz"
+          }
+          fetch_commit "$SOURCE_URL" "$SOURCE_COMMIT" "$src"
+          if [[ "$FAMILY" == image ]]; then
+            fetch_commit https://github.com/mm2/Little-CMS.git 453bafeb85b4ef96498866b7a8eadcc74dff9223 "$deps/lcms2" lcms2.16
+            fetch_commit https://github.com/libjpeg-turbo/libjpeg-turbo.git fd93d98a959ac3700e2da07310a44867c9c46f03 "$deps/libjpeg-turbo" 2.1.90
+            fetch_commit https://github.com/pnggroup/libpng.git 35d9f5ea523cb4f9d677af4705e00ddd185ed10e "$deps/libpng" v1.6.42
+            fetch_commit https://github.com/webmproject/libwebp.git ca332209cb5567c9b249c86788cb2dbf8847e760 "$deps/libwebp" v1.3.2
+            fetch_commit https://github.com/strukturag/libheif.git 5fb52b6134d5e034b51637a86c6e8a7418b35df1 "$deps/libheif" v1.13.0
+            fetch_commit https://github.com/strukturag/libde265.git b578ae56eb2eb257e19158282c2af9d552565c1c "$deps/libde265" v1.0.9
+            fetch_commit https://github.com/videolan/dav1d.git bb645893f374ab694b10a79f1205a728e010f2c9 "$deps/dav1d" 1.4.0
+            fetch_commit https://github.com/libjxl/libjxl.git 19bcd827dbf44bdc7ef30af8925696a5b82dcdf2 "$deps/libjxl" v0.10.0
+            jxl="$deps/libjxl"
+            git -C "$jxl" submodule init third_party/brotli third_party/lcms third_party/skcms third_party/highway third_party/libpng third_party/zlib third_party/libjpeg-turbo
+            git -C "$jxl" config submodule.third_party/libpng.url https://github.com/pnggroup/libpng.git
+            git -C "$jxl" -c protocol.file.allow=never -c protocol.ext.allow=never submodule update --recursive --depth 1 --jobs 4 third_party/brotli third_party/lcms third_party/skcms third_party/highway third_party/libpng third_party/zlib third_party/libjpeg-turbo
+            git -C "$jxl" submodule status --recursive | tee "$SOURCE_EVIDENCE/JXL-SUBMODULES.txt"
+            if grep -Eq '^[+U]' "$SOURCE_EVIDENCE/JXL-SUBMODULES.txt"; then exit 1; fi
+            for name in brotli lcms skcms highway libpng zlib libjpeg-turbo; do
+              test -e "$jxl/third_party/$name/.git"
+              expected="$(git -C "$jxl" ls-tree HEAD "third_party/$name" | awk '{print $3}')"
+              test "$(git -C "$jxl/third_party/$name" rev-parse HEAD)" = "$expected"
+            done
+            git -C "$jxl" submodule foreach --recursive '
+              name=$(printf "%s" "$displaypath" | tr / _)
+              printf "%s %s %s\n" "$displaypath" "$(git remote get-url origin)" "$(git rev-parse HEAD)" >> "$SOURCE_EVIDENCE/SOURCE-COMMITS.txt"
+              git archive --format=tar.gz HEAD > "$SOURCE_EVIDENCE/jxl-$name.tar.gz"
+            '
+            printf '%s\n' 'Exact original wrapper and recipe codec tags pinned. Original libpng and webp tags recovered via Git mirrors; JXL testdata, googletest and sjpeg not built (tests/extras disabled).' > "$SOURCE_EVIDENCE/PROVENANCE-LIMITATIONS.txt"
+          else
+            grep -Fxq 'GROUP=app.cash.quickjs' "$src/gradle.properties"
+            grep -Fxq 'VERSION_NAME=0.9.2' "$src/gradle.properties"
+            grep -Fxq '2021-03-27' "$src/quickjs/common/native/quickjs/VERSION"
+            grep -Fq 'com.android.tools.build:gradle:4.2.1' "$src/build.gradle"
+            printf '%s\n' 'Historical QuickJS Java 0.9.2 commit recovered from Cash App Zipline history, not the current Zipline 0.9.2 tag.' 'AGP 4.2 documented default NDK 21.4.7075529 selected; the exact original published AAR compiler installation is not independently verified.' > "$SOURCE_EVIDENCE/PROVENANCE-LIMITATIONS.txt"
+            cp "$src/quickjs/common/native/quickjs/VERSION" "$SOURCE_EVIDENCE/QUICKJS-ENGINE-VERSION.txt"
+          fi
+          find "$src" "$deps" -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' -o -iname 'copyright*' \) -not -path '*/.git/*' -print0 | sort -z | xargs -0 -r sha256sum > "$SOURCE_EVIDENCE/LICENSE-INVENTORY.txt"
+          (cd "$SOURCE_EVIDENCE" && find . -maxdepth 1 -type f -name '*.tar.gz' -print0 | sort -z | xargs -0 sha256sum > SOURCE-ARCHIVE-SHA256SUMS.txt)
+          printf '%s\n' 'Source reconstruction for compatibility only; exact AAR reproducibility not established. Historical codecs and engine are not approved for security or licensing distribution.' >> "$SOURCE_EVIDENCE/PROVENANCE-LIMITATIONS.txt"
+      - name: Apply original recipe patches and isolate per-ABI codec build directories
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/native-source"
+          deps="$RUNNER_TEMP/codec-sources"
+          if [[ "$FAMILY" == image ]]; then
+            cpp="$src/library/src/main/cpp"
+            (cd "$deps/lcms2" && patch --batch --forward -p0 -i "$cpp/lcms/lcms2.12.patch")
+            test -s "$deps/lcms2/CMakeLists.txt"
+            printf '\n' > "$deps/libheif/gdk-pixbuf/CMakeLists.txt"
+            cp "$cpp/lcms/lcms2.12.patch" source-evidence/LCMS-ORIGINAL.patch
+            git -C "$deps/libheif" diff -- gdk-pixbuf/CMakeLists.txt > source-evidence/HEIF-ORIGINAL.patch
+            python3 - <<'PY'
+          import os,pathlib,re
+          cpp=pathlib.Path(os.environ["RUNNER_TEMP"])/"native-source/library/src/main/cpp"
+          paths={"lcms2":"lcms/CMakeLists.txt","libjpeg-turbo":"libjpeg-turbo/CMakeLists.txt",
+                 "libpng":"libpng/CMakeLists.txt","libwebp":"libwebp/CMakeLists.txt",
+                 "libheif":"libheif/CMakeLists.txt","libde265":"libheif/libde265.cmake",
+                 "dav1d":"libheif/dav1d.cmake","libjxl":"libjxl/CMakeLists.txt"}
+          for name,rel in paths.items():
+              p=cpp/rel
+              s=p.read_text()
+              s,n=re.subn(r"(?m)^(\s*BINARY_DIR\s+)[a-z0-9_-]+$",lambda m:m[1]+'"${CMAKE_BINARY_DIR}/codec-build/'+name+'"',s,count=1)
+              assert n==1,rel
+              s,n=re.subn(r"(?m)^(\s*SUBBUILD_DIR\s+)[a-z0-9_-]+$",lambda m:m[1]+'"${CMAKE_BINARY_DIR}/codec-subbuild/'+name+'"',s,count=1)
+              assert n==1,rel
+              if name=="dav1d":
+                  anchor="FetchContent_MakeAvailable(dav1d)"
+                  assert s.count(anchor)==1
+                  s=s.replace(anchor,anchor+'\nset(dav1d_BINARY_DIR "${CMAKE_BINARY_DIR}/codec-build/dav1d")\nfile(MAKE_DIRECTORY "${dav1d_BINARY_DIR}")')
+              p.write_text(s)
+          PY
+            git -C "$src" diff -- library/src/main/cpp > source-evidence/IMAGE-BUILD-RECIPE.patch
+          else
+            python3 - <<'PY'
+          import os,pathlib
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"native-source/quickjs/common/native/Context.h"
+          s=p.read_text()
+          assert s.count("#include <string>")==1 and "#include <functional>" not in s
+          p.write_text(s.replace("#include <string>","#include <string>\n#include <functional>"))
+          PY
+            git -C "$src" diff -- quickjs/common/native/Context.h > source-evidence/QUICKJS-NDK-COMPATIBILITY.patch
+          fi
+          printf '%s\n' 'Original source versions and six image formats retained. Only source pins, per-ABI build directories, original patches, required C++ header and explicit linker alignment changes.' > source-evidence/ALIGNMENT-RECIPE.txt
+      - name: Rebuild four ABIs using original recipes with explicit 16 KiB alignment
+        id: build
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/native-source"
+          deps="$RUNNER_TEMP/codec-sources"
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          cmake="$ANDROID_HOME/cmake/3.22.1/bin"
+          export PATH="$cmake:$PATH"
+          unset JITPACK
+          failures=0
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            out="$RUNNER_TEMP/native-build/$abi"
+            mkdir -p "$out" "trial-binaries/$abi"
+            if [[ "$FAMILY" == image ]]; then
+              if (
+                "$cmake/cmake" -S "$src/library/src/main/cpp" -B "$out" -G Ninja \
+                  "-DCMAKE_MAKE_PROGRAM=$cmake/ninja" \
+                  "-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake" \
+                  "-DANDROID_ABI=$abi" -DANDROID_PLATFORM=android-21 -DANDROID_STL=c++_static \
+                  -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+                  -DWITH_JPEG=ON -DWITH_PNG=ON -DWITH_WEBP=ON -DWITH_HEIF=ON -DWITH_AVIF=ON -DWITH_JXL=ON \
+                  -DBUILD_TESTING=OFF -DFETCHCONTENT_FULLY_DISCONNECTED=ON \
+                  "-DFETCHCONTENT_SOURCE_DIR_LCMS2=$deps/lcms2" \
+                  "-DFETCHCONTENT_SOURCE_DIR_LIBJPEG-TURBO=$deps/libjpeg-turbo" \
+                  "-DFETCHCONTENT_SOURCE_DIR_LIBPNG=$deps/libpng" \
+                  "-DFETCHCONTENT_SOURCE_DIR_LIBWEBP=$deps/libwebp" \
+                  "-DFETCHCONTENT_SOURCE_DIR_LIBHEIF=$deps/libheif" \
+                  "-DFETCHCONTENT_SOURCE_DIR_LIBDE265=$deps/libde265" \
+                  "-DFETCHCONTENT_SOURCE_DIR_DAV1D=$deps/dav1d" \
+                  "-DFETCHCONTENT_SOURCE_DIR_LIBJXL=$deps/libjxl" \
+                  '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384' &&
+                "$cmake/cmake" --build "$out" --target imagedecoder --parallel 2 &&
+                test -s "$out/libimagedecoder.so" &&
+                cp "$out/libimagedecoder.so" "trial-binaries/$abi/"
+              ) > "evidence/$abi-build.log" 2>&1; then
+                echo "$abi Image Decoder candidate built"
+              else
+                tail -n 100 "evidence/$abi-build.log"
+                failures=$((failures+1))
+              fi
+            else
+              api=18
+              if [[ "$abi" == arm64-v8a || "$abi" == x86_64 ]]; then api=21; fi
+              flags='-fstrict-aliasing -g0 -Os -fomit-frame-pointer -DNDEBUG -fvisibility=hidden -DCONFIG_VERSION=\"2021-03-27\"'
+              if (
+                "$cmake/cmake" -S "$src/quickjs/android" -B "$out" -G Ninja \
+                  "-DCMAKE_MAKE_PROGRAM=$cmake/ninja" \
+                  "-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake" \
+                  "-DANDROID_ABI=$abi" "-DANDROID_PLATFORM=android-$api" \
+                  -DANDROID_STL=c++_static -DANDROID_TOOLCHAIN=clang -DCMAKE_BUILD_TYPE=MinSizeRel \
+                  "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
+                  '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384' &&
+                "$cmake/cmake" --build "$out" --target quickjs --parallel 2 &&
+                test -s "$out/libquickjs.so" &&
+                cp "$out/libquickjs.so" "trial-binaries/$abi/"
+              ) > "evidence/$abi-build.log" 2>&1; then
+                echo "$abi QuickJS candidate built"
+              else
+                tail -n 100 "evidence/$abi-build.log"
+                failures=$((failures+1))
+              fi
+            fi
+            if test -f "$out/CMakeCache.txt"; then cp "$out/CMakeCache.txt" "evidence/$abi-CMakeCache.txt"; fi
+          done
+          (cd trial-binaries && find . -type f -name '*.so' -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt)
+          test "$failures" -eq 0
+      - name: Compare each candidate ELF and ABI against authenticated signed APKs
+        if: always() && steps.build.outcome != 'skipped'
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;26.2.11394342"
+          python3 scripts/nimivue_17_7_image_quickjs_trial.py "$FAMILY" "$RUNNER_TEMP/baseline" trial-binaries "$ANDROID_HOME/ndk/26.2.11394342/toolchains/llvm/prebuilt/linux-x86_64/bin" evidence
+      - name: Retain static comparison and logs even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-7-${{ matrix.family }}-trial-evidence
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Retain source and licensing evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-7-${{ matrix.family }}-source-evidence
+          path: source-evidence/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Retain isolated native candidates (not APKs)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-7-${{ matrix.family }}-native-candidates
+          path: trial-binaries/
+          retention-days: 30
+          if-no-files-found: warn
