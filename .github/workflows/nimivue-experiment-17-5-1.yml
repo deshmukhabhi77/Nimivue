@@ -1,0 +1,203 @@
+name: Nimivue - Experiment 17.5.1 SQLite collection retry and Libarchive continuity (no publication)
+on:
+  push:
+    branches:
+      - experiment-17.5.1-sqlite-output-verification
+    paths:
+      - '.github/workflows/nimivue-experiment-17-5-1.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-5-1-sqlite-output-verification
+  cancel-in-progress: true
+jobs:
+  native-source-trial:
+    if: github.ref == 'refs/heads/experiment-17.5.1-sqlite-output-verification'
+    name: SQLite four-ABI source retry (report only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      FAMILY: sqlite
+      NDK_VERSION: '26.1.10909125'
+      SOURCE_URL: https://github.com/requery/sqlite-android.git
+      SOURCE_TAG: '3.45.0'
+      SOURCE_COMMIT: 12e9161c9c6a989922981d0ea4defd9ca1defb30
+    steps:
+      - name: Checkout isolated experiment
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Confirm signed app source, updater and signing recipes unchanged
+        run: |
+          set -euo pipefail
+          git diff --name-only 7d40d05b1f7494630eb99bd557a7f047dc18bb27 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-5-1.yml' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          python3 -m py_compile scripts/nimivue_17_5_archive_sqlite_trial.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+          mkdir -p evidence source-evidence trial-binaries
+          printf '%s\n' 'Source-only alignment comparison; integration, signing and publication prohibited.' > evidence/RELEASE-STATUS.txt
+      - name: Set up pinned JDK
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install original NDK and pinned build tools
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;$NDK_VERSION" "build-tools;35.0.1"
+          grep -Fxq "Pkg.Revision = $NDK_VERSION" "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties"
+          command -v patch
+          command -v unzip
+          cat "$ANDROID_HOME/ndk/$NDK_VERSION/source.properties" > evidence/NDK.txt
+      - name: Authenticate exact Experiment 17.4.1 signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49978939589" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17082383486" --jq '.digest')" = 'sha256:23d9f2eaab9e800cb66be8adcc3a50642c1214f009f619829599bb0380911ee5'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17082383486" --jq '.workflow_run.head_sha')" = aaba52cc33bb6f0298e390bc7fb28ebe9cbefd53
+          gh run download 49978939589 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$RUNNER_TEMP/baseline"
+          (cd "$RUNNER_TEMP/baseline" && sha256sum -c SHA256SUMS.txt && grep -Fxq 'Source commit: aaba52cc33bb6f0298e390bc7fb28ebe9cbefd53' SIGNING.txt)
+          for abi in arm64-v8a armeabi-v7a x86 x86_64 universal; do
+            apk="$RUNNER_TEMP/baseline/nimivue-$abi-beta.apk"
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" > "evidence/$abi-signers.txt"
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$abi-signers.txt"
+            "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "evidence/$abi-manifest.txt"
+            grep -Fq "versionCode='2002' versionName='1.0.1'" "evidence/$abi-manifest.txt"
+          done
+          cp "$RUNNER_TEMP/baseline/PACKAGED-NATIVE-REVIEW.json" evidence/17-4-1-BASELINE-REVIEW.json
+      - name: Authenticate and preserve successful Libarchive candidates and SQLite source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/154070132473" --jq '.conclusion')" = success
+          declare -A hashes=(
+            [17084515527]='sha256:b93e2c63e6bea5b00ef1184f79cdc6b6706bfa1ba584168690882870cb557f55'
+            [17083019340]='sha256:89b1d2eb67f0d61af4e796db72534ff0c22bab2f8c642fdc3853c44ceb774322'
+            [17082854732]='sha256:9c47e212c6b81dc3272d35996989ae76737d8bd9f3ebbe9857263f0fceec5fa4'
+            [17083647829]='sha256:01d53f60a7d546f3080fac757f4d99a5c8006355781fb93d168f1e3040a2d3ae'
+          )
+          for id in "${!hashes[@]}"; do
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.digest')" = "${hashes[$id]}"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.head_sha')" = 7d40d05b1f7494630eb99bd557a7f047dc18bb27
+            printf '%s %s\n' "$id" "${hashes[$id]}" >> evidence/EXPERIMENT-17-5-ARTIFACT-PINS.txt
+          done
+          for pair in 'libarchive-trial-evidence:archive-evidence' 'libarchive-native-candidates:archive-binaries' 'sqlite-source-evidence:sqlite-source-prior'; do
+            name="${pair%%:*}"; dest="${pair#*:}"
+            gh run download 49983550410 --repo "$GITHUB_REPOSITORY" --name "nimivue-17-5-$name" --dir "$RUNNER_TEMP/$dest"
+          done
+          (cd "$RUNNER_TEMP/archive-binaries" && sha256sum -c SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/sqlite-source-prior" && sha256sum -c SOURCE-ARCHIVE-SHA256SUMS.txt)
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          report = json.loads((root/"archive-evidence/NATIVE-ALIGNMENT-TRIAL.json").read_text())
+          assert report["baseline"] == "aaba52cc33bb6f0298e390bc7fb28ebe9cbefd53"
+          assert report["family"] == "libarchive" and report["static_candidate_pass_count"] == 4
+          assert report["integrated_count"] == 0 and not report["publication_approved"]
+          assert {x["entry"] for x in report["rows"]} == {
+              f"lib/{abi}/libarchive-jni.so" for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64")
+          }
+          for row in report["rows"]:
+              assert row["static_gate_passed"] and row["alignment_16k_passed"]
+              binary = root/"archive-binaries"/row["entry"].removeprefix("lib/")
+              assert hashlib.sha256(binary.read_bytes()).hexdigest() == row["candidate_sha256"]
+          pathlib.Path("evidence/LIBARCHIVE-PRESERVED-STATIC-REPORT.json").write_text(json.dumps(report, indent=2)+"\n")
+          print("Libarchive 4/4 prior candidates authenticated and preserved; no rebuild or APK integration.")
+          PY
+      - name: Recover pinned SQLite wrapper and authenticated original amalgamation
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/native-source"
+          ev="$GITHUB_WORKSPACE/source-evidence"
+          git init -q "$src"
+          git -C "$src" remote add origin "$SOURCE_URL"
+          git -C "$src" fetch --depth 1 origin "refs/tags/$SOURCE_TAG:refs/tags/$SOURCE_TAG"
+          git -C "$src" checkout --detach "refs/tags/$SOURCE_TAG"
+          test "$(git -C "$src" rev-parse HEAD)" = "$SOURCE_COMMIT"
+          cp "$RUNNER_TEMP/sqlite-source-prior/"{wrapper-source.tar.gz,sqlite-amalgamation-3450000.zip,SOURCE-ARCHIVE-SHA256SUMS.txt,SOURCE-COMMITS.txt,LICENSE-INVENTORY.txt,PROVENANCE-LIMITATIONS.txt} "$ev/"
+          (cd "$ev" && sha256sum -c SOURCE-ARCHIVE-SHA256SUMS.txt)
+          jni="$src/sqlite-android/src/main/jni"
+          for f in sqlite3.c sqlite3.h; do
+            unzip -p "$ev/sqlite-amalgamation-3450000.zip" "sqlite-amalgamation-3450000/$f" > "$jni/sqlite/$f"
+            test -s "$jni/sqlite/$f"
+          done
+          grep -E '^#define SQLITE_VERSION +"3\.45\.0"' "$jni/sqlite/sqlite3.h"
+          grep -E '^#define SQLITE_(VERSION |VERSION_NUMBER|SOURCE_ID)' "$jni/sqlite/sqlite3.h" > "$ev/SQLITE-SOURCE-ID.txt"
+          grep -Fxq 'NDK_APP_LIBS_OUT=../jniLibs' "$jni/Application.mk"
+          cp "$jni/Application.mk" "$ev/Application-original.mk"
+          cp "$jni/sqlite/Android.mk" "$ev/Android-original.mk"
+          printf '%s\n' 'Original SQLite 3.45.0 source and NDK 26.1.10909125 kept. Experiment 17.5 built all ABIs but Application.mk set NDK_APP_LIBS_OUT=../jniLibs; the old collector used a different directory.' 'Retry explicitly sets both NDK_APP_LIBS_OUT and NDK_LIBS_OUT to the same absolute ABI-specific directory. API 21 is the effective minimum selected by the original NDK 26 run.' > "$ev/ALIGNMENT-RECIPE.txt"
+      - name: Rebuild four SQLite ABIs and explicitly control the original output variable
+        id: build
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/native-source"
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          jni="$src/sqlite-android/src/main/jni"
+          failures=0
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            out="$RUNNER_TEMP/native-build/$abi"
+            mkdir -p "$out/libs" "trial-binaries/$abi"
+            if (
+              "$ndk/ndk-build" -j2 "NDK_PROJECT_PATH=$src/sqlite-android/src/main" \
+                "APP_BUILD_SCRIPT=$jni/Android.mk" "NDK_APPLICATION_MK=$jni/Application.mk" \
+                "APP_ABI=$abi" APP_PLATFORM=android-21 \
+                "NDK_OUT=$out/obj" "NDK_APP_LIBS_OUT=$out/libs" "NDK_LIBS_OUT=$out/libs" \
+                'APP_LDFLAGS=-Wl,-z,max-page-size=16384' &&
+              test -s "$out/libs/$abi/libsqlite3x.so" &&
+              cp "$out/libs/$abi/libsqlite3x.so" "trial-binaries/$abi/"
+            ) > "evidence/$abi-build.log" 2>&1; then
+              echo "$abi SQLite candidate built and collected"
+            else
+              tail -n 80 "evidence/$abi-build.log"
+              find "$out" "$src/sqlite-android" -name libsqlite3x.so -type f -print
+              failures=$((failures+1))
+            fi
+          done
+          (cd trial-binaries && find . -name '*.so' -type f -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS.txt)
+          test "$failures" -eq 0
+      - name: Verify SQLite alignment and ABI against authenticated baseline
+        if: always() && steps.build.outcome != 'skipped'
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_5_archive_sqlite_trial.py sqlite "$RUNNER_TEMP/baseline" trial-binaries "$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin" evidence
+      - name: Document next integration gates
+        if: always()
+        run: |
+          mkdir -p evidence
+          printf '%s\n' 'No APK or package version has changed. Static candidates are not production approval.' 'Next: compare benign original/rebuilt archive parsing and creation, SQLite transaction/query behavior, database reopening and migration, and data preservation. Integrate only after successful compatibility review; then repeat signed APK, OTA and runtime/device regression tests. Licensing and native dependency review remain open.' > evidence/NEXT-GATES.txt
+      - name: Retain trial evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-5-1-sqlite-trial-evidence
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Retain source evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-5-1-sqlite-source-evidence
+          path: source-evidence/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Retain isolated SQLite candidates (not APKs)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-5-1-sqlite-native-candidates
+          path: trial-binaries/
+          retention-days: 30
+          if-no-files-found: warn
