@@ -1,0 +1,75 @@
+name: Nimivue - Experiment 17.9.9 ARMv7 USB ADB kit preparation
+on:
+  push:
+    branches: [experiment-17.9.9-armv7-adb-kit]
+    paths: ['.github/workflows/nimivue-experiment-17-9-9.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate-windows-script:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Parse script using Windows PowerShell 5.1 (no device operation)
+        shell: powershell
+        run: |
+          if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) {
+              throw 'Windows PowerShell 5.1 required'
+          }
+          $tokens = $null
+          $parseErrors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/nimivue-17-9-9/Run-ARMv7-Test.ps1').Path, [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors -and $parseErrors.Count -gt 0) {
+              $parseErrors | Format-List | Out-String | Write-Host
+              throw 'PowerShell parser errors'
+          }
+          Write-Host 'PASS: Windows PowerShell 5.1 syntax validated. No physical device test executed.'
+  package-verified-kit:
+    needs: validate-windows-script
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Check isolated test-only changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --name-only 34dc33d959ea9765f5b18a0cf374e90145e18029 HEAD | sort > /tmp/changed.txt
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-9-9.yml' 'scripts/nimivue_17_9_9_build_kit.py' 'tools/nimivue-17-9-9/README.txt' 'tools/nimivue-17-9-9/Run-ARMv7-Test.ps1' | sort > /tmp/expected.txt
+          diff -u /tmp/expected.txt /tmp/changed.txt
+          python3 -m py_compile scripts/nimivue_17_9_9_build_kit.py
+      - name: Authenticate exact prior preparation job and artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/154206921087" > /tmp/prepare-job.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17102370657" > /tmp/prepare-artifact.json
+          python3 - <<'PY'
+          import json
+          job=json.load(open('/tmp/prepare-job.json'))
+          art=json.load(open('/tmp/prepare-artifact.json'))
+          assert job['id']==154206921087 and job['run_id']==50024738523 and job['conclusion']=='success'
+          assert art['id']==17102370657 and art['name']=='nimivue-17-9-6-payload-armeabi-v7a' and not art['expired']
+          assert art['workflow_run']['id']==50024738523 and art['workflow_run']['head_sha']=='872dbd3606a2ca4840cf65300d92dedccce4a780'
+          assert art['digest']=='sha256:71fcdd90d734b0ab7616d92d597475f90cdfd1bdb9ca1295a784c4e66ad7fd1a'
+          print('Verified successful preparation job and exact source artifact metadata')
+          PY
+          curl --silent --show-error --fail --location --proto '=https' --proto-redir '=https' --max-filesize 200000000 --max-time 300 --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/17102370657/zip" -o /tmp/source.zip
+          echo '71fcdd90d734b0ab7616d92d597475f90cdfd1bdb9ca1295a784c4e66ad7fd1a  /tmp/source.zip' | sha256sum -c -
+      - name: Assemble verified standalone test kit
+        shell: bash
+        run: |
+          python3 scripts/nimivue_17_9_9_build_kit.py /tmp/source.zip tools/nimivue-17-9-9/Run-ARMv7-Test.ps1 tools/nimivue-17-9-9/README.txt out/Nimivue-17.9.9-ARMv7-ADB-Test-Kit.zip
+          echo 'Kit preparation only. Physical runtime approval, signing and OTA integration remain blocked.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-9-9-armv7-adb-test-kit
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
