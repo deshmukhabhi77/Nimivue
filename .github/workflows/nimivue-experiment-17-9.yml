@@ -1,0 +1,106 @@
+name: Nimivue - Experiment 17.9 remaining 32-bit runtime alignment trial (no publication)
+on:
+  push:
+    branches:
+      - experiment-17.9-ffkit-runtime-alignment
+    paths:
+      - '.github/workflows/nimivue-experiment-17-9.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-9-runtime-alignment-trial
+  cancel-in-progress: true
+jobs:
+  runtime-alignment-trial:
+    if: github.ref == 'refs/heads/experiment-17.9-ffkit-runtime-alignment'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        ndk: ['27.2.12479018', '28.2.13676358']
+    steps:
+      - name: Checkout only isolated experiment branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify no application, signing, release or updater source changes
+        run: |
+          set -euo pipefail
+          git diff --name-only 9b0403509894fee6c6c610611b18932809c92704 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-9.yml' 'scripts/nimivue_17_9_runtime_trial.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          python3 -m py_compile scripts/nimivue_17_9_runtime_trial.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+      - name: Setup Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install exact SDK inspection and C++ toolchain packages
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;${{ matrix.ndk }}" "build-tools;35.0.1"
+          grep -Fxq 'Pkg.Revision = ${{ matrix.ndk }}' "$ANDROID_HOME/ndk/${{ matrix.ndk }}/source.properties"
+      - name: Authenticate successful 17.8.7 signed baseline and ZIP bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline" evidence
+          artifact=17094474871
+          digest=a0179e9085f91720dea49562abc5a705eae0ec5821136e4e4ef21c37cd5646
+          commit=9b0403509894fee6c6c610611b18932809c92704
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50010971771" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact" --jq '.digest')" = "sha256:$digest"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact" --jq '.workflow_run.head_sha')" = "$commit"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact" --jq '.workflow_run.id')" = 50010971771
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 4 --max-time 600 --max-filesize 1073741824 \
+            --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' \
+            --output "$RUNNER_TEMP/baseline.zip" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip"
+          printf '%s  %s\n' "$digest" "$RUNNER_TEMP/baseline.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/baseline.zip" -d "$RUNNER_TEMP/baseline"
+          (cd "$RUNNER_TEMP/baseline"; sha256sum -c SHA256SUMS.txt; grep -Fxq "Source commit: $commit" SIGNING.txt)
+          printf '%s %s %s\n' "$artifact" "$digest" "$commit" > evidence/PINNED-BASELINE.txt
+      - name: Check all five APKs' identity, permanent signer, ZIP alignment and size
+        run: |
+          set -euo pipefail
+          build="$ANDROID_HOME/build-tools/35.0.1"
+          for variant in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="$RUNNER_TEMP/baseline/nimivue-$variant-beta.apk"
+            "$build/apksigner" verify --print-certs "$apk" > "evidence/$variant-signers.txt"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "evidence/$variant-signers.txt")" -eq 1
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$variant-signers.txt"
+            "$build/zipalign" -c -P 16 4 "$apk"
+            "$build/aapt" dump badging "$apk" > "evidence/$variant-badging.txt"
+            grep -Eq "^package: name='com\.dhiyugata\.nimivue\.beta' versionCode='2002' versionName='1\.0\.1'" "evidence/$variant-badging.txt"
+            bytes="$(stat -c %s "$apk")"
+            test "$bytes" -gt 0 && test "$bytes" -lt 314572800
+            printf '%s %s\n' "$variant" "$bytes" >> evidence/BASELINE-SIZES.txt
+          done
+          cp "$RUNNER_TEMP/baseline/PACKAGED-NATIVE-REVIEW.json" evidence/BASELINE-NATIVE-REVIEW.json
+          minsdk="$(sed -n "s/^sdkVersion:'\([0-9]*\)'$/\1/p" evidence/universal-badging.txt)"
+          test -n "$minsdk"
+          # NDK r27/r28 support API 21 and higher. This is a trial, not a change to app minSdk.
+          if test "$minsdk" -lt 21; then minsdk=21; fi
+          echo "TRIAL_MIN_SDK=$minsdk" >> "$GITHUB_ENV"
+      - name: Compare real 32-bit C++ runtime ELF segments and ABI; trial relinking only from SDK archives
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_9_runtime_trial.py "$RUNNER_TEMP/baseline" "$ANDROID_HOME/ndk/${{ matrix.ndk }}" evidence/trial "$TRIAL_MIN_SDK"
+          (cd "$RUNNER_TEMP/baseline"; sha256sum -c SHA256SUMS.txt)
+          printf '%s\n' 'Read-only candidate trials. No APK modification, no signing-key access, no release publication, no OTA mutation. A static pass alone does not clear runtime, security or license gates.' > evidence/SCOPE.txt
+      - name: Retain exact static trial reports, toolchain notices and passing candidates
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-9-ndk-${{ matrix.ndk }}-trial
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
