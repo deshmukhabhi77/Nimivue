@@ -1,0 +1,506 @@
+name: Nimivue - Experiment 17.4.1 FFmpeg source-tag continuity, integration and OTA (no publication)
+on:
+  push:
+    branches:
+      - experiment-17.4.1-ffmpeg-version-continuity
+    paths:
+      - '.github/workflows/nimivue-experiment-17-4-1.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-4-1-ffmpeg-version-continuity
+  cancel-in-progress: true
+jobs:
+  ffmpeg-source-trial:
+    if: github.ref == 'refs/heads/experiment-17.4.1-ffmpeg-version-continuity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout report-only experiment
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify app and updater sources unchanged
+        run: |
+          set -euo pipefail
+          git diff --name-only 8cd7ecff6eed7caa5ccae02324308a3078d677e8 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-4-1.yml' 'scripts/nimivue_17_4_1_integrate.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          python3 -m py_compile scripts/nimivue_17_3_ffkit_trial.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+      - name: Install JDK 17 and official Android SDK
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install pinned NDK and host build tools
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;27.2.12479018" "build-tools;35.0.1"
+          grep -Fxq 'Pkg.Revision = 27.2.12479018' "$ANDROID_HOME/ndk/27.2.12479018/source.properties"
+          sudo apt-get update -qq
+          sudo apt-get install -y autoconf automake libtool pkg-config cmake ninja-build nasm meson python3-jsonschema python3-setuptools zlib1g-dev
+      - name: Authenticate exact Experiment 17.2 signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline" evidence source-evidence
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49973191022" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17079082514" --jq '.digest')" = 'sha256:4a5acb3cb69c73222e013d173d0cb1208e57e5d5713b5a6ca7108a4f5cf80d67'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17079082514" --jq '.workflow_run.head_sha')" = '4c76ade531abbe749554d27dad929f6c98edb301'
+          gh run download 49973191022 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$RUNNER_TEMP/baseline"
+          (cd "$RUNNER_TEMP/baseline" && sha256sum -c SHA256SUMS.txt && grep -Fxq 'Source commit: 4c76ade531abbe749554d27dad929f6c98edb301' SIGNING.txt)
+          for apk in "$RUNNER_TEMP"/baseline/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" > "evidence/$(basename "$apk" .apk)-signers.txt"
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$(basename "$apk" .apk)-signers.txt"
+          done
+          cp "$RUNNER_TEMP/baseline/PACKAGED-NATIVE-REVIEW.json" evidence/17-2-RELEASE-GATE-REPORT.json
+      - name: Retrieve pinned wrapper and build recipes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ffkit-trial"
+          kit="$RUNNER_TEMP/ffkit-trial/kit"
+          fetch_commit() {
+            local url="$1" ref="$2" dest="$3"
+            mkdir -p "$dest"
+            git -C "$dest" init -q
+            git -C "$dest" remote add origin "$url"
+            git -C "$dest" fetch --depth 1 origin "$ref"
+            git -C "$dest" checkout --detach FETCH_HEAD
+            test "$(git -C "$dest" rev-parse HEAD)" = "$ref"
+            printf '%s %s\n' "$url" "$ref" >> "$GITHUB_WORKSPACE/source-evidence/SOURCE-COMMITS.txt"
+          }
+          fetch_commit https://github.com/jmir1/ffmpeg-kit.git 0f1bfb5d9ca2711e723406b25f0aa6a0c1500826 "$kit"
+          fetch_commit https://github.com/aniyomiorg/aniyomi-mpv-lib.git da7c885c18ae117ca27239c562ea7572fce3d4f5 "$kit/aniyomi-mpv-lib"
+          deps="$kit/aniyomi-mpv-lib/buildscripts/deps"
+          mkdir -p "$deps" "$kit/src"
+          fetch_commit https://github.com/FFmpeg/FFmpeg.git b08d7969c550a804a59511c7b83f2dd8cc0499b8 "$deps/ffmpeg"
+          git -C "$deps/ffmpeg" fetch --depth 1 origin refs/tags/n7.1:refs/tags/n7.1
+          test "$(git -C "$deps/ffmpeg" rev-parse 'refs/tags/n7.1^{commit}')" = b08d7969c550a804a59511c7b83f2dd8cc0499b8
+          test "$(git -C "$deps/ffmpeg" describe --tags --exact-match HEAD)" = n7.1
+          test "$(sh "$deps/ffmpeg/ffbuild/version.sh" "$deps/ffmpeg")" = n7.1
+          printf '%s\n' 'FFmpeg tag: n7.1' 'Verified commit: b08d7969c550a804a59511c7b83f2dd8cc0499b8' 'Generated source revision: n7.1' > source-evidence/SOURCE-TAG-VERIFICATION.txt
+          fetch_commit https://github.com/videolan/dav1d.git 32cf02af50f32af108a3b281c452788dccdac648 "$deps/dav1d"
+          fetch_commit https://github.com/GNOME/libxml2.git de918d45e1b2276a28a4cd32bcf556bef65284e4 "$deps/libxml2"
+          fetch_commit https://github.com/arthenica/cpu_features.git 936b9ab5515dead115606559502e3864958f7f6e "$kit/src/cpu-features"
+          fetch_commit https://github.com/arthenica/FFmpeg.git ea3d24bbe3c58b171e55fe2151fc7ffaca3ab3d2 "$kit/src/ffmpeg"
+          curl --fail --location --retry 5 --retry-delay 3 https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.bz2 -o source-evidence/mbedtls-3.6.2.tar.bz2
+          mkdir -p "$deps/mbedtls"
+          tar -xjf source-evidence/mbedtls-3.6.2.tar.bz2 -C "$deps/mbedtls" --strip-components=1
+          git -C "$deps/ffmpeg" apply "$kit/aniyomi-mpv-lib/buildscripts/patches/ffmpeg_force_mpegts.patch"
+          mkdir -p "$kit/aniyomi-mpv-lib/buildscripts/sdk"
+          ln -s "$ANDROID_HOME" "$kit/aniyomi-mpv-lib/buildscripts/sdk/android-sdk-linux"
+          ln -s "$ANDROID_HOME/ndk/27.2.12479018" "$kit/aniyomi-mpv-lib/buildscripts/sdk/android-ndk-r27c"
+          for pair in "kit:$kit" "mpv-recipe:$kit/aniyomi-mpv-lib" "ffmpeg:$deps/ffmpeg" "dav1d:$deps/dav1d" "libxml2:$deps/libxml2" "cpu-features:$kit/src/cpu-features" "kit-aux-ffmpeg:$kit/src/ffmpeg"; do
+            name="${pair%%:*}"
+            path="${pair#*:}"
+            git -C "$path" archive --format=tar.gz HEAD > "source-evidence/$name.tar.gz"
+          done
+          cp "$kit/aniyomi-mpv-lib/buildscripts/patches/ffmpeg_force_mpegts.patch" source-evidence/
+          (cd source-evidence && sha256sum ./*.tar.* > SOURCE-ARCHIVE-SHA256SUMS.txt)
+          printf '%s\n' 'Reconstruction trial, not proof of the original AAR build. dav1d 1.5.0 is a pinned trial input, since the historical recipe cloned an unpinned head. Original FFmpeg n7.1/mbedtls 3.6.2/libxml2 2.13.5 recipe versions are kept for compatibility investigation only, not distributed.' > source-evidence/PROVENANCE-LIMITATIONS.txt
+      - name: Add explicit 16 KiB linker options and require staged source pins
+        run: |
+          set -euo pipefail
+          python3 - <<'PYTHON'
+          import os,pathlib
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"ffkit-trial/kit"
+          p=root/"android.sh"
+          s=p.read_text()
+          old='git clone https://github.com/aniyomiorg/aniyomi-mpv-lib.git -b $v_aniyomi_mpv --depth 1 1>>/dev/null 2>&1'
+          new='test "$(git -C aniyomi-mpv-lib rev-parse HEAD)" = da7c885c18ae117ca27239c562ea7572fce3d4f5 || exit 1'
+          assert s.count(old)==1
+          s=s.replace(old,new)
+          old='./download.sh 1>>/dev/null 2>&1'
+          new='test -d deps/ffmpeg && test -d deps/dav1d && test -d deps/mbedtls && test -d deps/libxml2 || exit 1'
+          assert s.count(old)==1
+          s=s.replace(old,new)
+          p.write_text(s)
+          p=root/"scripts/function-android.sh"
+          s=p.read_text()
+          old="APP_LDFLAGS := -Wl,--hash-style=both"
+          new="APP_LDFLAGS := -Wl,--hash-style=both -Wl,-z,max-page-size=16384\nAPP_SUPPORT_FLEXIBLE_PAGE_SIZES := true"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          PYTHON
+          git -C "$RUNNER_TEMP/ffkit-trial/kit" diff -- android.sh scripts/function-android.sh > source-evidence/BUILD-RECIPE.patch
+          bash -n "$RUNNER_TEMP/ffkit-trial/kit/android.sh"
+          bash -n "$RUNNER_TEMP/ffkit-trial/kit/scripts/function-android.sh"
+      - name: Build private all-ABI wrapper candidates from reviewed source tree
+        env:
+          IN_CI: '1'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ffkit-trial/kit"
+          # Historical recipe; no APK, AAR publication, signing, or release operation.
+          ./android.sh --lts --disable-arm-v7a-neon --enable-cpu-features --no-archive
+          mapfile -t headers < <(find prebuilt -path '*/ffmpeg/include/libavutil/ffversion.h' -type f | sort)
+          test "${#headers[@]}" -eq 4
+          for header in "${headers[@]}"; do
+            grep -Fxq '#define FFMPEG_VERSION "n7.1"' "$header"
+            printf '%s: n7.1\n' "$header" >> "$GITHUB_WORKSPACE/source-evidence/SOURCE-TAG-VERIFICATION.txt"
+          done
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            for name in libffmpegkit.so libffmpegkit_abidetect.so libc++_shared.so; do
+              test -s "android/libs/$abi/$name"
+            done
+          done
+      - name: Compare candidate ELF alignment and ABI contracts against exact APKs
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_3_ffkit_trial.py "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/ffkit-trial/kit/android/libs" "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin" evidence
+          mkdir -p trial-binaries
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            mkdir -p "trial-binaries/$abi"
+            cp "$RUNNER_TEMP/ffkit-trial/kit/android/libs/$abi/"{libffmpegkit.so,libffmpegkit_abidetect.so,libc++_shared.so} "trial-binaries/$abi/"
+          done
+          (cd trial-binaries && find . -type f -name '*.so' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - name: Retain recipe patches, build log and source-license review evidence
+        if: always()
+        run: |
+          mkdir -p evidence source-evidence
+          kit="$RUNNER_TEMP/ffkit-trial/kit"
+          if test -f "$kit/build.log"; then cp "$kit/build.log" evidence/FFMPEG-KIT-BUILD.log; fi
+          if test -d "$kit/aniyomi-mpv-lib/buildscripts/deps/ffmpeg/.git"; then
+            git -C "$kit/aniyomi-mpv-lib/buildscripts/deps/ffmpeg" diff > source-evidence/FFMPEG-SOURCE.patch
+          fi
+          if test -d "$kit"; then
+            for dir in "$kit" "$kit/aniyomi-mpv-lib" "$kit/src/cpu-features" "$kit/aniyomi-mpv-lib/buildscripts/deps/ffmpeg" "$kit/aniyomi-mpv-lib/buildscripts/deps/dav1d" "$kit/aniyomi-mpv-lib/buildscripts/deps/libxml2" "$kit/aniyomi-mpv-lib/buildscripts/deps/mbedtls"; do
+              if test -d "$dir"; then
+                find "$dir" -maxdepth 1 -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' \) -exec sha256sum {} + >> source-evidence/LICENSE-INVENTORY.txt
+              fi
+            done
+          fi
+          printf '%s\n' 'Source retrieval and candidate rebuild only. No changes to Experiment 17.2 APKs, no signing, no production release authorization. Exact source/license and relinking requirements remain under review; runtime and physical-device tests are separate gates.' > evidence/RELEASE-STATUS.txt
+      - name: Retain private static comparison report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-4-1-ffmpeg-kit-trial-evidence
+          path: |
+            evidence/*.json
+            evidence/*.txt
+            evidence/*.log
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Retain reviewed source material and patches
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-4-1-ffmpeg-kit-source-evidence
+          path: source-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Retain unintegrated native trial binaries
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-4-1-ffmpeg-kit-unintegrated-candidates
+          path: trial-binaries/
+          if-no-files-found: error
+          retention-days: 14
+  remediate:
+    needs: ffmpeg-source-trial
+    if: github.ref == 'refs/heads/experiment-17.4.1-ffmpeg-version-continuity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout isolated integration branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify app and OTA feature sources unchanged
+        run: |
+          set -euo pipefail
+          git diff --name-only 8cd7ecff6eed7caa5ccae02324308a3078d677e8 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-4-1.yml' 'scripts/nimivue_17_4_1_integrate.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          python3 -m py_compile scripts/nimivue_17_4_1_integrate.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+      - name: Setup Java 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install pinned inspection tools and disposable emulator
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "build-tools;35.0.1" "platform-tools" "emulator" "system-images;android-32;default;x86_64"
+      - name: Authenticate exact Experiment 17.2 APKs and same-run source-tag trial artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/trial" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/source" evidence
+          verify_artifact() {
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$1" --jq '.digest')" = "sha256:$2"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$1" --jq '.workflow_run.head_sha')" = "$3"
+          }
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/49973191022" --jq '.conclusion')" = success
+          verify_artifact 17079082514 4a5acb3cb69c73222e013d173d0cb1208e57e5d5713b5a6ca7108a4f5cf80d67 4c76ade531abbe749554d27dad929f6c98edb301
+          gh run download 49973191022 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$RUNNER_TEMP/baseline"
+          fetch_current() {
+            local name="$1" dest="$2" id digest
+            id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq ".artifacts[] | select(.name == \"$name\" and .expired == false) | .id")"
+            [[ "$id" =~ ^[0-9]+$ ]]
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.head_sha')" = "$GITHUB_SHA"
+            digest="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.digest')"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            printf '%s %s %s %s\n' "$name" "$id" "$digest" "$GITHUB_SHA" >> evidence/SAME-RUN-ARTIFACTS.txt
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$dest"
+          }
+          fetch_current nimivue-17-4-1-ffmpeg-kit-unintegrated-candidates "$RUNNER_TEMP/stage"
+          fetch_current nimivue-17-4-1-ffmpeg-kit-trial-evidence "$RUNNER_TEMP/trial"
+          fetch_current nimivue-17-4-1-ffmpeg-kit-source-evidence "$RUNNER_TEMP/source"
+          grep -Fxq 'FFmpeg tag: n7.1' "$RUNNER_TEMP/source/SOURCE-TAG-VERIFICATION.txt"
+          grep -Fxq 'Verified commit: b08d7969c550a804a59511c7b83f2dd8cc0499b8' "$RUNNER_TEMP/source/SOURCE-TAG-VERIFICATION.txt"
+          test "$(grep -c ': n7.1$' "$RUNNER_TEMP/source/SOURCE-TAG-VERIFICATION.txt")" -eq 6
+          (cd "$RUNNER_TEMP/baseline" && sha256sum -c SHA256SUMS.txt && grep -Fxq 'Source commit: 4c76ade531abbe749554d27dad929f6c98edb301' SIGNING.txt)
+          (cd "$RUNNER_TEMP/stage" && sha256sum -c SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/source" && sha256sum -c SOURCE-ARCHIVE-SHA256SUMS.txt)
+          for apk in "$RUNNER_TEMP"/baseline/*.apk; do
+            "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify --print-certs "$apk" > "evidence/$(basename "$apk" .apk)-baseline-signers.txt"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "evidence/$(basename "$apk" .apk)-baseline-signers.txt")" -eq 1
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$(basename "$apk" .apk)-baseline-signers.txt"
+          done
+          cp "$RUNNER_TEMP/trial/FFMPEG-KIT-TRIAL.json" evidence/
+          mkdir -p evidence/source-review
+          cp "$RUNNER_TEMP/source/"{SOURCE-COMMITS.txt,SOURCE-ARCHIVE-SHA256SUMS.txt,BUILD-RECIPE.patch,PROVENANCE-LIMITATIONS.txt,LICENSE-INVENTORY.txt,FFMPEG-SOURCE.patch,SOURCE-TAG-VERIFICATION.txt} evidence/source-review/
+          cp evidence/SAME-RUN-ARTIFACTS.txt evidence/source-review/REFERENCE.txt
+      - name: Prepare paired native runtime payloads and generated fixtures
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_4_1_integrate.py prepare-runtime "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/trial" evidence "$ANDROID_HOME/build-tools/35.0.1"
+          mkdir -p "$RUNNER_TEMP/ffkit-classes" "$RUNNER_TEMP/ffkit-dex" "$RUNNER_TEMP/fixtures"
+          javac --release 8 -d "$RUNNER_TEMP/ffkit-classes" scripts/nimivue_17_4/FFmpegKitConfig.java
+          "$ANDROID_HOME/build-tools/35.0.1/d8" --min-api 26 --output "$RUNNER_TEMP/ffkit-dex" "$RUNNER_TEMP/ffkit-classes/com/arthenica/ffmpegkit/"*.class
+          python3 - <<'PYTHON'
+          import math,os,pathlib,struct,wave
+          p=pathlib.Path(os.environ["RUNNER_TEMP"])/"fixtures"
+          with wave.open(str(p/"fixture.wav"),"wb") as f:
+              f.setnchannels(1);f.setsampwidth(2);f.setframerate(8000)
+              f.writeframes(b"".join(struct.pack("<h",round(5000*math.sin(2*math.pi*440*i/8000))) for i in range(8000)))
+          with (p/"fixture.yuv").open("wb") as f:
+              for frame in range(4):
+                  f.write(bytes((x*3+y*2+frame*7)%220+16 for y in range(32) for x in range(32)))
+                  f.write(bytes([96+frame])*256)
+                  f.write(bytes([160-frame])*256)
+          PYTHON
+      - name: Compare original and trial FFmpeg Kit processing on isolated Android x86_64
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/nimivue-17-4-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          test -z "$(adb devices | awk 'NR>1 && NF {print $1}')"
+          echo no | avdmanager create avd --force --name nimivue-17-4 --path "$ANDROID_AVD_HOME/nimivue-17-4.avd" --package "system-images;android-32;default;x86_64" --device pixel_2
+          "$ANDROID_HOME/emulator/emulator" -avd nimivue-17-4 -port 5554 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -accel on -cores 2 -memory 3072 > evidence/ffkit-emulator.log 2>&1 &
+          pid=$!
+          export ANDROID_SERIAL=emulator-5554
+          cleanup() { timeout 15 adb emu kill >/dev/null 2>&1 || true; kill "$pid" 2>/dev/null || true; adb kill-server || true; }
+          trap cleanup EXIT
+          timeout 420 adb wait-for-device
+          for i in $(seq 1 90); do
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 && break
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb root
+          timeout 60 adb wait-for-device
+          test "$(adb shell id -u | tr -d '\r')" = 0
+          adb shell 'iptables -I OUTPUT 1 ! -o lo -j REJECT && ip6tables -I OUTPUT 1 ! -o lo -j REJECT'
+          adb shell 'iptables -C OUTPUT ! -o lo -j REJECT && ip6tables -C OUTPUT ! -o lo -j REJECT'
+          for mode in old new; do
+            root="/data/local/tmp/nimivue-17-4/$mode"
+            adb shell "mkdir -p '$root'"
+            adb push "runtime-inputs/$mode/lib" "$root/"
+            adb push "$RUNNER_TEMP/ffkit-dex/classes.dex" "$root/classes.dex"
+            adb push "$RUNNER_TEMP/fixtures/fixture.wav" "$root/fixture.wav"
+            adb push "$RUNNER_TEMP/fixtures/fixture.yuv" "$root/fixture.yuv"
+            timeout 180 adb shell "cd '$root' && CLASSPATH='$root/classes.dex' LD_LIBRARY_PATH='$root/lib' app_process /system/bin com.arthenica.ffmpegkit.FFmpegKitConfig '$root'" | tee "evidence/ffkit-$mode-runtime.txt"
+            grep -Fxq 'PASS: native ABI, FFmpeg transcode, FFprobe, video decode' "evidence/ffkit-$mode-runtime.txt"
+            grep '^META abi=' "evidence/ffkit-$mode-runtime.txt" > "evidence/ffkit-$mode-meta.txt"
+            mkdir -p "$RUNNER_TEMP/results/$mode"
+            adb pull "$root/out.wav" "$RUNNER_TEMP/results/$mode/out.wav"
+            adb pull "$root/decoded.yuv" "$RUNNER_TEMP/results/$mode/decoded.yuv"
+          done
+          python3 - <<'PYTHON'
+          import hashlib,json,os,pathlib,wave
+          base=pathlib.Path(os.environ["RUNNER_TEMP"])/"results"
+          def inspect(mode):
+              with wave.open(str(base/mode/"out.wav"),"rb") as f:
+                  assert f.getnchannels()==1 and f.getframerate()==16000 and f.getsampwidth()==2 and f.getnframes()>0
+                  audio={"channels":f.getnchannels(),"rate":f.getframerate(),"frames":f.getnframes(),"pcm_sha256":hashlib.sha256(f.readframes(f.getnframes())).hexdigest()}
+              video=(base/mode/"decoded.yuv").read_bytes()
+              assert len(video)==32*32*3//2*4
+              return {"audio":audio,"decoded_video_bytes":len(video),"decoded_video_sha256":hashlib.sha256(video).hexdigest()}
+          old,new=inspect("old"),inspect("new")
+          assert old==new,(old,new)
+          pathlib.Path("evidence/FFMPEG-RUNTIME-COMPARISON.json").write_text(json.dumps({"baseline":old,"candidate":new,"match":True,"scope":"generated audio/video only on disposable x86_64 emulator"},indent=2)+"\n")
+          PYTHON
+          grep -Fq ' ffmpeg=n7.1 ' evidence/ffkit-old-meta.txt
+          grep -Fq ' ffmpeg=n7.1 ' evidence/ffkit-new-meta.txt
+          cmp evidence/ffkit-old-meta.txt evidence/ffkit-new-meta.txt
+          printf '%s\n' 'PASS: baseline and candidate local audio/video processing and probe results matched' | tee evidence/FFMPEG-RUNTIME-GATE.txt
+      - name: Integrate only eight tested and authenticated FFmpeg Kit entries
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_4_1_integrate.py integrate "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/trial" evidence "$ANDROID_HOME/build-tools/35.0.1"
+      - name: Sign and verify beta with dedicated owner key
+        env:
+          NIMIVUE_PERMANENT_BETA_KEYSTORE_B64: ${{ secrets.NIMIVUE_PERMANENT_BETA_KEYSTORE_B64 }}
+          NIMIVUE_PERMANENT_BETA_PASSWORD: ${{ secrets.NIMIVUE_PERMANENT_BETA_PASSWORD }}
+          NIMIVUE_PERMANENT_BETA_CERT_SHA256: ${{ vars.NIMIVUE_PERMANENT_BETA_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          private_dir="$(mktemp -d "$RUNNER_TEMP/nimivue-beta-signing.XXXXXX")"
+          trap 'rm -rf "$private_dir"' EXIT
+          expected="$(printf '%s' "$NIMIVUE_PERMANENT_BETA_CERT_SHA256" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s' "$NIMIVUE_PERMANENT_BETA_KEYSTORE_B64" | base64 --decode > "$private_dir/beta.p12"
+          unset NIMIVUE_PERMANENT_BETA_KEYSTORE_B64
+          actual="$(keytool -exportcert -storetype PKCS12 -keystore "$private_dir/beta.p12" -alias nimivue-beta -storepass:env NIMIVUE_PERMANENT_BETA_PASSWORD | sha256sum | cut -d ' ' -f1)"
+          test "$actual" = "$expected"
+          tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/35.0.1"
+          mkdir -p nimivue-beta
+          for abi in universal arm64-v8a armeabi-v7a x86 x86_64; do
+            apk="unsigned-apks/nimivue-$abi-unsigned.apk"
+            output="nimivue-beta/nimivue-$abi-beta.apk"
+            test -s "$apk"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/apksigner" sign --ks "$private_dir/beta.p12" --ks-type PKCS12 --ks-key-alias nimivue-beta --ks-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --key-pass env:NIMIVUE_PERMANENT_BETA_PASSWORD --out "$output" "$apk"
+            badging="$("$tools/aapt" dump badging "$output")"
+            grep -Fq "package: name='com.dhiyugata.nimivue.beta'" <<< "$badging"
+            grep -Fq "versionCode='2002'" <<< "$badging"
+            grep -Fq "versionName='1.0.1'" <<< "$badging"
+            grep -Fxq "application-label:'Nimivue'" <<< "$badging"
+            if grep -q '^application-debuggable' <<< "$badging"; then
+              echo "::error::Beta APK is debuggable."
+              exit 1
+            fi
+            "$tools/zipalign" -c -P 16 4 "$output"
+            certs="$("$tools/apksigner" verify --print-certs "$output")"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' <<< "$certs")" -eq 1
+            fingerprint="$(printf '%s\n' "$certs" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')"
+            test "$fingerprint" = "$expected"
+          done
+          printf 'Signing mode: permanent-beta\nCertificate SHA-256: %s\nSource commit: %s\n' "$expected" "$GITHUB_SHA" > nimivue-beta/SIGNING.txt
+          cp LICENSE NOTICE PRIVACY.md docs/THIRD_PARTY_REVIEW.md nimivue-beta/
+          (cd nimivue-beta && sha256sum ./*.apk > SHA256SUMS.txt)
+
+      - name: Verify signed candidate and remaining exact alignment gates
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_4_1_integrate.py verify "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/stage" "$RUNNER_TEMP/trial" evidence "$ANDROID_HOME/build-tools/35.0.1"
+          python3 scripts/nimivue_native_inventory.py nimivue-beta > nimivue-beta/NATIVE-LIBRARIES.tsv
+          cp "$RUNNER_TEMP/baseline/DEPENDENCIES.txt" nimivue-beta/
+          printf '%s\n' 'Experiment 17.4.1 partial remediation candidate; x86_64 emulator media smoke test only. Remaining alignment, source/license clearance and physical-device tests pending. No publication approved.' > nimivue-beta/RELEASE-STATUS.txt
+      - name: Retain ARM64 signed candidate for maintainer testing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-arm64-beta
+          path: |
+            nimivue-beta/nimivue-arm64-v8a-beta.apk
+            nimivue-beta/SIGNING.txt
+            nimivue-beta/SHA256SUMS.txt
+            nimivue-beta/OTA-RELEASE-PLAN.json
+            nimivue-beta/RELEASE-STATUS.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain all five signed APK candidates
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-all-architectures-beta
+          path: nimivue-beta/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Retain runtime, source and remediation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-4-1-remediation-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
+  controlled-update:
+    needs: remediate
+    if: github.ref == 'refs/heads/experiment-17.4.1-ffmpeg-version-continuity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout test harness
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up JDK 17
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Install disposable AOSP x86_64 emulator
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "platform-tools" "emulator" "build-tools;35.0.1" "system-images;android-32;default;x86_64"
+          test -x "$ANDROID_HOME/emulator/emulator"
+      - name: Obtain exact 1.0.0 build 2001 and current signed candidate from CI artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          old="$RUNNER_TEMP/build2001"
+          new="$RUNNER_TEMP/candidate"
+          mkdir -p "$old" "$new" evidence
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16964892110" --jq '.digest')"
+          test "$actual" = "sha256:542490981ab0c8de9d3c40df5bea423e1a8d503838a992f0d9750a771ae96352"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16964892110" --jq '.workflow_run.head_sha')" = "dfaf705063069034d2a5360da4ee15a5138fa937"
+          gh run download 49721808689 --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$old"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name nimivue-all-architectures-beta --dir "$new"
+          for dir in "$old" "$new"; do
+            (cd "$dir" && sha256sum -c SHA256SUMS.txt)
+            grep -Fxq "Signing mode: permanent-beta" "$dir/SIGNING.txt"
+            grep -Fxq "Certificate SHA-256: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c" "$dir/SIGNING.txt"
+          done
+          grep -Fxq "Source commit: dfaf705063069034d2a5360da4ee15a5138fa937" "$old/SIGNING.txt"
+          grep -Fxq "Source commit: $GITHUB_SHA" "$new/SIGNING.txt"
+          test "$(sha256sum "$old/nimivue-x86_64-beta.apk" | cut -d ' ' -f1)" = "87f4362544a4565a036ee76ddb48c1d915ab78d37491aae9c778bc7d207a52cf"
+      - name: Exercise actual 1.0.0 build 2001 updater and Android installer against isolated HTTPS fixture
+        run: |
+          set -euo pipefail
+          bash .github/scripts/nimivue-controlled-update-test.sh \
+            "$RUNNER_TEMP/build2001/nimivue-x86_64-beta.apk" \
+            "$RUNNER_TEMP/candidate/nimivue-x86_64-beta.apk" \
+            "2002" evidence "2001"
+      - name: Confirm direct update navigation passed after installation
+        run: |
+          grep -Fxq 'PASS: direct update shortcut from More menu' evidence/result.txt
+      - name: Retain private test results and diagnostics (no APKs or keys)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nimivue-17-4-1-controlled-update-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
