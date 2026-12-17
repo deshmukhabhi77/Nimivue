@@ -1,0 +1,141 @@
+name: Nimivue - Experiment 17.15 pinned MPV native candidates (no publication)
+on:
+  push:
+    branches: [experiment-17.15-pinned-mpv-rebuild]
+    paths: ['.github/workflows/nimivue-experiment-17-15.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: nimivue-17-15-pinned-mpv
+  cancel-in-progress: true
+jobs:
+  native-candidates:
+    if: github.ref == 'refs/heads/experiment-17.15-pinned-mpv-rebuild'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 140
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    env:
+      ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify isolated candidate-only experiment changes
+        run: |
+          set -euo pipefail
+          git diff --name-only 4ab2bfbc384076631bdb4aa5ca41770da8ff2da6 HEAD | sort > "$RUNNER_TEMP/changed.txt"
+          printf '%s\n' '.github/workflows/nimivue-experiment-17-15.yml' 'scripts/nimivue_17_15_mpv_rebuild.py' | sort | diff - "$RUNNER_TEMP/changed.txt"
+          test -z "$(git status --porcelain)"
+          python3 -m py_compile scripts/nimivue_17_15_mpv_rebuild.py
+          python3 scripts/nimivue_16_1_audit.py self-test
+          mkdir -p evidence
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          cmdline-tools-version: 12266719
+          packages: ''
+      - name: Prepare exact NDK and host build tools
+        run: |
+          set -euo pipefail
+          sdkmanager --install "ndk;27.2.12479018" "build-tools;35.0.1"
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential autoconf automake libtool pkg-config meson ninja-build nasm yasm gettext gperf python3-jinja2 python3-markupsafe python3-setuptools ffmpeg
+          { meson --version; ninja --version; autoconf --version | head -1; nasm -v; python3 --version; "$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version; } > evidence/TOOLCHAIN-VERSIONS.txt
+      - name: Authenticate exact signed 17.11 APKs and consolidated 17.14 source evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50048964882" --jq '.conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/50041162601" --jq '.conclusion')" = success
+          fetch_pinned() {
+            local id="$1" hash="$2" commit="$3" dest="$4"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.digest')" = "sha256:$hash"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.head_sha')" = "$commit"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-filesize 500000000 --max-time 900 --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$dest"
+            printf '%s  %s\n' "$hash" "$dest" | sha256sum -c -
+            printf '%s %s %s\n' "$id" "$hash" "$commit" >> evidence/PINNED-ARTIFACTS.txt
+          }
+          fetch_pinned 17111195165 200bf2442adbe88163eba55ecd79863394a35f1314d6c5a93f1cdcdadb37c782 c3166d5424f95814e3c412a4e562e9559bccc70c "$RUNNER_TEMP/apks.zip"
+          fetch_pinned 17113046389 959fe9ce14302981e16af8cf8850e0de8f5c4680089b92cdd8c91216277286d1 4ab2bfbc384076631bdb4aa5ca41770da8ff2da6 "$RUNNER_TEMP/source-bundle.zip"
+          mkdir -p "$RUNNER_TEMP/apks"
+          unzip -q "$RUNNER_TEMP/apks.zip" -d "$RUNNER_TEMP/apks"
+          (cd "$RUNNER_TEMP/apks" && sha256sum -c SHA256SUMS.txt)
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          for v in universal arm64-v8a x86_64; do
+            apk="$RUNNER_TEMP/apks/nimivue-$v-beta.apk"
+            "$tools/apksigner" verify --print-certs "$apk" > "evidence/$v-baseline-signers.txt"
+            test "$(grep -Ec '^Signer #[0-9]+ certificate SHA-256 digest:' "evidence/$v-baseline-signers.txt")" = 1
+            grep -Fxq 'Signer #1 certificate SHA-256 digest: 9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c' "evidence/$v-baseline-signers.txt"
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/aapt" dump badging "$apk" > "evidence/$v-baseline-manifest.txt"
+            grep -Fq "package: name='com.dhiyugata.nimivue.beta' versionCode='2002' versionName='1.0.1'" "evidence/$v-baseline-manifest.txt"
+          done
+          cp "$RUNNER_TEMP/apks/"{SHA256SUMS.txt,SIGNING.txt,OTA-RELEASE-PLAN.json} evidence/
+          mv evidence/SHA256SUMS.txt evidence/BASELINE-APK-SHA256SUMS.txt
+      - name: Build pinned native candidates and enforce static ABI and 16 KiB gates
+        run: |
+          set -euo pipefail
+          python3 scripts/nimivue_17_15_mpv_rebuild.py "$ABI" "$RUNNER_TEMP/apks" "$RUNNER_TEMP/source-bundle.zip" "$ANDROID_HOME/ndk/27.2.12479018" "$RUNNER_TEMP/mpv-candidate-build" evidence
+          (cd evidence && sha256sum -c SHA256SUMS.txt)
+          (cd "$RUNNER_TEMP/apks" && sha256sum -c SHA256SUMS.txt)
+      - name: Install disposable x86_64 test emulator
+        if: matrix.abi == 'x86_64'
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          sdkmanager --install "platform-tools" "emulator" "system-images;android-32;default;x86_64"
+      - name: Run local native playback and JNI loader smoke test on x86_64
+        if: matrix.abi == 'x86_64'
+        run: |
+          set -euo pipefail
+          export ANDROID_SERIAL=emulator-5556
+          echo no | avdmanager create avd -n nimivue1715 -k "system-images;android-32;default;x86_64" --force
+          "$ANDROID_HOME/emulator/emulator" -avd nimivue1715 -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > evidence/emulator.log 2>&1 &
+          ep=$!
+          trap 'adb logcat -d > evidence/native-logcat.txt 2>/dev/null || true; adb emu kill >/dev/null 2>&1 || true; kill "$ep" 2>/dev/null || true' EXIT
+          timeout 180 adb wait-for-device
+          boot=0
+          for i in $(seq 1 90); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then boot=1;break;fi
+            kill -0 "$ep"
+            sleep 2
+          done
+          test "$boot" = 1
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          adb shell svc wifi disable
+          adb shell svc data disable
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i sine=frequency=440:sample_rate=48000 -t 1 -c:a pcm_s16le "$RUNNER_TEMP/audio.wav"
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=96x64:rate=10 -t 1 -c:v libx264 -pix_fmt yuv420p "$RUNNER_TEMP/video.mp4"
+          adb shell mkdir -p /data/local/tmp/nimivue1715
+          adb push evidence/runtime-libs/. /data/local/tmp/nimivue1715/
+          adb push evidence/native-playback-smoke /data/local/tmp/nimivue1715/native-playback-smoke
+          adb push "$RUNNER_TEMP/audio.wav" /data/local/tmp/nimivue1715/audio.wav
+          adb push "$RUNNER_TEMP/video.mp4" /data/local/tmp/nimivue1715/video.mp4
+          adb shell chmod 700 /data/local/tmp/nimivue1715/native-playback-smoke
+          timeout 150 adb shell 'cd /data/local/tmp/nimivue1715 && LD_LIBRARY_PATH=/data/local/tmp/nimivue1715 ./native-playback-smoke audio.wav video.mp4' | tee evidence/NATIVE-RUNTIME.txt
+          grep -Fxq 'PASS: JNI library loaded, XML parser, local audio and video playback EOF' evidence/NATIVE-RUNTIME.txt
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('evidence/GATE.json')
+          g=json.loads(p.read_text());g['native_playback_runtime']='PASS_X86_64_EMULATOR_LOCAL_AUDIO_VIDEO_ONLY';p.write_text(json.dumps(g,indent=2,sort_keys=True)+'\n')
+          PY
+      - name: Confirm original signed APKs unchanged after candidate testing
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/apks/SHA256SUMS.txt" ]; then
+            (cd "$RUNNER_TEMP/apks" && sha256sum -c SHA256SUMS.txt)
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: nimivue-17-15-mpv-candidate-${{ matrix.abi }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 0
