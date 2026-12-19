@@ -1,0 +1,33 @@
+{
+  "product": "Nimivue",
+  "version": "1.0.2",
+  "versionCode": 2003,
+  "tag": "nimivue-beta-2003",
+  "applicationSourceCommit": "70d0fae7a4da3391ff81ee65febf3261e978b664",
+  "certificateSha256": "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c",
+  "sourceArchive": {
+    "name": "Nimivue-1.0.2-2003-Corresponding-Source-Candidate.zip",
+    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2003/Nimivue-1.0.2-2003-Corresponding-Source-Candidate.zip",
+    "sha256": "55427c88e7760eb75c6a0f541c488cee3b6149387837344b40ff7926cca0fee1",
+    "verifiedEntries": 1079
+  },
+  "assets": [
+    {
+      "name": "nimivue-arm64-v8a-beta.apk",
+      "size": 97219185,
+      "sha256": "c21561b0ffadd9ab9ceee7c5ffd0947c239530fe859898836ce1b5235061b12f"
+    },
+    {
+      "name": "nimivue-x86_64-beta.apk",
+      "size": 107962924,
+      "sha256": "fa308405237694b55d550c4b0a45401f80c001f1b26d265db75a35d5fa65aaf8"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 183,
+      "sha256": "9f7b1283518f2e290785c05622ea07c8e607a98ed060c3ab731ed42d57ec75bb"
+    }
+  ],
+  "sourceLicense": "GPLv3 for the covered combined distribution; original component licenses and notices retained",
+  "physical16KiBRuntime": "not independently verified"
+}
