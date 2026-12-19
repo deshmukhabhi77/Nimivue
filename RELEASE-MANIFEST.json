@@ -1,33 +1,36 @@
 {
   "product": "Nimivue",
-  "version": "1.0.2",
-  "versionCode": 2003,
-  "tag": "nimivue-beta-2003",
-  "applicationSourceCommit": "70d0fae7a4da3391ff81ee65febf3261e978b664",
+  "version": "1.0.3",
+  "versionCode": 2004,
+  "tag": "nimivue-beta-2004",
+  "applicationSourceCommit": "10223f8f95409f88fbd2da11d06ea1341747eda1",
   "certificateSha256": "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c",
   "sourceArchive": {
-    "name": "Nimivue-1.0.2-2003-Corresponding-Source-Candidate.zip",
-    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2003/Nimivue-1.0.2-2003-Corresponding-Source-Candidate.zip",
-    "sha256": "55427c88e7760eb75c6a0f541c488cee3b6149387837344b40ff7926cca0fee1",
-    "verifiedEntries": 1079
+    "name": "Nimivue-1.0.3-2004-Corresponding-Source-Candidate.zip",
+    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2004/Nimivue-1.0.3-2004-Corresponding-Source-Candidate.zip",
+    "size": 309589262,
+    "sha256": "8a030ec77fff2541c12982045bcb2dc70a33de22db7fad4d282423ee58797f5e",
+    "verifiedEntries": 1080
   },
   "assets": [
     {
       "name": "nimivue-arm64-v8a-beta.apk",
-      "size": 97219185,
-      "sha256": "c21561b0ffadd9ab9ceee7c5ffd0947c239530fe859898836ce1b5235061b12f"
+      "size": 97243761,
+      "sha256": "b3984249682d7f33c4ea6ed9710deda72897af84c8d4e91b441487ac780dabc4"
     },
     {
       "name": "nimivue-x86_64-beta.apk",
-      "size": 107962924,
-      "sha256": "fa308405237694b55d550c4b0a45401f80c001f1b26d265db75a35d5fa65aaf8"
+      "size": 107987500,
+      "sha256": "bd0bb4ba9961ff64099ed4f095ceeb4a2c4d7770efa465ce2ffb6db5681acc9f"
     },
     {
       "name": "SHA256SUMS.txt",
       "size": 183,
-      "sha256": "9f7b1283518f2e290785c05622ea07c8e607a98ed060c3ab731ed42d57ec75bb"
+      "sha256": "5a77e56f616a94bd0bc068f2ccf4ac5dd938e27f2357b11accfa376e05bd9569"
     }
   ],
   "sourceLicense": "GPLv3 for the covered combined distribution; original component licenses and notices retained",
+  "controlledEmulatorOTA": "passed on x86_64",
+  "physicalArm64Runtime": "not independently verified; maintainer authorized beta publication acknowledging limitation",
   "physical16KiBRuntime": "not independently verified"
 }
