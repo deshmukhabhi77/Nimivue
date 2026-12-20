@@ -1,36 +1,48 @@
 {
   "product": "Nimivue",
-  "version": "1.0.3",
-  "versionCode": 2004,
-  "tag": "nimivue-beta-2004",
-  "applicationSourceCommit": "10223f8f95409f88fbd2da11d06ea1341747eda1",
+  "version": "1.0.5",
+  "versionCode": 2006,
+  "tag": "nimivue-beta-2006",
+  "applicationSourceCommit": "99c17710a16cf83248ff89d0812b20467542c8b0",
+  "archiveCommit": "1e9bc8f85e0667d6af452b1c2cf1a32459328f78",
   "certificateSha256": "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c",
   "sourceArchive": {
-    "name": "Nimivue-1.0.3-2004-Corresponding-Source-Candidate.zip",
-    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2004/Nimivue-1.0.3-2004-Corresponding-Source-Candidate.zip",
-    "size": 309589262,
-    "sha256": "8a030ec77fff2541c12982045bcb2dc70a33de22db7fad4d282423ee58797f5e",
-    "verifiedEntries": 1080
+    "name": "Nimivue-1.0.5-2006-Corresponding-Source-Candidate.zip",
+    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2006/Nimivue-1.0.5-2006-Corresponding-Source-Candidate.zip",
+    "size": 309595701,
+    "sha256": "af6ca8d15e86f369c6a395b25b62dd22276f487907937d609179b171055a9d1f",
+    "verifiedEntries": 1081
   },
   "assets": [
     {
       "name": "nimivue-arm64-v8a-beta.apk",
-      "size": 97243761,
-      "sha256": "b3984249682d7f33c4ea6ed9710deda72897af84c8d4e91b441487ac780dabc4"
+      "size": 97260145,
+      "sha256": "d71748d7b805b413949daeed6df836670d29f7083bf717cd891ac5c1b6f681c4"
     },
     {
       "name": "nimivue-x86_64-beta.apk",
-      "size": 107987500,
-      "sha256": "bd0bb4ba9961ff64099ed4f095ceeb4a2c4d7770efa465ce2ffb6db5681acc9f"
+      "size": 108003884,
+      "sha256": "f40818fd4dd39cee7771a790e334b831425a4ae4507aa041eabc10c22ef99195"
     },
     {
       "name": "SHA256SUMS.txt",
       "size": 183,
-      "sha256": "5a77e56f616a94bd0bc068f2ccf4ac5dd938e27f2357b11accfa376e05bd9569"
+      "sha256": "e45bb2b8b32db75d4d8da58b9c1256ef54bdeb72622c65dbfef2040991afedf1"
     }
   ],
-  "sourceLicense": "GPLv3 for the covered combined distribution; original component licenses and notices retained",
-  "controlledEmulatorOTA": "passed on x86_64",
+  "sourceLicense": "GPLv3 for the covered combined distribution; original component licenses and notices retained; maintainer confirmed clearance",
+  "jvmRegression": {
+    "tests": 45,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "controlledEmulatorOTA": "Both 2004 and 2005 to 2006 timed out waiting for background update notification before installation. OTA installation and data preservation not independently verified.",
   "physicalArm64Runtime": "not independently verified; maintainer authorized beta publication acknowledging limitation",
-  "physical16KiBRuntime": "not independently verified"
+  "physical16KiBRuntime": "not independently verified; static alignment verified",
+  "arm64Optimization": {
+    "beforeBytes": 114769636,
+    "afterBytes": 97260145,
+    "reductionPercent": 15.26
+  }
 }
