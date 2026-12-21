@@ -1,48 +1,52 @@
 {
   "product": "Nimivue",
-  "version": "1.0.5",
-  "versionCode": 2006,
-  "tag": "nimivue-beta-2006",
-  "applicationSourceCommit": "99c17710a16cf83248ff89d0812b20467542c8b0",
-  "archiveCommit": "1e9bc8f85e0667d6af452b1c2cf1a32459328f78",
+  "version": "1.0.6",
+  "versionCode": 2007,
+  "tag": "nimivue-beta-2007",
+  "edition": "Lunar Wolf",
+  "applicationSourceCommit": "748ef20df16b7492097e869c8f369f145eefeff2",
+  "archiveCommit": "4822a9540a00a85695069073129155f324273638",
   "certificateSha256": "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c",
   "sourceArchive": {
-    "name": "Nimivue-1.0.5-2006-Corresponding-Source-Candidate.zip",
-    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2006/Nimivue-1.0.5-2006-Corresponding-Source-Candidate.zip",
-    "size": 309595701,
-    "sha256": "af6ca8d15e86f369c6a395b25b62dd22276f487907937d609179b171055a9d1f",
-    "verifiedEntries": 1081
+    "name": "Nimivue-1.0.6-2007-Corresponding-Source-Candidate.zip",
+    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2007/Nimivue-1.0.6-2007-Corresponding-Source-Candidate.zip",
+    "size": 309695921,
+    "sha256": "32f6b244aa61e709eaaa2b3923c115fc9282defe967e4b556b4778371a6fc642",
+    "verifiedEntries": 1082
   },
   "assets": [
     {
       "name": "nimivue-arm64-v8a-beta.apk",
-      "size": 97260145,
-      "sha256": "d71748d7b805b413949daeed6df836670d29f7083bf717cd891ac5c1b6f681c4"
+      "size": 97301105,
+      "sha256": "a79d9024d87cb35cdf2ba7b6a74c6bdfc3bdbe4a12d6c13e05f76422b4fa040c"
     },
     {
       "name": "nimivue-x86_64-beta.apk",
-      "size": 108003884,
-      "sha256": "f40818fd4dd39cee7771a790e334b831425a4ae4507aa041eabc10c22ef99195"
+      "size": 108044844,
+      "sha256": "436de2c3a901748d13fb6c2d0bfa96b83f52b79cf6f73d1d4738e65c855aaef1"
     },
     {
       "name": "SHA256SUMS.txt",
       "size": 183,
-      "sha256": "e45bb2b8b32db75d4d8da58b9c1256ef54bdeb72622c65dbfef2040991afedf1"
+      "sha256": "b69450851903a14789c0b30c60f8717670a6ea38c71fcbedf8658db0d566ad8f"
     }
   ],
-  "sourceLicense": "GPLv3 for the covered combined distribution; original component licenses and notices retained; maintainer confirmed clearance",
+  "sourceLicense": "GPLv3 for the covered combined distribution; unchanged previously cleared component licenses and notices retained; maintainer authorized beta distribution.",
   "jvmRegression": {
     "tests": 45,
     "failures": 0,
     "errors": 0,
     "skipped": 0
   },
-  "controlledEmulatorOTA": "Both 2004 and 2005 to 2006 timed out waiting for background update notification before installation. OTA installation and data preservation not independently verified.",
-  "physicalArm64Runtime": "not independently verified; maintainer authorized beta publication acknowledging limitation",
+  "controlledEmulatorOTA": "Emulator was not detected before installation; upgrade and data preservation not independently tested. Owner expressly authorized release and will test on a physical device.",
+  "physicalArm64Runtime": "pending owner test",
   "physical16KiBRuntime": "not independently verified; static alignment verified",
-  "arm64Optimization": {
-    "beforeBytes": 114769636,
-    "afterBytes": 97260145,
-    "reductionPercent": 15.26
-  }
+  "nativeEntries": 92,
+  "uniqueNativeEntries": 46,
+  "arm64Size": {
+    "previousBytes": 97260145,
+    "newBytes": 97301105,
+    "increaseBytes": 40960
+  },
+  "buildRun": 50810341883
 }
