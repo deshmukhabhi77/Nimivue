@@ -1,87 +1,65 @@
 <div align="center">
+  <img src=".github/nimi-homepage/lunar-wolf.png" alt="Nimivue Lunar Wolf logo" width="256" />
 
-<a href="https://aniyomi.org">
-    <img src="./.github/assets/logo.png" alt="Aniyomi logo" title="Aniyomi logo" width="80"/>
-</a>
+  <h1>Nimivue</h1>
+  <p><strong>Lunar Wolf Edition</strong> · Android anime player and manga reader</p>
+  <p>Dhiyugata Systems · under Swaraj Enterprises</p>
 
-# Aniyomi [App](#)
+  [![Download ARM64 APK](https://img.shields.io/badge/Download-ARM64_APK-E8D9F9?style=for-the-badge&logo=android&logoColor=000000)](https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2007/nimivue-arm64-v8a-beta.apk)
+  [![Beta release](https://img.shields.io/badge/Beta-v1.0.6_(2007)-7C3AED?style=for-the-badge)](https://github.com/deshmukhabhi77/Nimivue/releases/tag/nimivue-beta-2007)
 
-### Full-featured player and reader, based on ~~Tachiyomi~~ Mihon.
-Discover and watch anime, cartoons, series, and more – easier than ever on your Android device.
-
-[![Discord server](https://img.shields.io/discord/841701076242530374.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/F32UjdJZrR)
-[![GitHub downloads](https://img.shields.io/github/downloads/aniyomiorg/aniyomi/total?label=downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://github.com/aniyomiorg/aniyomi/releases)
-
-[![CI](https://img.shields.io/github/actions/workflow/status/aniyomiorg/aniyomi/build_push.yml?labelColor=27303D)](https://github.com/aniyomiorg/aniyomi/actions/workflows/build_push.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/aniyomiorg/aniyomi?labelColor=27303D&color=818cf8)](/LICENSE)
-[![Translation status](https://img.shields.io/weblate/progress/aniyomi?labelColor=27303D&color=946300)](https://hosted.weblate.org/engage/aniyomi/)
-
-## Download
-
-[![Aniyomi Stable](https://img.shields.io/github/release/aniyomiorg/aniyomi.svg?maxAge=3600&label=Stable&labelColor=06599d&color=043b69)](https://github.com/aniyomiorg/aniyomi/releases)
-[![Aniyomi Preview](https://img.shields.io/github/v/release/aniyomiorg/aniyomi-preview.svg?maxAge=3600&label=Beta&labelColor=2c2c47&color=1c1c39)](https://github.com/aniyomiorg/aniyomi-preview/releases)
-
-*Requires Android 8.0 or higher.*
-
-## Features
-
-<div align="left">
-
-* Local reading and watching of content.
-* A configurable reader with multiple viewers, reading directions and other settings.
-* A configurable player built on mpv-android with multiple options and settings.
-* Tracker support: [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [Kitsu](https://kitsu.app/), [MangaUpdates](https://mangaupdates.com), [Shikimori](https://shikimori.one), [Simkl](https://simkl.com/), and [Bangumi](https://bgm.tv/) support.
-* Categories to organize your library.
-* Light and dark themes.
-* Schedule updating your library for new chapters/episodes.
-* Create backups locally to read/watch offline or to your desired cloud service.
-* Plus much more...
-
+  [Release notes](https://github.com/deshmukhabhi77/Nimivue/releases/tag/nimivue-beta-2007) · [All releases](https://github.com/deshmukhabhi77/Nimivue/releases) · [Release manifest](https://github.com/deshmukhabhi77/Nimivue/blob/distribution/nimivue-1.0.6-2007/RELEASE-MANIFEST.json)
 </div>
 
-## Contributing
+---
 
-[Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing guide](./CONTRIBUTING.md)
+## About Nimivue
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+An independently maintained Android anime player and manga reader, with the original ivory-lavender Lunar Wolf identity on AMOLED black. Nimivue is developed and maintained by **Abhishek Deshmukh** under Dhiyugata Systems.
 
-Before reporting a new issue, take a look at the [FAQ](https://aniyomi.org/docs/faq/general), the [changelog](https://aniyomi.org/changelogs/) and the already opened [issues](https://github.com/aniyomiorg/aniyomi/issues); if you got any questions, join our [Discord server](https://discord.gg/F32UjdJZrR).
+- Cinematic discovery, Compact Orb navigation and Control Center
+- Anime and manga library, reading and playback
+- History, preferences, backup and compatible user-selected extensions
+- Verified beta signing, integrity checks and in-app update flow
+- 64-bit Android builds
 
-### Repositories
+Nimivue does not host or supply media. Use only trusted extensions and content you are authorized to access.
 
-[![aniyomiorg/aniyomi-website - GitHub](https://github-readme-stats.vercel.app/api/pin/?username=aniyomiorg&repo=aniyomi-website&bg_color=161B22&text_color=c9d1d9&title_color=818cf8&icon_color=818cf8&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/aniyomiorg/aniyomi-website/)
-[![aniyomiorg/aniyomi-mpv-lib - GitHub](https://github-readme-stats.vercel.app/api/pin/?username=aniyomiorg&repo=aniyomi-mpv-lib&bg_color=161B22&text_color=c9d1d9&title_color=818cf8&icon_color=818cf8&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/aniyomiorg/aniyomi-mpv-lib/)
+## Get the official beta
 
-### Credits
+| File | Link |
+| --- | --- |
+| ARM64 (most modern Android phones) | [Signed ARM64 APK (97.30 MB)](https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2007/nimivue-arm64-v8a-beta.apk) |
+| x86_64 (compatible x86_64 devices/emulators) | [Signed x86_64 APK (108.04 MB)](https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2007/nimivue-x86_64-beta.apk) |
+| Integrity verification | [SHA-256 checksums](https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2007/SHA256SUMS.txt) |
+| Corresponding source | [Exact release source archive](https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2007/Nimivue-1.0.6-2007-Corresponding-Source-Candidate.zip) |
 
-Thank you to all the people who have contributed!
+**Beta 1.0.6 (2007):** 45 JVM regression checks, permanent signature verification, unchanged native binaries and static 16 KiB alignment passed. The release was authorized with emulator installation and physical-device testing still outstanding. See the release notes and manifest for the exact limitations. Back up data, select the matching architecture and install over a compatible previously signed Nimivue installation without uninstalling.
 
-<a href="https://github.com/aniyomiorg/aniyomi/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=aniyomiorg/aniyomi" alt="Aniyomi app contributors" title="Aniyomi app contributors" width="800"/>
-</a>
+## Source and development
 
-### Disclaimer
+This is Nimivue's public distribution repository. The default `main` branch retains the upstream baseline and this homepage; it is **not** the version-matched source for the latest Nimivue APK.
 
-The developer(s) of this application does not have any affiliation with the content providers available, and this application hosts zero content.
+- [Release distribution branch](https://github.com/deshmukhabhi77/Nimivue/tree/distribution/nimivue-1.0.6-2007)
+- [Release manifest](https://github.com/deshmukhabhi77/Nimivue/blob/distribution/nimivue-1.0.6-2007/RELEASE-MANIFEST.json)
+- [Published corresponding-source archive](https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2007/Nimivue-1.0.6-2007-Corresponding-Source-Candidate.zip) — start with `FINAL-REBUILD.md`.
 
-### License
+Use the release-provided corresponding-source archive, not GitHub's automatic source ZIP/tarball of the distribution tag, which contains the manifest rather than the complete corresponding source.
 
-<pre>
-Copyright © 2015 Javier Tomás
-Copyright © 2024 Mihon Open Source Project
-Copyright © 2024 Aniyomi Open Source Project
+## Open source and attribution
 
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+Nimivue is an independent modified fork of [Aniyomi](https://github.com/aniyomiorg/aniyomi), which builds on [Mihon](https://github.com/mihonapp/mihon) and Tachiyomi. Original contributors retain copyright and credit. This homepage does not imply upstream endorsement.
 
-http://www.apache.org/licenses/LICENSE-2.0
+- Copyright © 2015 Javier Tomás
+- Copyright © 2024 Mihon Open Source Project
+- Copyright © 2024 Aniyomi Open Source Project
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-</pre>
+The upstream baseline remains subject to its [Apache License 2.0](LICENSE). The published covered combined release is distributed under GPL v3, retaining the original component licenses and notices; see the matching archive and release manifest. The software is supplied without warranties as described in its applicable licenses.
 
-</div>
+[Original upstream README snapshot](https://github.com/deshmukhabhi77/Nimivue/blob/97414446b8a95994c72dd33c41c971a89d4d25b8/README.md) · [Upstream contributors](https://github.com/aniyomiorg/aniyomi/graphs/contributors)
+
+**Support:** Report Nimivue-specific issues to the project maintainer or [repository issues page](https://github.com/deshmukhabhi77/Nimivue/issues) when enabled. Redact private information from reports. Seek extension-specific help from that extension's maintainer.
+
+---
+
+<div align="center"><strong>Dhiyugata Systems</strong> · Nimivue &nbsp; | &nbsp; <a href="https://github.com/deshmukhabhi77/Nimiflow">Explore Nimiflow</a></div>
