@@ -1,54 +1,45 @@
 {
   "product": "Nimivue",
-  "version": "1.0.7",
-  "versionCode": 2008,
-  "tag": "nimivue-beta-2008",
+  "version": "1.0.9",
+  "versionCode": 2010,
+  "tag": "nimivue-beta-2010",
   "edition": "Lunar Wolf",
-  "applicationSourceCommit": "6e25d0866fe8dde2f739c3c8bad1ed56dca000ba",
-  "archiveCommit": "6e25d0866fe8dde2f739c3c8bad1ed56dca000ba",
+  "publicBuildRecipeCommit": "92a57d29f36b85ee89f8a67ad8dd65192dadda0e",
+  "buildRun": 51261931981,
+  "privateSigningRun": 51267958030,
+  "unsignedArtifactSha256": "cfbcfede52c6246a50eaea3106b8552d74706e71f8bc6737ac41dd4589e86901",
   "certificateSha256": "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c",
   "sourceArchive": {
-    "name": "Nimivue-1.0.7-2008-Corresponding-Source-Candidate.zip",
-    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2008/Nimivue-1.0.7-2008-Corresponding-Source-Candidate.zip",
-    "size": 309696656,
-    "sha256": "927e6cb4692a0613e3ad7e24b715927e9c93b247366626e3e8a4f40ab34d54de",
-    "verifiedEntries": 1083
+    "name": "Nimivue-1.0.9-2010-Corresponding-Source.zip",
+    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2010/Nimivue-1.0.9-2010-Corresponding-Source.zip",
+    "size": 312894153,
+    "sha256": "a43852c2170c47e57597d6406128e35c1d2e75ee56eeaebd62c09dcc6fc96498",
+    "applicationSourceSha256": "d6ae991fd51cea547419a2a609884a9a87ebfb53c9d4a0854ebe0fcddc1f67c1",
+    "recipeArchiveSha256": "8e17cdbd33c20cf858d19111168e9e36c2345f3b3dc456708f50a27914992550",
+    "baselineSha256": "927e6cb4692a0613e3ad7e24b715927e9c93b247366626e3e8a4f40ab34d54de"
   },
   "assets": [
     {
       "name": "nimivue-arm64-v8a-beta.apk",
-      "size": 97301105,
-      "sha256": "eeb5bf589bb178a1831ef05a8556798318c7ffc109b177e7fd2bb228348949d6"
+      "size": 97268225,
+      "sha256": "e3c1bafd097e7e22a1224120b777474ab79f48da57e390cbc657ef76ef846686"
     },
     {
       "name": "nimivue-x86_64-beta.apk",
-      "size": 108044844,
-      "sha256": "c902e3d22b88adcdcbca60d49f8c9ed7afe962cce78e8856376f52b695648eb5"
+      "size": 108011964,
+      "sha256": "14243a8bb087130b7e65040c5e0357e40e766660574076759bda0e170cf37d01"
     },
     {
       "name": "SHA256SUMS.txt",
-      "size": 303,
-      "sha256": "954699ec14dfbc2797704395187f2b5654eed04d905f139bf99c751477e76a5d"
+      "size": 293,
+      "sha256": "e7dcb5cd4b0c20659831f54b3f58bd670a5e0d378e486a0bea6a16ffa49acaa8"
     }
   ],
-  "sourceLicense": "GPLv3 for the covered combined distribution; unchanged previously cleared component licenses and notices retained; maintainer authorized beta distribution.",
-  "jvmRegression": {
-    "tests": 45,
-    "failures": 0,
-    "errors": 0,
-    "skipped": 0
-  },
-  "controlledEmulatorOTA": "Not run for 2008; physical device upgrade and data preservation pending maintainer test.",
-  "physicalArm64Runtime": "pending owner test",
-  "physical16KiBRuntime": "not independently verified; static alignment verified",
+  "sourceLicense": "GPLv3 for covered combined distribution; previously cleared component licenses, native and dependency source materials unchanged and retained.",
+  "physicalArm64Runtime": "Maintainer confirmed testing, playback, extensions, logo, data retention and Play Protect on phone; no independent device observation.",
+  "physical16KiBRuntime": "Not independently verified; static alignment passed.",
   "nativeEntries": 46,
-  "uniqueNativeEntries": 46,
-  "arm64Size": {
-    "previousBytes": 97301105,
-    "newBytes": 97301105,
-    "increaseBytes": 0
-  },
-  "buildRun": 51015329133,
-  "experiment": "Smart Build EXP 05.3",
+  "staticTests": 7,
+  "gradleBuild": "success",
   "rebuildForPublication": false
 }
