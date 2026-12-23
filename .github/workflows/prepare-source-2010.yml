@@ -1,0 +1,67 @@
+name: Nimivue 1.0.9 matching source and OTA draft
+on:
+  push:
+    branches: [distribution/nimivue-1.0.9-2010]
+    paths:
+      - '.github/workflows/prepare-source-2010.yml'
+permissions:
+  contents: write
+concurrency:
+  group: nimivue-source-and-draft-2010
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'deshmukhabhi77/Nimivue' && github.event.repository.private == false && github.ref == 'refs/heads/distribution/nimivue-1.0.9-2010'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: deshmukhabhi77/Nimivue-Build
+          ref: 92a57d29f36b85ee89f8a67ad8dd65192dadda0e
+          path: recipe
+          persist-credentials: false
+      - name: Verify and package exact public source only
+        run: python3 scripts/package-corresponding-source-2010.py
+      - name: Commit manifest and stage unpublished OTA draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "deshmukhabhi77/Nimivue"
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false
+          branch=distribution/nimivue-1.0.9-2010
+          tag=nimivue-beta-2010
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Refuse to overwrite already existing release"; exit 1
+          fi
+          for name in RELEASE-MANIFEST.json README.md; do
+            previous="$(gh api "repos/$GITHUB_REPOSITORY/contents/$name?ref=$branch" --jq .sha)"
+            new_commit="$(gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$name" -f "message=Record 1.0.9 matching source and approved APK digests ($name)" -f "branch=$branch" -f "sha=$previous" -f "content=$(base64 -w0 "public-release-assets/$name")" --jq .commit.sha)"
+            test -n "$new_commit"
+          done
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Nimivue-1.0.9-2010-Corresponding-Source.zip"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          # Nimivue 1.0.9 (2010) — Lunar Wolf Edition
+
+          Dhiyugata Systems (under Swaraj Enterprises) · Maintained by Abhishek Deshmukh.
+
+          - Lunar Wolf logo corrected in the About screen and More header, with the old drawable alias and debug override corrected.
+          - Installer safety changes from 1.0.8 retained: normal Android user-confirmed installation, no silent-update permission or privileged Shizuku provider, Safe Browsing retained.
+          - Permanent beta signature, 46 unchanged native entries, both 64-bit architectures and static 16 KiB alignment verified.
+          - The maintainer confirmed physical phone testing, Play Protect acceptance, playback, extensions, logo and existing data. Physical 16 KiB runtime and the public OTA delivery path are not independently tested.
+          - The exact existing signed APKs are reused without recompiling; backup important data and install over your existing compatible app without uninstalling.
+
+          ## Source and integrity
+          [Download the matching complete corresponding-source package]($url) and read FINAL-REBUILD.md. The unchanged native and dependency materials and original component licenses/attributions are preserved in the included verified baseline archive. The exact patched app tree and public build recipe are also included. Covered combined distribution under GPL v3. The automatic tag archives are not the complete corresponding source. No private keys or private history are included.
+
+          See SHA256SUMS.txt and the release manifest for exact hashes.
+          EOF
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$new_commit" --title "Nimivue 1.0.9 — Lunar Wolf Edition" --notes-file "$RUNNER_TEMP/notes.md" public-release-assets/Nimivue-1.0.9-2010-Corresponding-Source.zip public-release-assets/SHA256SUMS.txt public-release-assets/RELEASE-MANIFEST.json
+          test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" = 3
+          echo "PASS: corresponding source, release manifest and checksum asset attached to a DRAFT only. No OTA published; attach verified APKs before publication."
