@@ -1,0 +1,67 @@
+name: Nimivue 1.0.10 matching source and OTA draft
+on:
+  push:
+    branches: [distribution/nimivue-1.0.10-2011]
+    paths:
+      - '.github/workflows/prepare-source-2011.yml'
+permissions:
+  contents: write
+concurrency:
+  group: nimivue-source-and-draft-2011
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.repository == 'deshmukhabhi77/Nimivue' && github.event.repository.private == false && github.ref == 'refs/heads/distribution/nimivue-1.0.10-2011'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: deshmukhabhi77/Nimivue-Build
+          ref: 4c1bc979a521bca233c0bc4dc92f7f506af37a31
+          path: recipe
+          persist-credentials: false
+      - name: Verify and package exact public source only
+        run: python3 scripts/package-corresponding-source-2011.py
+      - name: Commit manifest and stage unpublished OTA draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "deshmukhabhi77/Nimivue"
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = false
+          branch=distribution/nimivue-1.0.10-2011
+          tag=nimivue-beta-2011
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Refuse to overwrite already existing release"; exit 1
+          fi
+          for name in RELEASE-MANIFEST.json README.md; do
+            previous="$(gh api "repos/$GITHUB_REPOSITORY/contents/$name?ref=$branch" --jq .sha)"
+            new_commit="$(gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$name" -f "message=Record 1.0.10 matching source and approved APK digests ($name)" -f "branch=$branch" -f "sha=$previous" -f "content=$(base64 -w0 "public-release-assets/$name")" --jq .commit.sha)"
+            test -n "$new_commit"
+          done
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/Nimivue-1.0.10-2011-Corresponding-Source.zip"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          # Nimivue 1.0.10 (2011) — Nimi Engine 2.0
+
+          Dhiyugata Systems (under Swaraj Enterprises) · Maintained by Abhishek Deshmukh.
+
+          - Open Settings → Nimi Engine 2.0 to choose Eco, Balanced or Turbo. Balanced is the default.
+          - Control how many anime and manga sources are searched at once and how much memory Nimivue uses for covers. Battery Saver and low-memory devices use lower limits.
+          - Search changes apply to your next query. Restart Nimivue to apply cover settings.
+          - The maintainer confirmed playback, extensions and existing data on the test phone. Both APKs passed signature and 16 KiB alignment checks.
+          - Back up important data and update over your existing Nimivue installation without uninstalling.
+
+          ## Source and integrity
+          [Download the matching complete corresponding-source package]($url) and read FINAL-REBUILD.md. The unchanged native and dependency materials and original component licenses/attributions are preserved in the included verified baseline archive. The exact patched app tree and public build recipe are also included. Covered combined distribution under GPL v3. Use the linked package for complete source and build instructions. No private keys or private history are included.
+
+          See SHA256SUMS.txt and the release manifest for exact hashes.
+          EOF
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$new_commit" --title "Nimivue 1.0.10 — Nimi Engine 2.0" --notes-file "$RUNNER_TEMP/notes.md" public-release-assets/Nimivue-1.0.10-2011-Corresponding-Source.zip public-release-assets/SHA256SUMS.txt public-release-assets/RELEASE-MANIFEST.json
+          test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          test "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" = 3
+          echo "PASS: corresponding source, release manifest and checksum asset attached to a DRAFT only. No OTA published. Attach verified APKs before publication."
