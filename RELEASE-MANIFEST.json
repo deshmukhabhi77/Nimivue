@@ -1,45 +1,46 @@
 {
   "product": "Nimivue",
-  "version": "1.0.11",
-  "versionCode": 2012,
-  "tag": "nimivue-beta-2012",
-  "edition": "Player Stability",
-  "publicBuildRecipeCommit": "5a97bdae950a28d0e7b3db025fd057e6a8b0a06a",
-  "buildRun": 51736537028,
-  "privateSigningRun": 51738485365,
-  "unsignedArtifactSha256": "c83517a409edef94ce9521432aa98d57f3eac2ad9840e60266123dd93d6b4b4a",
+  "version": "1.0.12",
+  "versionCode": 2013,
+  "tag": "nimivue-beta-2013",
+  "edition": "Installer Security and Player Stability",
+  "publicBuildRecipeCommit": "b3d552565b493c3d1cee22c1067105b4dd53a23b",
+  "buildRun": 51751879921,
+  "privateSigningRun": 51754621106,
+  "unsignedArtifactSha256": "d84064a0cd6dcc4eaf6b6418149b2bfdd7bddff047294277e77cb50df56de29f",
   "certificateSha256": "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c",
   "sourceArchive": {
-    "name": "Nimivue-1.0.11-2012-Corresponding-Source.zip",
-    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2012/Nimivue-1.0.11-2012-Corresponding-Source.zip",
-    "size": 312912963,
-    "sha256": "b8854f26556a5a3ca3292a0db346ebdeeaf896a1c9803d9e78e5deeaf87cf30d",
-    "applicationSourceSha256": "25f8cdfe82ea33481be66024cde7f43812126babb6f67809f5491cb0d8a4960c",
-    "recipeArchiveSha256": "6960ec8c6e10b06fa56222417d67069b74b6782d78ecf814d7aa27651e061a15",
-    "baselineSha256": "927e6cb4692a0613e3ad7e24b715927e9c93b247366626e3e8a4f40ab34d54de"
+    "name": "Nimivue-1.0.12-2013-Corresponding-Source.zip",
+    "url": "https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2013/Nimivue-1.0.12-2013-Corresponding-Source.zip",
+    "size": 316147692,
+    "sha256": "2c439e262e17c04bbbdf0c759f975d53cc3afed91f3ed2055faba7bb8909ca15",
+    "applicationSourceSha256": "0a26a09c57e1b2f6be932eed67b714255702c0be35d5ca5f6d409f45f9acf2c4",
+    "recipeArchiveSha256": "f4352e72b7831f6ae6dec01cd91919724cd9a8182063d617e7b1cb0dada3e9e6",
+    "baselineSha256": "b8854f26556a5a3ca3292a0db346ebdeeaf896a1c9803d9e78e5deeaf87cf30d"
   },
   "assets": [
     {
       "name": "nimivue-arm64-v8a-beta.apk",
-      "size": 97268225,
-      "sha256": "3f7ba09ad3b81e26d192d0bc15333dbc74b2d442c5739ff75d1839601d730465"
+      "size": 97167795,
+      "sha256": "8985c474d8119a2ad11bfd59be45e7c19a0d36b1888da20b1ffcecef0e5f658d"
     },
     {
       "name": "nimivue-x86_64-beta.apk",
-      "size": 108011964,
-      "sha256": "71fb53b749e25c30de82c93f8ba4daf576956a1d755fe87fed32fffcb68ec312"
+      "size": 107907438,
+      "sha256": "2cf55b04a90b6ff9db6589806b015738d1de25a20d88511af622f8683f87394b"
     },
     {
       "name": "SHA256SUMS.txt",
       "size": 294,
-      "sha256": "89d833db897764428047a1d4506385ab3266050b17df3182c18520c0335faf58"
+      "sha256": "5c81890a7d312f1b5c047baf0a2347196b0d8f66d94db22b16f520125a351e6e"
     }
   ],
   "sourceLicense": "GPLv3 for covered combined distribution; previously cleared component licenses, native and dependency source materials unchanged and retained.",
-  "physicalArm64Runtime": "Pending: maintainer authorized beta OTA before physical testing. The reboot correction, Play Protect, and in-place data preservation are unverified.",
+  "physicalArm64Runtime": "Pending independent confirmation of Play Protect acceptance, playback stability and in-place data preservation.",
   "physical16KiBRuntime": "Not independently verified; static alignment passed.",
   "nativeEntries": 46,
-  "staticTests": 7,
+  "staticTests": 11,
+  "installerSecurityTestsPassed": 2,
   "playerStabilityTestsPassed": 9,
   "gradleBuild": "success",
   "rebuildForPublication": false
