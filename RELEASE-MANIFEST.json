@@ -1,0 +1,45 @@
+{
+  "product": "Nimivue",
+  "version": "1.0.17",
+  "versionCode": 2018,
+  "tag": "nimivue-beta-2018",
+  "publicBuildRecipeCommit": "616b028e93b02108533e626c697599d7b2e65ab9",
+  "buildRun": 51907402171,
+  "privateSigningRun": 51908810287,
+  "unsignedArtifactSha256": "1822e56c7ee2bdc62b512c260c44015eadf825b9d788f6ee797a02cc720cf3e9",
+  "certificateSha256": "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c",
+  "assets": [
+    {
+      "name": "nimivue-arm64-v8a-beta.apk",
+      "size": 97204659,
+      "sha256": "bd21b547be54f39cdcf9b406335a5073c49e251c45a838e92c07659230012e66"
+    },
+    {
+      "name": "nimivue-x86_64-beta.apk",
+      "size": 107948398,
+      "sha256": "a4dcc60abf0b521a87d7db89f7c3726f0bc74692a46493a5c936ec4ce1a3992f"
+    },
+    {
+      "name": "Nimivue-1.0.17-2018-Corresponding-Source.zip",
+      "size": 316220514,
+      "sha256": "31f7f3616b4259baf131c1e960cf681340a05be1e19ccbd272284d582a625e08"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 294,
+      "sha256": "c851f9f637f57b6178883010007c363ded0a087a8f12d5d87cec7fb9aad39f79"
+    }
+  ],
+  "sourceArchive": {
+    "applicationSourceSha256": "784938821f8545c4726370be5d7383a0be2a4209436a2f7bdfdcd8d7816a4b50",
+    "recipeArchiveSha256": "a37a942ef882fdf70e75c8a0417e80677b97ddd1c1999594fdfadac376be8232",
+    "baselineSha256": "b8854f26556a5a3ca3292a0db346ebdeeaf896a1c9803d9e78e5deeaf87cf30d"
+  },
+  "targetedUnitTestsPassed": 30,
+  "nativeEntries": 46,
+  "playerTestsPassed": 12,
+  "physicalArm64Runtime": "Maintainer confirmed successful installation with Play Protect enabled and full-screen screen-lock playback without reboot; broader device coverage not independently verified.",
+  "physicalX86Runtime": "Not independently tested.",
+  "physical16KiBRuntime": "Not independently tested; static alignment passed.",
+  "rebuildForPublication": false
+}
