@@ -1,5 +1,7 @@
-# Nimivue 1.0.17 (2018) — Player Stability and Extension Security Beta
+# Nimivue 1.0.20 (build 2021) — public beta distribution metadata
 
-Dhiyugata Systems (under Swaraj Enterprises).
+This branch contains the release integrity metadata, not the application source tree. The full corresponding source including native/dependency sources and rebuild instructions is the release asset `Nimivue-1.0.20-2021-Corresponding-Source.zip`. The exact public build recipe is [commit 0ec488ca](https://github.com/deshmukhabhi77/Nimivue-Build/tree/0ec488ca8da014e64b3e128abaaa2a4bf63a92e1), with the CI-produced formatting patch included in the source asset.
 
-This distribution branch references the [version-matched public source archive](https://github.com/deshmukhabhi77/Nimivue/releases/download/nimivue-beta-2018/Nimivue-1.0.17-2018-Corresponding-Source.zip), [pinned public recipe](https://github.com/deshmukhabhi77/Nimivue-Build/tree/616b028e93b02108533e626c697599d7b2e65ab9), and RELEASE-MANIFEST.json. The exact signed test APKs have been retained unchanged. The maintainer confirmed successful installation with Play Protect enabled and screen-lock playback without device reboot on the Samsung A15 5G. Other devices have not been physically validated. Keep Play Protect enabled. Source licenses and original notices retained in the complete source bundle; no private credentials are distributed.
+The owner approved publication as a beta before physical-device validation. Android runtime/ANR behavior, in-place OTA installation, and Play Protect acceptance remain unverified. Keep Play Protect enabled.
+
+See `RELEASE-MANIFEST.json` and `SHA256SUMS.txt`. The official Android package and permanent signer remain unchanged. No signing key or private history is published.

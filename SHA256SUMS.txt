@@ -1,0 +1,3 @@
+4f3fe139842ae4490e2be7e70e898c99028f34c1bc3ac93bfd4b9b3a384cb3e4  nimivue-arm64-v8a-beta.apk
+5059be4df9bce72631eb0db9e8723fb052374c9b710a75de10478601d793a27d  nimivue-x86_64-beta.apk
+ee8bee424ecd548fdf1df9ad703508098350214b592792ce53359a9b70cafb01  Nimivue-1.0.20-2021-Corresponding-Source.zip

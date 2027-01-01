@@ -1,45 +1,50 @@
 {
   "product": "Nimivue",
-  "version": "1.0.17",
-  "versionCode": 2018,
-  "tag": "nimivue-beta-2018",
-  "publicBuildRecipeCommit": "616b028e93b02108533e626c697599d7b2e65ab9",
-  "buildRun": 51907402171,
-  "privateSigningRun": 51908810287,
-  "unsignedArtifactSha256": "1822e56c7ee2bdc62b512c260c44015eadf825b9d788f6ee797a02cc720cf3e9",
+  "version": "1.0.20",
+  "versionCode": 2021,
+  "tag": "nimivue-beta-2021",
+  "publicBuildRecipeCommit": "0ec488ca8da014e64b3e128abaaa2a4bf63a92e1",
+  "buildRun": 53111007828,
+  "privateSigningRun": 53112798170,
+  "unsignedArtifactSha256": "3159630b516df8997df5cfacad4f068bba2058fb5cf3359cc3cab9ac475e056c",
   "certificateSha256": "9920ebb17fcad8b086b7f1d482c67d8878de7db69aacc4adfa37f2b76b45b33c",
   "assets": [
     {
       "name": "nimivue-arm64-v8a-beta.apk",
-      "size": 97204659,
-      "sha256": "bd21b547be54f39cdcf9b406335a5073c49e251c45a838e92c07659230012e66"
+      "size": 97221043,
+      "sha256": "4f3fe139842ae4490e2be7e70e898c99028f34c1bc3ac93bfd4b9b3a384cb3e4"
     },
     {
       "name": "nimivue-x86_64-beta.apk",
-      "size": 107948398,
-      "sha256": "a4dcc60abf0b521a87d7db89f7c3726f0bc74692a46493a5c936ec4ce1a3992f"
+      "size": 107964782,
+      "sha256": "5059be4df9bce72631eb0db9e8723fb052374c9b710a75de10478601d793a27d"
     },
     {
-      "name": "Nimivue-1.0.17-2018-Corresponding-Source.zip",
-      "size": 316220514,
-      "sha256": "31f7f3616b4259baf131c1e960cf681340a05be1e19ccbd272284d582a625e08"
+      "name": "Nimivue-1.0.20-2021-Corresponding-Source.zip",
+      "size": 316333999,
+      "sha256": "ee8bee424ecd548fdf1df9ad703508098350214b592792ce53359a9b70cafb01"
     },
     {
       "name": "SHA256SUMS.txt",
       "size": 294,
-      "sha256": "c851f9f637f57b6178883010007c363ded0a087a8f12d5d87cec7fb9aad39f79"
+      "sha256": "eb4e3e689e92eff37049b319a85078b53c7f5e0ed4e4fca6b71a6c9b01a40c5f"
     }
   ],
   "sourceArchive": {
-    "applicationSourceSha256": "784938821f8545c4726370be5d7383a0be2a4209436a2f7bdfdcd8d7816a4b50",
-    "recipeArchiveSha256": "a37a942ef882fdf70e75c8a0417e80677b97ddd1c1999594fdfadac376be8232",
-    "baselineSha256": "b8854f26556a5a3ca3292a0db346ebdeeaf896a1c9803d9e78e5deeaf87cf30d"
+    "applicationSourceSha256": "c8987f63989996ddd72768310556d1abda871e3b689a1fb5facbde6797df2127",
+    "recipeArchiveSha256": "f007e93a698d58fb358077da97fd371982ce825cb5bfcc0263824f67a616aa9c",
+    "baselineSha256": "b8854f26556a5a3ca3292a0db346ebdeeaf896a1c9803d9e78e5deeaf87cf30d",
+    "formatterPatchSha256": "b804bc8f7d294a81ac23d46b22a6bc3f0f1c2d4bb11c00e7c916db7192a9b4d3"
   },
-  "targetedUnitTestsPassed": 30,
+  "targetedUnitTestsPassed": 36,
+  "totalAndroidUnitTestsPassed": 81,
   "nativeEntries": 46,
   "playerTestsPassed": 12,
-  "physicalArm64Runtime": "Maintainer confirmed successful installation with Play Protect enabled and full-screen screen-lock playback without reboot; broader device coverage not independently verified.",
-  "physicalX86Runtime": "Not independently tested.",
-  "physical16KiBRuntime": "Not independently tested; static alignment passed.",
+  "physicalArm64Runtime": "Not tested",
+  "physicalX86Runtime": "Not tested",
+  "physical16KiBRuntime": "Not tested",
+  "playProtectAcceptance": "Not tested",
+  "inPlaceOTAInstallation": "Not tested",
   "rebuildForPublication": false
 }
+
